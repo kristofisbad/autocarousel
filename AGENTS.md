@@ -1,11 +1,13 @@
 # AutoCarousel project instructions
 
-This is the standalone AutoCarousel After Effects tool. Its canonical source is
-this repository; the copy under `after-effects-scripts/tools/autocarousel` is
-legacy and must not be edited for current work.
+This repository is the sole active source of the AutoCarousel After Effects CEP extension.
 
-- Use the shared `ae-extendscript-wsl` skill for After Effects, ExtendScript,
-  CEP, and expression work.
-- Keep changes focused on AutoCarousel and preserve user-authored AE resources.
-- Read `README.md` and the relevant files under `tests/` before changing
-  behavior. Run the applicable tests before handing off the work.
+- Use the shared `ae-extendscript-wsl` skill for After Effects, ExtendScript, CEP, and expression work.
+- Keep ExtendScript files ES3-compatible; keep browser JavaScript separate from host code.
+- Preserve user-authored AE resources. New rigs use v9-only comment metadata, controller layer markers, and owned expression prefixes.
+- A controller may generate only the visible controls documented in `PLAN.md`. Never generate a camera, path helper, solid, or card-layer effect.
+- Read `README.md` and the relevant files under `tests/` before changing behavior.
+- Run `node tests/autocarousel_smoke.js`, `node tests/panel_state_smoke.js`, and `node tests/autocarousel_performance.js` for every behavior change.
+- Build a real-AE harness with `node tests/build_ae_selftest_bundle.js combined /tmp/AutoCarousel-v9-SelfTest.jsx` or the focused `2d` scope. Node checks do not replace After Effects verification.
+- Keep `README.md`, `docs/UserManual.md`, `PLAN.md`, and `tests/Manual-TestPlan.md` aligned with shipped behavior.
+- After focused verification, review the diff, commit only task files, and push the working branch.

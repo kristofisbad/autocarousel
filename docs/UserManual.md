@@ -1,124 +1,53 @@
-# AutoCarousel user manual
+# AutoCarousel v9 user manual
 
-AutoCarousel arranges selected After Effects layers into an editable 3D or 2D
-carousel. Settings are staged in the panel: changing a field previews the idea,
-and **Create carousel** or **Update carousel** applies it as one undoable action.
+AutoCarousel arranges at least four selected visual layers into a live 3D or 2D carousel. Creation is one After Effects undo step. The generated controller holds the artistic controls; the panel does not duplicate them.
 
-## Create a carousel
+## Create state
 
-1. Open an active composition and select at least four unlocked visual layers.
-2. Choose **3D** or **2D path**, then choose a layout.
-3. Review the usable-card summary and preview.
-4. Click **Create carousel**.
+Choose **New** in the Carousel selector, then choose **3D** or **2D**.
 
-Locked layers, cameras, lights, existing AutoCarousel cards and helper layers
-are skipped. 2D path mode also requires 2D cards. If fewer than four usable
-cards remain, nothing is changed.
+The 3D layouts are:
 
-The preview uses the active composition shape and, once the selection is valid,
-the usable card count. Until four usable cards are selected, it shows a labeled
-four-card example so the layout still reads as a carousel. Circle and Oval
-previews closely match their generated paths. A Custom mask preview is clearly
-an illustration because the panel does not copy arbitrary mask points.
+- **Ring:** Radius, Arc, Tilt X, Tilt Y, and Speed.
+- **Globe:** Radius, Tilt X, Tilt Y, and Speed.
+- **Depth Flow:** Length, Width, and Speed.
 
-## Edit an existing carousel
+The 2D ellipse uses Width, Height, Depth, Align, Offset, Focus, and Speed. Matching Width and Height values make a circle; different values make an oval.
 
-Choose a carousel from the selector. AutoCarousel loads its settings before
-enabling **Update carousel**, so a delayed response cannot submit values for a
-different rig. A newly created carousel is selected automatically.
+Create skips locked layers, cameras, lights, adjustment layers, existing managed resources, and 3D layers in 2D mode. It refuses to overwrite transform expressions or use fewer than four eligible cards.
 
-Carousels with the same display name are identified by their Timeline layer
-number. Use **Rename** to give them clearer names. Renaming an AutoCarousel
-helper directly in the Timeline does not normally break the rig.
+## Controller controls
 
-The health message describes the selected rig:
+Ring controllers contain Card, Speed, Radius, Arc, Tilt X, and Tilt Y. Globe controllers contain Spin, Speed, Radius, Tilt X, and Tilt Y. Depth Flow controllers contain Travel, Speed, Length, and Width.
 
-- **Healthy:** ready to update.
-- **Legacy:** an older compatible rig; its established controls are preserved.
-- **Repairable:** uniquely owned information is missing and **Repair** can
-  restore only the safe generated parts.
-- **Orphaned, ambiguous, or incompatible:** AutoCarousel will not guess. Use the
-  displayed next action or copy the diagnostics.
+The 2D controller contains Card, Speed, Width, Height, Depth, Align, Offset, and Focus.
 
-## 3D layouts
+Card, Spin, and Travel are base offsets in card steps. Fractional values interpolate between slots. Speed is card steps per second: zero stops automatic motion, positive and negative values choose direction. For custom motion ramps, animate Card, Spin, or Travel instead of Speed.
 
-- **Ring:** cards travel around a circular or spread ring.
-- **Globe:** cards distribute around a sphere.
-- **Tilted ring:** an open ring with adjustable tilt and opening.
-- **Depth flow:** cards travel through depth.
+Ring Arc accepts a safe positive value through 360 degrees. A value of 360 closes the ring; lower values make an open arc. Ring and Globe apply Tilt X followed by Tilt Y to the whole layout.
 
-**Progress** sets the base position. **Auto animate** adds continuous motion
-from a captured start time. **Loop duration** is the time for a full cycle, and
-**Reverse direction** changes motion direction without requiring a negative
-duration. Existing Speed-based rigs keep their original control and behavior.
+In 2D, Depth adds a fixed smooth front/back size difference. Align follows the analytic ellipse tangent, including under rotated, non-uniform, or mirrored parents. Offset adds degrees to the card's original rotation. Focus modestly enlarges the focused card and fades the others while retaining each card's original Scale and Opacity as its base.
 
-**Camera distance** and focus stay linked. **Fit cards** stages a size and camera
-calculation for the selected rig; click **Update carousel** to apply it. Fit uses
-the cards' bounds and Scale at the current time, works in portrait or landscape
-compositions, and applies the chosen per-side pixel padding. Raster halos such
-as Glow and Blur are outside `sourceRectAtTime()` bounds and may need extra
-padding.
+AutoCarousel does not create or modify cameras. 3D cards face the active render camera when one exists and use their base orientation when the composition has no active camera.
 
-## 2D path layouts
+## Manage state
 
-- **Circle:** width controls the diameter.
-- **Oval:** independent width and height with a smooth curved path.
-- **Custom mask:** follows one exact closed mask on one exact layer.
+Choose a discovered v9 carousel from the selector. The panel shows only its name, status, and valid actions.
 
-For a Custom mask, choose the listed **Layer / Mask** entry. Duplicate names are
-disambiguated in the list. Open masks are shown but cannot be selected for a new
-rig. AutoCarousel references the source without changing, tagging, renaming, or
-reordering it.
+- **Select** selects the controller.
+- **Order** is available for healthy 2D rigs and takes one stacking snapshot at the current playhead.
+- **Bake > Frame** replaces live expressions with the evaluated current values. It refuses controlled properties that already contain keyframes.
+- **Bake > Work area** samples the work area and writes reduced keyframes.
+- **Remove** clears only expressions and metadata owned by the selected v9 instance and restores the cards' original 2D/3D state and labels.
 
-Path controls include **Depth**, **Follow path rotation**, **Rotation offset**,
-**Start angle**, **Highlight current card**, focused-card size and other-card
-fade. Linear, Smooth and Strong curves shape the scale and fade response. These
-effects remain relative to each card's own Scale, Rotation and Opacity, including
-cards with different or mirrored base scales.
+Bake and Remove capture the exact carousel and composition before their dialog opens. A composition change causes the action to be refused.
 
-**Reorder at playhead** takes one undoable Timeline stacking snapshot for the
-current moment. It is intentionally not a continuous background action.
+If the controller contains user-added effects or shape content, lifecycle cleanup detaches it as an ordinary layer instead of deleting it. User comments outside AutoCarousel's metadata token are preserved.
 
-## Presets and repeated work
+## Limitations
 
-Balanced, Compact and Showcase stage useful starting values. The panel also
-remembers the last submitted new-carousel settings on that computer. Presets
-and remembered values never modify the project until Create or Update is
-pressed.
+Old v2-v8 rigs are neither migrated nor managed. Damaged or ambiguous v9 ownership is shown as unsafe and is not repaired by guessing.
 
-Adding, removing, or reordering rig membership is not offered in this version.
-Recreate the rig when its card set must change; this avoids silently replacing
-card expressions or animation.
+Live expression timing may not follow an outer precomposition's offset or stretch like native keyframes. Bake before retiming an already-rigged precomposition.
 
-## Freeze, Bake and Remove
-
-These actions show the exact captured target before confirmation and affect only
-resources proven to belong to that carousel.
-
-- **Freeze at playhead** keeps the evaluated appearance as static values and
-  removes live AutoCarousel behavior. It refuses controlled properties that
-  already have keyframes.
-- **Bake work area** samples the work area and writes reduced keyframes, or one
-  static value when the property does not animate. User keys inside the range
-  are refused; adjacent animation is preserved.
-- **Remove carousel** removes the live rig without keeping its motion.
-
-User expressions, effects, keys, markers, comments, vector artwork and unrelated
-layers are never intentionally replaced. If a generated helper contains user
-additions, AutoCarousel keeps it as an ordinary detached layer. A baked or
-frozen camera can likewise remain as a normal camera. Each action is a single AE
-undo step.
-
-## Diagnostics and limitations
-
-Status messages say what happened, how many items were affected or skipped, and
-what to do next. **Copy diagnostics** copies the last structured result for a
-bug report.
-
-- Live expressions may not follow retimed outer precompositions like native
-  keys. Bake before offsetting or stretching that outer precomp.
-- Custom paths must remain closed and available while the rig is live.
-- Very large expression-driven rigs can be slower to preview; Bake the work area
-  when live editing is finished.
-- Older compatible rigs remain discoverable, but unsupported damage is never
-  repaired by guessing.
+A Work area Bake should be checked visually before deleting the project backup. Host-specific layout, render-facing orientation, expression behavior, Undo, save/reopen, and CEP scaling require the real-After-Effects release pass described in the repository's manual test plan.

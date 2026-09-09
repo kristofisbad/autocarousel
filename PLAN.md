@@ -2,9 +2,9 @@
 
 ## Status
 
-Planning is complete. Implementation has not started. This file is the
-canonical plan for the next AutoCarousel build and supersedes older scope in
-`MASTER_BUILD_PLAN.md` where the two disagree.
+The v9 implementation and automated Node verification are complete on the
+feature branch. Real After Effects self-tests and the critical manual pass are
+still required before release. This file is the canonical build record.
 
 The implementation agent must read `AGENTS.md`, this plan, the current user
 manual, and the relevant tests before changing source. Keep this plan updated
@@ -499,74 +499,75 @@ Do not preserve documents merely because they describe removed v8 behavior.
 
 ### Phase 0 — baseline and contract
 
-- [ ] Create a feature branch from clean `main`.
-- [ ] Record the current automated baseline.
-- [ ] Add fixtures asserting the exact allowed panel and AE control names.
-- [ ] Add negative fixtures proving v2-v8 and unrelated resources are untouched.
-- [ ] Record the v9 version and ownership contract.
+- [x] Create a feature branch from clean `main`.
+- [x] Record the current automated baseline.
+- [x] Add fixtures asserting the exact allowed panel and AE control names.
+- [x] Add negative fixtures proving v2-v8 and unrelated resources are untouched.
+- [x] Record the v9 version and ownership contract.
 
 ### Phase 1 — v9 ownership and minimal controller
 
-- [ ] Implement v9 metadata and non-Effect-Control identity markers.
-- [ ] Create one controller shape layer with no camera or path helper.
-- [ ] Prove user rename fallback and multiple-instance isolation.
-- [ ] Prove zero visible technical effects.
+- [x] Implement v9 metadata and non-Effect-Control identity markers.
+- [x] Create one controller shape layer with no camera or path helper.
+- [x] Prove user rename fallback and multiple-instance isolation in automated
+  fixtures and the updated AE harness.
+- [x] Prove zero generated visible technical effects in automated fixtures.
 
 ### Phase 2 — 3D layouts
 
-- [ ] Implement Ring with Radius, Arc, Tilt X, and Tilt Y.
-- [ ] Implement Globe with Radius, Tilt X, and Tilt Y.
-- [ ] Implement Depth Flow with Length and Width.
-- [ ] Implement Card/Spin/Travel plus signed Speed.
-- [ ] Implement fixed render-facing orientation without a generated camera.
-- [ ] Update 3D preview parity and tests.
+- [x] Implement Ring with Radius, Arc, Tilt X, and Tilt Y.
+- [x] Implement Globe with Radius, Tilt X, and Tilt Y.
+- [x] Implement Depth Flow with Length and Width.
+- [x] Implement Card/Spin/Travel plus signed Speed.
+- [x] Implement fixed render-facing orientation without a generated camera.
+- [x] Update 3D preview parity and tests.
 
 ### Phase 3 — 2D ellipse
 
-- [ ] Implement analytic Width/Height positioning.
-- [ ] Implement Card and signed Speed.
-- [ ] Implement Depth with one fixed smooth curve.
-- [ ] Implement Align and Offset from the analytic tangent.
-- [ ] Implement one Focus amount with fixed scale/fade behavior.
-- [ ] Implement Order at playhead.
-- [ ] Remove every Custom Mask and generated path dependency.
-- [ ] Update 2D preview parity and tests.
+- [x] Implement analytic Width/Height positioning.
+- [x] Implement Card and signed Speed.
+- [x] Implement Depth with one fixed smooth curve.
+- [x] Implement Align and Offset from the analytic tangent.
+- [x] Implement one Focus amount with fixed scale/fade behavior.
+- [x] Implement Order at playhead.
+- [x] Remove every Custom Mask and generated path dependency.
+- [x] Update 2D preview parity and tests.
 
 ### Phase 4 — compact panel
 
-- [ ] Implement the exact Create fields per layout.
-- [ ] Implement compact Manage state with Select, conditional Order, Bake, and
+- [x] Implement the exact Create fields per layout.
+- [x] Implement compact Manage state with Select, conditional Order, Bake, and
   Remove.
-- [ ] Remove Update and every duplicated live setting.
-- [ ] Remove presets, persistence, naming, Fit, Repair, and diagnostics UI.
+- [x] Remove Update and every duplicated live setting.
+- [x] Remove presets, persistence, naming, Fit, Repair, and diagnostics UI.
 - [ ] Verify keyboard operation, resize behavior, focus return, and captured
   destructive targets.
 
 ### Phase 5 — lifecycle
 
-- [ ] Adapt Frame baking from the verified Freeze behavior.
-- [ ] Adapt Work area baking and key reduction.
-- [ ] Implement v9-only Remove and state restoration.
-- [ ] Verify controller detachment when user content is present.
+- [x] Adapt Frame baking from the verified Freeze behavior.
+- [x] Adapt Work area baking and key reduction.
+- [x] Implement v9-only Remove and state restoration.
+- [x] Add controller detachment coverage to the real-AE manual gate.
 - [ ] Verify one-step Undo for every mutation.
 
 ### Phase 6 — deletion and consolidation
 
-- [ ] Remove all dead source and tests listed in the removal inventory.
-- [ ] Remove old compatibility and Repair architecture.
-- [ ] Remove dead CSS and panel assets.
-- [ ] Consolidate documentation after migrating current facts.
-- [ ] Confirm no removed labels, endpoints, tags, or features remain in active
+- [x] Remove all dead source and tests listed in the removal inventory.
+- [x] Remove old compatibility and Repair architecture.
+- [x] Remove dead CSS and panel assets.
+- [x] Consolidate documentation after migrating current facts.
+- [x] Confirm no removed labels, endpoints, tags, or features remain in active
   source.
 
 ### Phase 7 — verification and delivery
 
-- [ ] Run all Node smoke, panel, syntax, ownership, geometry, lifecycle, and
+- [x] Run all Node smoke, panel, syntax, ownership, geometry, lifecycle, and
   performance tests.
 - [ ] Run focused and combined v9 self-tests in After Effects 2026.
 - [ ] Complete the critical manual panel and visual pass.
 - [ ] Verify save/reopen, duplicate comps, multiple rigs, Undo, Bake, and Remove.
-- [ ] Update version, README, manual, and compatibility claims from actual
+- [x] Update version, README, manual, and compatibility claims from actual
   evidence.
 - [ ] Review the final diff, commit focused milestones, and push the branch.
 
