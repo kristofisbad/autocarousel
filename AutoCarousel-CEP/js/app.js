@@ -159,14 +159,14 @@
             var twoD = {width: number("widthInput", 800), height: number("heightInput", 400), depth: number("depthInput", 50), focus: number("focusInput", 35), align: byId("alignInput").checked, offset: number("offsetInput", 0)};
             for (i = 0; i < count; i++) {
                 var ellipseCard = window.PathCarouselPreview.cardFor(i, count, 0, twoD);
-                cards.push({x: ellipseCard.x, y: ellipseCard.y, z: ellipseCard.y, scale: ellipseCard.scale, opacity: ellipseCard.opacity, angle: (twoD.align ? ellipseCard.angle : 0) + twoD.offset * Math.PI / 180});
+                cards.push({sourceIndex: i, x: ellipseCard.x, y: ellipseCard.y, z: ellipseCard.y, scale: ellipseCard.scale, opacity: ellipseCard.opacity, angle: (twoD.align ? ellipseCard.angle : 0) + twoD.offset * Math.PI / 180});
             }
         } else {
             var layout = byId("layoutSelect").value;
             var threeD = {radius: number("radiusInput", 500), arc: number("arcInput", 360), tiltX: number("tiltXInput", 0), tiltY: number("tiltYInput", 0), length: number("lengthInput", 1400), width: number("widthInput", 600)};
             for (i = 0; i < count; i++) {
                 var point = window.Carousel3DPreview.pointFor(layout, i, count, 0, threeD);
-                cards.push({x: point.x, y: point.y, z: point.z, scale: 1, opacity: 1, angle: 0});
+                cards.push({sourceIndex: i, x: point.x, y: point.y, z: point.z, scale: 1, opacity: 1, angle: 0});
             }
         }
         cards.sort(function (a, b) { return a.z - b.z; });
@@ -177,6 +177,7 @@
             maxY = Math.max(maxY, Math.abs(cards[i].y));
         }
         var fit = Math.min(width * .37 / maxX, height * .32 / maxY);
+        if (mode === "3D" && layout !== "depth") fit *= window.Carousel3DPreview.displayScaleForRadius(threeD.radius);
         for (i = 0; i < cards.length; i++) {
             var perspective = mode === "3D" ? Math.max(.58, Math.min(1.15, 1 - cards[i].z / Math.max(1, maxX) * .22)) : cards[i].scale;
             var cardW = 38 * perspective;
@@ -184,7 +185,7 @@
             var x = width / 2 + cards[i].x * fit;
             var y = height / 2 + cards[i].y * fit;
             draw.globalAlpha = cards[i].opacity;
-            draw.fillStyle = i % 2 ? "#e46c4c" : "#d6d9de";
+            draw.fillStyle = cards[i].sourceIndex % 2 ? "#e46c4c" : "#d6d9de";
             draw.strokeStyle = "rgba(255,255,255,.45)";
             draw.lineWidth = 1;
             draw.save();

@@ -88,6 +88,11 @@ assert(expr2D.scale.indexOf("value[0]") !== -1 && expr2D.opacity.indexOf("value 
 
 var preview3DSandbox = {window: {}}; var preview2DSandbox = {window: {}};
 vm.runInNewContext(preview3D, preview3DSandbox); vm.runInNewContext(preview2D, preview2DSandbox);
+var smallRadiusScale = preview3DSandbox.window.Carousel3DPreview.displayScaleForRadius(100);
+var defaultRadiusScale = preview3DSandbox.window.Carousel3DPreview.displayScaleForRadius(500);
+var largeRadiusScale = preview3DSandbox.window.Carousel3DPreview.displayScaleForRadius(2500);
+assert(smallRadiusScale < defaultRadiusScale && defaultRadiusScale < largeRadiusScale, "Radius must visibly change the fitted preview size");
+close(defaultRadiusScale, 1, "Default Radius preview scale drift");
 layouts.forEach(function (layout) {
     var settings = {radius: 550, arc: 215, tiltX: 17, tiltY: -21, length: 1200, width: 480};
     var browserPoint = preview3DSandbox.window.Carousel3DPreview.pointFor(layout, 3, 9, 1.25, settings);
@@ -112,6 +117,7 @@ assert(app.indexOf("setupScrubbableFields") !== -1 && app.indexOf("event.shiftKe
 assert(app.indexOf('input.addEventListener("mousedown"') !== -1 && app.indexOf("primaryMouseButton") !== -1, "Numeric values must support CEP-compatible direct dragging");
 assert(css.indexOf("--fill") === -1 && css.indexOf("linear-gradient(90deg") === -1, "Scrub fields must keep a plain, quiet background");
 assert(app.indexOf("draw.rotate") !== -1 && app.indexOf("alignInput") !== -1 && app.indexOf("offsetInput") !== -1, "2D Align/Offset are not represented in the preview");
+assert(app.indexOf("sourceIndex: i") !== -1 && app.indexOf("cards[i].sourceIndex % 2") !== -1, "Preview colors must stay attached to card identity through depth sorting");
 
 var activeSource = shared + threeD + twoD + host + app + html + css;
 ["AC_META:v8", "CoverflowCarousel", "cepRepairCarousel", "cepRenameCarousel", "cepFreezeCarousel", "cepUpdateCarousel", "cepGetMaskLayers", "addCamera(", "addSolid(", "addNull(", "Custom path source"].forEach(function (needle) { assert(activeSource.indexOf(needle) === -1, "Removed implementation remains: " + needle); });

@@ -20,7 +20,9 @@ in the controller's Effect Controls and defaults to zero.
 Numeric fields stay compact: drag the number or its label to scrub, click the
 number to type an exact value, hold Shift while dragging or pressing an arrow
 key for larger changes, or hold Alt for finer changes. Double-click a label to
-restore its default.
+restore its default. The 3D preview uses bounded display scaling so Radius stays
+visible without letting extreme values overwhelm the preview. Each card keeps
+its preview color when settings change its depth order.
 
 Create skips locked layers, cameras, lights, adjustment layers, existing managed resources, and 3D layers in 2D mode. It refuses to overwrite transform expressions or use fewer than four eligible cards.
 

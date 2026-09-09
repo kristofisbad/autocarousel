@@ -168,7 +168,9 @@ Show only the fields for the selected layout.
 Every displayed value must be visible in the static preview. Numeric fields use
 one compact number input; both the number and label support drag scrubbing, with
 modifier-key precision and label double-click reset, without adding slider rows
-or widening the panel. `Align` is a checkbox.
+or widening the panel. Radius changes the fitted 3D preview size, while bounded
+preview scaling keeps extreme values legible. Preview colors remain attached to
+card identity when depth sorting changes. `Align` is a checkbox.
 
 The primary button is `Create`. Create validates the composition and selection
 before opening an undo group. On success it selects the new controller and

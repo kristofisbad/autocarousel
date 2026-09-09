@@ -26,7 +26,8 @@ The Create panel shows only values represented by its static preview. Drag a
 number or its label to adjust it, click the number to type an exact value, use
 Shift for larger changes or Alt for finer changes, and double-click the label
 to reset it. New rigs start with Speed at zero; set motion from the controller's
-Effect Controls.
+Effect Controls. Radius visibly changes the preview size, while preview-card
+colors remain stable as their depth order changes.
 
 ## Manage
 

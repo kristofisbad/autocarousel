@@ -33,7 +33,9 @@ Run the generated JSX in After Effects. Repeat with the `2d` scope when the chan
 ## 3D
 
 - [ ] Create Ring at Arc 360 and several partial arcs with 4, 12, and 48 cards.
-  Test Tilt X/Y in Create, then signed Speed from Effect Controls.
+  Test Radius and Tilt X/Y in Create: Radius visibly changes the preview size,
+  and each card keeps its color while depth order changes. Then test signed
+  Speed from Effect Controls.
 - [ ] Create Globe and Depth Flow, then test Speed at negative, zero, and
   positive values from Effect Controls.
 - [ ] Verify every 3D controller has exactly the documented effects in order and no technical effect.

@@ -9,6 +9,10 @@
         return parsed;
     }
     function mod(value, divisor) { return divisor ? ((value % divisor) + divisor) % divisor : 0; }
+    function displayScaleForRadius(value) {
+        var radius = number(value, 500, 1, 5000);
+        return Math.max(0.45, Math.min(1.2, 1 + 0.2 * Math.log(radius / 500) / Math.LN10));
+    }
     function rotate(point, tiltX, tiltY) {
         var rx = number(tiltX, 0) * Math.PI / 180;
         var ry = number(tiltY, 0) * Math.PI / 180;
@@ -50,5 +54,5 @@
         }
         return rotate(point, options.tiltX, options.tiltY);
     }
-    global.Carousel3DPreview = {pointFor: pointFor};
+    global.Carousel3DPreview = {pointFor: pointFor, displayScaleForRadius: displayScaleForRadius};
 }(window));
