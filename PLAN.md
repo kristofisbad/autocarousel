@@ -569,7 +569,7 @@ Do not preserve documents merely because they describe removed v8 behavior.
 - [ ] Verify save/reopen, duplicate comps, multiple rigs, Undo, Bake, and Remove.
 - [x] Update version, README, manual, and compatibility claims from actual
   evidence.
-- [ ] Review the final diff, commit focused milestones, and push the branch.
+- [x] Review the final diff, commit focused milestones, and push the branch.
 
 ## Automated verification requirements
 
