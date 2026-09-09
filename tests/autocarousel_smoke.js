@@ -109,6 +109,8 @@ assert(html.indexOf(">Speed<") === -1 && html.indexOf("speedInput") === -1 && ap
 assert(app.indexOf("speed:") === -1 && sandbox.ac3DSettings({layout: "ring"}).speed === 0 && sandbox.acPathSettings({}).speed === 0, "Create must leave controller Speed at zero");
 assert((html.match(/data-scrub-step=/g) || []).length === 10, "Every numeric visual field must be scrubbable");
 assert(app.indexOf("setupScrubbableFields") !== -1 && app.indexOf("event.shiftKey") !== -1 && app.indexOf("event.altKey") !== -1, "Compact precision scrubbing is incomplete");
+assert(app.indexOf('input.addEventListener("mousedown"') !== -1 && app.indexOf("primaryMouseButton") !== -1, "Numeric values must support CEP-compatible direct dragging");
+assert(css.indexOf("--fill") === -1 && css.indexOf("linear-gradient(90deg") === -1, "Scrub fields must keep a plain, quiet background");
 assert(app.indexOf("draw.rotate") !== -1 && app.indexOf("alignInput") !== -1 && app.indexOf("offsetInput") !== -1, "2D Align/Offset are not represented in the preview");
 
 var activeSource = shared + threeD + twoD + host + app + html + css;

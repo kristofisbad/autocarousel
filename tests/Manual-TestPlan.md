@@ -23,9 +23,10 @@ Run the generated JSX in After Effects. Repeat with the `2d` scope when the chan
 - [ ] Use the keyboard to reach the selector, mode buttons, every visible Create field, and all Manage actions. Focus is visible; Escape closes a dialog and returns focus to its opener.
 - [ ] Confirm Speed is absent from Create, every displayed value changes the
   static preview, and the generated controller starts with Speed at zero.
-- [ ] Drag every numeric field label, then test Shift for coarse movement, Alt
-  for fine movement, arrow-key adjustment, exact typing, and double-click reset.
-  The panel stays the same width and values remain within their limits.
+- [ ] Drag every numeric value and label, then test Shift for coarse movement,
+  Alt for fine movement, arrow-key adjustment, click-to-type, and label
+  double-click reset. The panel stays the same width, uses plain input
+  backgrounds, and values remain within their limits.
 - [ ] With no composition and with fewer than four cards, Create is disabled or refused without mutation.
 - [ ] Rapidly switch carousel selections and active compositions. Stale refreshes do not replace current state, and a captured Bake or Remove refuses a changed composition.
 

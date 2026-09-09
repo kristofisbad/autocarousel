@@ -25,64 +25,75 @@
         for (var i = 0; i < values.length; i++) {
             var text = String(values[i] || "");
             var dot = text.indexOf(".");
-            if (dot !== -1) precision = Math.max(precision, text.length - dot - 1);
+            var places = dot === -1 ? 0 : text.length - dot - 1;
+            if (i === 1) places += 1;
+            precision = Math.max(precision, places);
         }
         return precision;
     }
     function setInputValue(input, value) {
         var precision = inputPrecision(input);
-        input.value = clampInputValue(input, value).toFixed(precision);
-        updateInputFill(input);
+        var formatted = clampInputValue(input, value).toFixed(precision);
+        if (precision) formatted = formatted.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+        input.value = formatted;
         renderPreview();
-    }
-    function updateInputFill(input) {
-        var minimum = Number(input.min);
-        var maximum = Number(input.max);
-        var value = Number(input.value);
-        var percentage = isFinite(minimum) && isFinite(maximum) && maximum > minimum && isFinite(value) ?
-            (clampInputValue(input, value) - minimum) * 100 / (maximum - minimum) : 0;
-        input.style.setProperty("--fill", percentage + "%");
     }
     function adjustmentMultiplier(event) {
         if (event.altKey) return 0.1;
         if (event.shiftKey) return 10;
         return 1;
     }
+    function primaryMouseButton(event) {
+        if (typeof event.which === "number" && event.which !== 0) return event.which === 1;
+        return typeof event.button !== "number" || event.button === 0;
+    }
+    function mouseX(event) {
+        return typeof event.screenX === "number" ? event.screenX : event.clientX;
+    }
+    function beginScrub(event, input) {
+        if (!primaryMouseButton(event)) return;
+        event.preventDefault();
+        var lastX = mouseX(event);
+        var startX = lastX;
+        var currentValue = Number(input.value);
+        if (!isFinite(currentValue)) currentValue = Number(input.getAttribute("data-default")) || 0;
+        var moved = false;
+        input.classList.add("scrubbing");
+        document.body.classList.add("is-scrubbing");
+        function move(moveEvent) {
+            var nextX = mouseX(moveEvent);
+            if (!moved && Math.abs(nextX - startX) < 2) return;
+            var delta = nextX - lastX;
+            if (delta === 0) return;
+            moved = true;
+            lastX = nextX;
+            currentValue = clampInputValue(input, currentValue + delta * Number(input.getAttribute("data-scrub-step")) * adjustmentMultiplier(moveEvent));
+            setInputValue(input, currentValue);
+        }
+        function finish() {
+            document.removeEventListener("mousemove", move);
+            document.removeEventListener("mouseup", finish);
+            window.removeEventListener("blur", finish);
+            input.classList.remove("scrubbing");
+            document.body.classList.remove("is-scrubbing");
+            if (!moved) {
+                input.focus();
+                try { input.select(); } catch (selectionError) {}
+            }
+        }
+        document.addEventListener("mousemove", move);
+        document.addEventListener("mouseup", finish);
+        window.addEventListener("blur", finish);
+    }
     function setupScrubbableFields() {
         var scrubbers = document.querySelectorAll("input[data-scrub-step]");
         for (var i = 0; i < scrubbers.length; i++) {
             (function (input) {
                 var label = input.parentNode.querySelector("label");
-                updateInputFill(input);
                 label.addEventListener("mousedown", function (event) {
-                    if (event.button !== 0) return;
-                    event.preventDefault();
-                    var lastX = event.clientX;
-                    var currentValue = Number(input.value);
-                    if (!isFinite(currentValue)) currentValue = Number(input.getAttribute("data-default")) || 0;
-                    var moved = false;
-                    input.classList.add("scrubbing");
-                    document.body.classList.add("is-scrubbing");
-                    function move(moveEvent) {
-                        var delta = moveEvent.clientX - lastX;
-                        if (delta === 0) return;
-                        moved = true;
-                        lastX = moveEvent.clientX;
-                        currentValue = clampInputValue(input, currentValue + delta * Number(input.getAttribute("data-scrub-step")) * adjustmentMultiplier(moveEvent));
-                        setInputValue(input, currentValue);
-                    }
-                    function finish() {
-                        document.removeEventListener("mousemove", move);
-                        document.removeEventListener("mouseup", finish);
-                        window.removeEventListener("blur", finish);
-                        input.classList.remove("scrubbing");
-                        document.body.classList.remove("is-scrubbing");
-                        if (!moved) input.focus();
-                    }
-                    document.addEventListener("mousemove", move);
-                    document.addEventListener("mouseup", finish);
-                    window.addEventListener("blur", finish);
+                    beginScrub(event, input);
                 });
+                input.addEventListener("mousedown", function (event) { beginScrub(event, input); });
                 label.addEventListener("dblclick", function (event) {
                     event.preventDefault();
                     setInputValue(input, Number(input.getAttribute("data-default")) || 0);
@@ -298,14 +309,8 @@
     byId("layoutSelect").addEventListener("change", render);
     var inputs = document.querySelectorAll(".fields input");
     for (var i = 0; i < inputs.length; i++) {
-        inputs[i].addEventListener("input", function () {
-            if (this.type === "number") updateInputFill(this);
-            renderPreview();
-        });
-        inputs[i].addEventListener("change", function () {
-            if (this.type === "number") updateInputFill(this);
-            renderPreview();
-        });
+        inputs[i].addEventListener("input", renderPreview);
+        inputs[i].addEventListener("change", renderPreview);
     }
     byId("mainActionBtn").addEventListener("click", function () {
         mutate("cepCreateCarousel", createOptions(), function (result) { return result.data.id; });

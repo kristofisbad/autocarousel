@@ -166,9 +166,9 @@ Show only the fields for the selected layout.
 6. `Focus`
 
 Every displayed value must be visible in the static preview. Numeric fields use
-one compact number input with a subtle range fill; their labels support drag
-scrubbing, modifier-key precision, and double-click reset without adding slider
-rows or widening the panel. `Align` is a checkbox.
+one compact number input; both the number and label support drag scrubbing, with
+modifier-key precision and label double-click reset, without adding slider rows
+or widening the panel. `Align` is a checkbox.
 
 The primary button is `Create`. Create validates the composition and selection
 before opening an undo group. On success it selects the new controller and

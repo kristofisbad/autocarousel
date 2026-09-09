@@ -29,10 +29,10 @@ label { display: block; margin-bottom: 5px; color: #d9dce0; font-weight: 600; }
 .select-wrap:after { content: ""; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; margin-top: -5px; border-right: 1px solid var(--muted); border-bottom: 1px solid var(--muted); transform: rotate(45deg); pointer-events: none; }
 select, input[type="number"] { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 5px; background: var(--raised); color: var(--text); padding: 0 10px; }
 select { appearance: none; padding-right: 30px; }
-.scrub-field label { cursor: ew-resize; user-select: none; }
-.scrub-input { background: linear-gradient(90deg, rgba(228, 108, 76, .18) 0 var(--fill, 0%), var(--raised) var(--fill, 0%) 100%) !important; font-variant-numeric: tabular-nums; }
+.scrub-field label, .scrub-input { cursor: ew-resize; user-select: none; }
+.scrub-input { font-variant-numeric: tabular-nums; }
 .scrub-input:hover { border-color: #656b75; }
-.scrub-input.scrubbing { border-color: var(--accent); cursor: ew-resize; }
+.scrub-input.scrubbing { border-color: var(--accent); }
 body.is-scrubbing, body.is-scrubbing * { cursor: ew-resize !important; user-select: none !important; }
 .status { min-height: 18px; margin-top: 9px; font-size: 12px; }
 .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 7px; background: #18191b; }

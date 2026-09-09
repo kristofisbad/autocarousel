@@ -17,9 +17,10 @@ Width and Height values make a circle; different values make an oval. Every
 Create value is represented in the static preview. Speed is deliberately kept
 in the controller's Effect Controls and defaults to zero.
 
-Numeric fields stay compact: type an exact value, drag the field label to scrub,
-hold Shift while dragging or pressing an arrow key for larger changes, or hold
-Alt for finer changes. Double-click a label to restore its default.
+Numeric fields stay compact: drag the number or its label to scrub, click the
+number to type an exact value, hold Shift while dragging or pressing an arrow
+key for larger changes, or hold Alt for finer changes. Double-click a label to
+restore its default.
 
 Create skips locked layers, cameras, lights, adjustment layers, existing managed resources, and 3D layers in 2D mode. It refuses to overwrite transform expressions or use fewer than four eligible cards.
 
