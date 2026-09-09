@@ -17,6 +17,7 @@ var css = read("AutoCarousel-CEP/css/style.css");
 var preview3D = read("AutoCarousel-CEP/js/carousel3d.js");
 var preview2D = read("AutoCarousel-CEP/js/pathCarousel.js");
 var manifest = read("AutoCarousel-CEP/CSXS/manifest.xml");
+var selfTest = read("tests/AutoCarousel-SelfTest.jsx");
 
 function CompItem() {}
 var sandbox = {app: {project: null, beginUndoGroup: function () {}, endUndoGroup: function () {}}, CompItem: CompItem, MarkerValue: function (comment) { this.comment = comment; }, console: console};
@@ -110,6 +111,13 @@ var activeSource = shared + threeD + twoD + host + app + html + css;
 assert(threeD.indexOf("addShape()") !== -1 && twoD.indexOf("addShape()") !== -1, "Controllers must be shape layers");
 assert(threeD.indexOf("finally") !== -1 && twoD.indexOf("finally") !== -1 && shared.indexOf("finally") !== -1, "Lifecycle mutations must close undo groups through finally");
 assert(manifest.indexOf('ExtensionBundleVersion="9.0.0"') !== -1, "Manifest is not v9");
+[
+    '//@include "../AutoCarousel-CEP/jsx/CarouselShared.jsx"',
+    '//@include "../AutoCarousel-CEP/jsx/Carousel3D.jsx"',
+    '//@include "../AutoCarousel-CEP/jsx/PathCarousel.jsx"'
+].forEach(function (directive) {
+    assert(selfTest.indexOf(directive) !== -1, "Direct AE self-test is missing " + directive);
+});
 
 var prohibited = [/\blet\b/, /\bconst\b/, /=>/, /`/];
 [shared, threeD, twoD, host].forEach(function (source) { prohibited.forEach(function (pattern) { assert(!pattern.test(source), "Prohibited ExtendScript syntax: " + pattern); }); });

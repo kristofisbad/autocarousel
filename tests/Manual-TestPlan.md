@@ -4,7 +4,11 @@ Use a disposable project. Record the AutoCarousel commit, After Effects version,
 
 ## Automated host gate
 
-Build the combined harness:
+From After Effects, run `tests/AutoCarousel-SelfTest.jsx` for the combined gate
+or `tests/AutoCarousel-2D-SelfTest.jsx` for the focused 2D gate. Both checked-in
+files load their required host sources directly.
+
+For a single generated file with stable bundle line numbers, run:
 
 ```bash
 node tests/build_ae_selftest_bundle.js combined /tmp/AutoCarousel-v9-SelfTest.jsx

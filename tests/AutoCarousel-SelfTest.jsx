@@ -1,4 +1,8 @@
 //@target aftereffects
+//@include "../AutoCarousel-CEP/jsx/CarouselShared.jsx"
+//@include "../AutoCarousel-CEP/jsx/Carousel3D.jsx"
+//@include "../AutoCarousel-CEP/jsx/PathCarousel.jsx"
+
 (function autoCarouselV9SelfTest() {
     var scope = typeof ACST_SCOPE === "string" ? ACST_SCOPE : "COMBINED";
     var passed = 0;
