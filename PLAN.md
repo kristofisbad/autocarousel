@@ -2,9 +2,10 @@
 
 ## Status
 
-The v9 implementation and automated Node verification are complete on the
-feature branch. Real After Effects self-tests and the critical manual pass are
-still required before release. This file is the canonical build record.
+The v9 implementation, automated Node verification, and user-run After Effects
+self-tests are complete on the feature branch. The combined harness passed 7/7
+and the focused 2D harness passed 4/4. The critical manual panel and visual pass
+is still required before release. This file is the canonical build record.
 
 The implementation agent must read `AGENTS.md`, this plan, the current user
 manual, and the relevant tests before changing source. Keep this plan updated
@@ -564,7 +565,8 @@ Do not preserve documents merely because they describe removed v8 behavior.
 
 - [x] Run all Node smoke, panel, syntax, ownership, geometry, lifecycle, and
   performance tests.
-- [ ] Run focused and combined v9 self-tests in After Effects 2026.
+- [x] Run focused and combined v9 self-tests in After Effects 2026 (4/4 focused,
+  7/7 combined).
 - [ ] Complete the critical manual panel and visual pass.
 - [ ] Verify save/reopen, duplicate comps, multiple rigs, Undo, Bake, and Remove.
 - [x] Update version, README, manual, and compatibility claims from actual
