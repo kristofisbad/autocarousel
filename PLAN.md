@@ -50,8 +50,9 @@ These decisions are approved and should be treated as requirements.
 10. Remove camera, blur, focus-distance, fit-padding, and card-facing controls.
     3D cards face the rendered view automatically.
 11. Replace Auto/Loop/Reverse/Time Origin combinations with one visible
-    `Speed` control. Zero stops motion; positive and negative values select the
-    direction.
+    controller `Speed` control. It does not appear in Create because the panel
+    shows only values represented by its static preview. New rigs start at zero;
+    positive and negative values select direction after creation.
 12. Use short labels. Do not add explanatory sentences to labels; put units or
     one-line guidance in tooltips and status text.
 13. Do not duplicate live rig controls in the panel after creation.
@@ -143,20 +144,17 @@ Show only the fields for the selected layout.
 2. `Arc`
 3. `Tilt X`
 4. `Tilt Y`
-5. `Speed`
 
 #### Globe creation fields
 
 1. `Radius`
 2. `Tilt X`
 3. `Tilt Y`
-4. `Speed`
 
 #### Depth Flow creation fields
 
 1. `Length`
 2. `Width`
-3. `Speed`
 
 #### 2D creation fields
 
@@ -166,11 +164,11 @@ Show only the fields for the selected layout.
 4. `Align`
 5. `Offset`
 6. `Focus`
-7. `Speed`
 
-Use one synchronized slider/number pair per numeric field only when both inputs
-materially improve entry. Do not retain duplicate pairs for values better
-served by a number field. `Align` is a checkbox.
+Every displayed value must be visible in the static preview. Numeric fields use
+one compact number input with a subtle range fill; their labels support drag
+scrubbing, modifier-key precision, and double-click reset without adding slider
+rows or widening the panel. `Align` is a checkbox.
 
 The primary button is `Create`. Create validates the composition and selection
 before opening an undo group. On success it selects the new controller and

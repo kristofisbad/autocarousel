@@ -14,6 +14,90 @@
         var value = Number(byId(id).value);
         return isFinite(value) ? value : fallback;
     }
+    function clampInputValue(input, value) {
+        var minimum = input.min === "" ? -Infinity : Number(input.min);
+        var maximum = input.max === "" ? Infinity : Number(input.max);
+        return Math.max(minimum, Math.min(maximum, value));
+    }
+    function inputPrecision(input) {
+        var values = [input.step, input.getAttribute("data-scrub-step")];
+        var precision = 0;
+        for (var i = 0; i < values.length; i++) {
+            var text = String(values[i] || "");
+            var dot = text.indexOf(".");
+            if (dot !== -1) precision = Math.max(precision, text.length - dot - 1);
+        }
+        return precision;
+    }
+    function setInputValue(input, value) {
+        var precision = inputPrecision(input);
+        input.value = clampInputValue(input, value).toFixed(precision);
+        updateInputFill(input);
+        renderPreview();
+    }
+    function updateInputFill(input) {
+        var minimum = Number(input.min);
+        var maximum = Number(input.max);
+        var value = Number(input.value);
+        var percentage = isFinite(minimum) && isFinite(maximum) && maximum > minimum && isFinite(value) ?
+            (clampInputValue(input, value) - minimum) * 100 / (maximum - minimum) : 0;
+        input.style.setProperty("--fill", percentage + "%");
+    }
+    function adjustmentMultiplier(event) {
+        if (event.altKey) return 0.1;
+        if (event.shiftKey) return 10;
+        return 1;
+    }
+    function setupScrubbableFields() {
+        var scrubbers = document.querySelectorAll("input[data-scrub-step]");
+        for (var i = 0; i < scrubbers.length; i++) {
+            (function (input) {
+                var label = input.parentNode.querySelector("label");
+                updateInputFill(input);
+                label.addEventListener("mousedown", function (event) {
+                    if (event.button !== 0) return;
+                    event.preventDefault();
+                    var lastX = event.clientX;
+                    var currentValue = Number(input.value);
+                    if (!isFinite(currentValue)) currentValue = Number(input.getAttribute("data-default")) || 0;
+                    var moved = false;
+                    input.classList.add("scrubbing");
+                    document.body.classList.add("is-scrubbing");
+                    function move(moveEvent) {
+                        var delta = moveEvent.clientX - lastX;
+                        if (delta === 0) return;
+                        moved = true;
+                        lastX = moveEvent.clientX;
+                        currentValue = clampInputValue(input, currentValue + delta * Number(input.getAttribute("data-scrub-step")) * adjustmentMultiplier(moveEvent));
+                        setInputValue(input, currentValue);
+                    }
+                    function finish() {
+                        document.removeEventListener("mousemove", move);
+                        document.removeEventListener("mouseup", finish);
+                        window.removeEventListener("blur", finish);
+                        input.classList.remove("scrubbing");
+                        document.body.classList.remove("is-scrubbing");
+                        if (!moved) input.focus();
+                    }
+                    document.addEventListener("mousemove", move);
+                    document.addEventListener("mouseup", finish);
+                    window.addEventListener("blur", finish);
+                });
+                label.addEventListener("dblclick", function (event) {
+                    event.preventDefault();
+                    setInputValue(input, Number(input.getAttribute("data-default")) || 0);
+                });
+                input.addEventListener("keydown", function (event) {
+                    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+                    event.preventDefault();
+                    var value = Number(input.value);
+                    if (!isFinite(value)) value = Number(input.getAttribute("data-default")) || 0;
+                    var direction = event.key === "ArrowUp" ? 1 : -1;
+                    setInputValue(input, value + direction * Number(input.step || 1) * adjustmentMultiplier(event));
+                });
+            }(scrubbers[i]));
+        }
+    }
     function selectedCarousel() {
         for (var i = 0; i < context.carousels.length; i++) if (context.carousels[i].id === selectedId) return context.carousels[i];
         return null;
@@ -61,17 +145,17 @@
         var cards = [];
         var i;
         if (mode === "2D") {
-            var twoD = {width: number("widthInput", 800), height: number("heightInput", 400), depth: number("depthInput", 50), focus: number("focusInput", 35)};
+            var twoD = {width: number("widthInput", 800), height: number("heightInput", 400), depth: number("depthInput", 50), focus: number("focusInput", 35), align: byId("alignInput").checked, offset: number("offsetInput", 0)};
             for (i = 0; i < count; i++) {
                 var ellipseCard = window.PathCarouselPreview.cardFor(i, count, 0, twoD);
-                cards.push({x: ellipseCard.x, y: ellipseCard.y, z: ellipseCard.y, scale: ellipseCard.scale, opacity: ellipseCard.opacity});
+                cards.push({x: ellipseCard.x, y: ellipseCard.y, z: ellipseCard.y, scale: ellipseCard.scale, opacity: ellipseCard.opacity, angle: (twoD.align ? ellipseCard.angle : 0) + twoD.offset * Math.PI / 180});
             }
         } else {
             var layout = byId("layoutSelect").value;
             var threeD = {radius: number("radiusInput", 500), arc: number("arcInput", 360), tiltX: number("tiltXInput", 0), tiltY: number("tiltYInput", 0), length: number("lengthInput", 1400), width: number("widthInput", 600)};
             for (i = 0; i < count; i++) {
                 var point = window.Carousel3DPreview.pointFor(layout, i, count, 0, threeD);
-                cards.push({x: point.x, y: point.y, z: point.z, scale: 1, opacity: 1});
+                cards.push({x: point.x, y: point.y, z: point.z, scale: 1, opacity: 1, angle: 0});
             }
         }
         cards.sort(function (a, b) { return a.z - b.z; });
@@ -92,11 +176,15 @@
             draw.fillStyle = i % 2 ? "#e46c4c" : "#d6d9de";
             draw.strokeStyle = "rgba(255,255,255,.45)";
             draw.lineWidth = 1;
+            draw.save();
+            draw.translate(x, y);
+            draw.rotate(cards[i].angle || 0);
             draw.beginPath();
-            if (draw.roundRect) draw.roundRect(x - cardW / 2, y - cardH / 2, cardW, cardH, 4);
-            else draw.rect(x - cardW / 2, y - cardH / 2, cardW, cardH);
+            if (draw.roundRect) draw.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 4);
+            else draw.rect(-cardW / 2, -cardH / 2, cardW, cardH);
             draw.fill();
             draw.stroke();
+            draw.restore();
         }
         draw.globalAlpha = 1;
     }
@@ -167,8 +255,7 @@
             depth: number("depthInput", 50),
             align: byId("alignInput").checked,
             offset: number("offsetInput", 0),
-            focus: number("focusInput", 35),
-            speed: number("speedInput", 0)
+            focus: number("focusInput", 35)
         };
     }
     function mutate(endpoint, payload, done) {
@@ -211,8 +298,14 @@
     byId("layoutSelect").addEventListener("change", render);
     var inputs = document.querySelectorAll(".fields input");
     for (var i = 0; i < inputs.length; i++) {
-        inputs[i].addEventListener("input", renderPreview);
-        inputs[i].addEventListener("change", renderPreview);
+        inputs[i].addEventListener("input", function () {
+            if (this.type === "number") updateInputFill(this);
+            renderPreview();
+        });
+        inputs[i].addEventListener("change", function () {
+            if (this.type === "number") updateInputFill(this);
+            renderPreview();
+        });
     }
     byId("mainActionBtn").addEventListener("click", function () {
         mutate("cepCreateCarousel", createOptions(), function (result) { return result.data.id; });
@@ -231,5 +324,6 @@
         if (byId("dialogOverlay").hidden && now - lastRefresh > 1000) { lastRefresh = now; refresh(); }
     }, true);
     window.addEventListener("resize", function () { if (!selectedId) renderPreview(); });
+    setupScrubbableFields();
     refresh();
 }());

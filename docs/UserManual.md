@@ -8,11 +8,18 @@ Choose **New** in the Carousel selector, then choose **3D** or **2D**.
 
 The 3D layouts are:
 
-- **Ring:** Radius, Arc, Tilt X, Tilt Y, and Speed.
-- **Globe:** Radius, Tilt X, Tilt Y, and Speed.
-- **Depth Flow:** Length, Width, and Speed.
+- **Ring:** Radius, Arc, Tilt X, and Tilt Y.
+- **Globe:** Radius, Tilt X, and Tilt Y.
+- **Depth Flow:** Length and Width.
 
-The 2D ellipse uses Width, Height, Depth, Align, Offset, Focus, and Speed. Matching Width and Height values make a circle; different values make an oval.
+The 2D ellipse uses Width, Height, Depth, Align, Offset, and Focus. Matching
+Width and Height values make a circle; different values make an oval. Every
+Create value is represented in the static preview. Speed is deliberately kept
+in the controller's Effect Controls and defaults to zero.
+
+Numeric fields stay compact: type an exact value, drag the field label to scrub,
+hold Shift while dragging or pressing an arrow key for larger changes, or hold
+Alt for finer changes. Double-click a label to restore its default.
 
 Create skips locked layers, cameras, lights, adjustment layers, existing managed resources, and 3D layers in 2D mode. It refuses to overwrite transform expressions or use fewer than four eligible cards.
 
@@ -22,7 +29,7 @@ Ring controllers contain Card, Speed, Radius, Arc, Tilt X, and Tilt Y. Globe con
 
 The 2D controller contains Card, Speed, Width, Height, Depth, Align, Offset, and Focus.
 
-Card, Spin, and Travel are base offsets in card steps. Fractional values interpolate between slots. Speed is card steps per second: zero stops automatic motion, positive and negative values choose direction. For custom motion ramps, animate Card, Spin, or Travel instead of Speed.
+Card, Spin, and Travel are base offsets in card steps. Fractional values interpolate between slots. Speed is card steps per second: zero stops automatic motion, positive and negative values choose direction. New rigs start at zero Speed. For custom motion ramps, animate Card, Spin, or Travel instead of Speed.
 
 Ring Arc accepts a safe positive value through 360 degrees. A value of 360 closes the ring; lower values make an open arc. Ring and Globe apply Tilt X followed by Tilt Y to the whole layout.
 

@@ -98,13 +98,18 @@ var browserEllipse = preview2DSandbox.window.PathCarouselPreview.cardFor(2, 7, 1
 var hostEllipse = sandbox.acEllipseCard(2, 7, 1.5, {width: 900, height: 350, depth: 70, focus: 45});
 close(browserEllipse.x, hostEllipse.x, "2D preview X drift"); close(browserEllipse.y, hostEllipse.y, "2D preview Y drift"); close(browserEllipse.scale, hostEllipse.scale, "2D preview scale drift"); close(browserEllipse.opacity, hostEllipse.opacity, "2D preview opacity drift");
 
-var approvedLabels = ["Carousel", "New", "3D", "2D", "Layout", "Ring", "Globe", "Depth Flow", "Radius", "Arc", "Tilt X", "Tilt Y", "Speed", "Length", "Width", "Height", "Depth", "Align", "Offset", "Focus", "Create", "Select", "Order", "Bake", "Remove", "Frame", "Work area"];
+var approvedLabels = ["Carousel", "New", "3D", "2D", "Layout", "Ring", "Globe", "Depth Flow", "Radius", "Arc", "Tilt X", "Tilt Y", "Length", "Width", "Height", "Depth", "Align", "Offset", "Focus", "Create", "Select", "Order", "Bake", "Remove", "Frame", "Work area"];
 approvedLabels.forEach(function (label) { assert(html.indexOf(">" + label + "<") !== -1 || html.indexOf('value="' + label + '"') !== -1, "Panel is missing " + label); });
 var forbidden = ["Custom mask", "Tilted Ring", "Balanced", "Compact", "Showcase", "Update carousel", "Repair", "Rename", "Fit cards", "Copy diagnostics", "Freeze", "Auto animate", "Loop duration", "Time origin", "Reverse direction", "Back fade", "Camera distance", "Depth blur", "More settings"];
 forbidden.forEach(function (label) { assert(html.indexOf(label) === -1, "Removed panel label remains: " + label); });
 assert((html.match(/id="mainActionBtn"/g) || []).length === 1, "Panel must have one Create action");
 assert(html.indexOf("id=\"manageState\"") !== -1 && html.indexOf("id=\"createState\"") !== -1, "Create/Manage states are missing");
 assert(app.indexOf("cepUpdateCarousel") === -1 && app.indexOf("localStorage") === -1, "Removed panel behavior remains");
+assert(html.indexOf(">Speed<") === -1 && html.indexOf("speedInput") === -1 && app.indexOf("speedInput") === -1, "Speed must live only in AE Effect Controls");
+assert(app.indexOf("speed:") === -1 && sandbox.ac3DSettings({layout: "ring"}).speed === 0 && sandbox.acPathSettings({}).speed === 0, "Create must leave controller Speed at zero");
+assert((html.match(/data-scrub-step=/g) || []).length === 10, "Every numeric visual field must be scrubbable");
+assert(app.indexOf("setupScrubbableFields") !== -1 && app.indexOf("event.shiftKey") !== -1 && app.indexOf("event.altKey") !== -1, "Compact precision scrubbing is incomplete");
+assert(app.indexOf("draw.rotate") !== -1 && app.indexOf("alignInput") !== -1 && app.indexOf("offsetInput") !== -1, "2D Align/Offset are not represented in the preview");
 
 var activeSource = shared + threeD + twoD + host + app + html + css;
 ["AC_META:v8", "CoverflowCarousel", "cepRepairCarousel", "cepRenameCarousel", "cepFreezeCarousel", "cepUpdateCarousel", "cepGetMaskLayers", "addCamera(", "addSolid(", "addNull(", "Custom path source"].forEach(function (needle) { assert(activeSource.indexOf(needle) === -1, "Removed implementation remains: " + needle); });

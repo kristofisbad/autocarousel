@@ -21,13 +21,20 @@ Run the generated JSX in After Effects. Repeat with the `2d` scope when the chan
 - [ ] Open the extension from **Window > Extensions > AutoCarousel v9** without a blank panel or bridge error.
 - [ ] Check a narrow dock, short dock, large floating panel, and 100%, 150%, and 200% display scaling. Content remains reachable and the preview stays sharp.
 - [ ] Use the keyboard to reach the selector, mode buttons, every visible Create field, and all Manage actions. Focus is visible; Escape closes a dialog and returns focus to its opener.
+- [ ] Confirm Speed is absent from Create, every displayed value changes the
+  static preview, and the generated controller starts with Speed at zero.
+- [ ] Drag every numeric field label, then test Shift for coarse movement, Alt
+  for fine movement, arrow-key adjustment, exact typing, and double-click reset.
+  The panel stays the same width and values remain within their limits.
 - [ ] With no composition and with fewer than four cards, Create is disabled or refused without mutation.
 - [ ] Rapidly switch carousel selections and active compositions. Stale refreshes do not replace current state, and a captured Bake or Remove refuses a changed composition.
 
 ## 3D
 
-- [ ] Create Ring at Arc 360 and several partial arcs with 4, 12, and 48 cards. Test Tilt X/Y and signed Speed.
-- [ ] Create Globe and Depth Flow with Speed at negative, zero, and positive values.
+- [ ] Create Ring at Arc 360 and several partial arcs with 4, 12, and 48 cards.
+  Test Tilt X/Y in Create, then signed Speed from Effect Controls.
+- [ ] Create Globe and Depth Flow, then test Speed at negative, zero, and
+  positive values from Effect Controls.
 - [ ] Verify every 3D controller has exactly the documented effects in order and no technical effect.
 - [ ] Test without a camera and with an existing animated camera. No camera is created or modified, and cards face the rendered view without expression warnings.
 - [ ] Rename the controller and duplicate its display name. Selection and lifecycle actions still target the correct rig.
@@ -35,7 +42,8 @@ Run the generated JSX in After Effects. Repeat with the `2d` scope when the chan
 ## 2D
 
 - [ ] Create equal Width/Height circles and wide/tall ovals with 4, 12, and 48 cards.
-- [ ] Test Depth, Align, Offset, Focus, Card, and signed Speed at minimum/default/maximum useful values.
+- [ ] Test Depth, Align, Offset, and Focus in Create. Confirm Align and Offset
+  visibly rotate preview cards. Test Card and signed Speed from Effect Controls.
 - [ ] Use cards with different anchors, Scale, Rotation, Opacity, labels, and parent chains, including rotated, non-uniform, and mirrored parents. Base appearance is preserved and tangent alignment does not flip or drift.
 - [ ] Use Order at several Card values. Only cards owned by that instance are targeted.
 - [ ] Confirm no mask, path helper, solid, footage, or Project-panel item is created.

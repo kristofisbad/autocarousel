@@ -22,6 +22,11 @@ AutoCarousel targets After Effects CC 2019 or newer and is packaged as an unsign
 
 The new controller is selected automatically. Adjust its Effect Controls to update the rig live. AutoCarousel never creates a camera or a path helper.
 
+The Create panel shows only values represented by its static preview. Drag a
+field label to adjust its value, use Shift for larger changes or Alt for finer
+changes, and double-click the label to reset it. New rigs start with Speed at
+zero; set motion from the controller's Effect Controls.
+
 ## Manage
 
 Choose a rig from **Carousel**:

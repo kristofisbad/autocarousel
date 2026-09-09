@@ -2,10 +2,10 @@
 (function (global) {
     "use strict";
     function fields(mode, layout) {
-        if (mode === "2D") return ["width", "height", "depth", "align", "offset", "focus", "speed"];
-        if (layout === "globe") return ["radius", "tiltX", "tiltY", "speed"];
-        if (layout === "depth") return ["length", "width", "speed"];
-        return ["radius", "arc", "tiltX", "tiltY", "speed"];
+        if (mode === "2D") return ["width", "height", "depth", "align", "offset", "focus"];
+        if (layout === "globe") return ["radius", "tiltX", "tiltY"];
+        if (layout === "depth") return ["length", "width"];
+        return ["radius", "arc", "tiltX", "tiltY"];
     }
     function derive(input) {
         var manage = !!input.selectedId;
