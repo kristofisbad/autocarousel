@@ -1,50 +1,22 @@
-(function(global) {
+// Pure v9 panel state derivation.
+(function (global) {
     "use strict";
-
-    function RequestGate() {
-        this.tokens = {
-            list: 0,
-            settings: 0,
-            masks: 0,
-            selection: 0
-        };
+    function fields(mode, layout) {
+        if (mode === "2D") return ["width", "height", "depth", "align", "offset", "focus", "speed"];
+        if (layout === "globe") return ["radius", "tiltX", "tiltY", "speed"];
+        if (layout === "depth") return ["length", "width", "speed"];
+        return ["radius", "arc", "tiltX", "tiltY", "speed"];
     }
-
-    RequestGate.prototype.next = function(kind) {
-        if (this.tokens[kind] === undefined) {
-            throw new Error("Unknown AutoCarousel request kind: " + kind);
-        }
-        this.tokens[kind] += 1;
-        return this.tokens[kind];
-    };
-
-    RequestGate.prototype.invalidate = function(kind) {
-        return this.next(kind);
-    };
-
-    RequestGate.prototype.isCurrent = function(kind, token) {
-        return this.tokens[kind] === token;
-    };
-
-    function captureTarget(instance, compId) {
-        if (!instance || !instance.id || !compId) {
-            throw new Error("A stable carousel and composition are required.");
-        }
+    function derive(input) {
+        var manage = !!input.selectedId;
+        var healthy = input.healthy !== false;
         return {
-            id: String(instance.id),
-            name: String(instance.name || "Carousel"),
-            mode: String(instance.mode || ""),
-            compId: String(compId)
+            view: manage ? "manage" : "create",
+            fields: manage ? [] : fields(input.mode || "3D", input.layout || "ring"),
+            canCreate: !manage && Number(input.usableCount || 0) >= 4,
+            canMutate: manage && healthy,
+            showOrder: manage && healthy && input.selectedMode === "2D"
         };
     }
-
-    function sameContext(expectedCompId, actualCompId) {
-        return !!expectedCompId && String(expectedCompId) === String(actualCompId || "");
-    }
-
-    global.AutoCarouselPanelState = {
-        RequestGate: RequestGate,
-        captureTarget: captureTarget,
-        sameContext: sameContext
-    };
-})(this);
+    global.AutoCarouselPanelState = {derive: derive};
+}(window));

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="9.0" ExtensionBundleId="com.kristof.autocarousel" ExtensionBundleVersion="8.0.0"
+<ExtensionManifest Version="9.0" ExtensionBundleId="com.kristof.autocarousel" ExtensionBundleVersion="9.0.0"
     ExtensionBundleName="AutoCarousel" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
     <ExtensionList>
-        <Extension Id="com.kristof.autocarousel.panel" Version="8.0.0" />
+        <Extension Id="com.kristof.autocarousel.panel" Version="9.0.0" />
     </ExtensionList>
     <ExecutionEnvironment>
         <HostList>
@@ -27,7 +27,7 @@
                 </Lifecycle>
                 <UI>
                     <Type>Panel</Type>
-                    <Menu>AutoCarousel v8</Menu>
+                    <Menu>AutoCarousel v9</Menu>
                     <Geometry>
                         <Size>
                             <Height>600</Height>

@@ -1,65 +1,23 @@
-const fs = require("fs");
-const path = require("path");
-const vm = require("vm");
-
-const context = {};
-vm.createContext(context);
-vm.runInContext(
-    fs.readFileSync(
-        path.join(__dirname, "..", "AutoCarousel-CEP", "js", "panelState.js"),
-        "utf8"
-    ),
-    context
-);
-
-const api = context.AutoCarouselPanelState;
-if (!api || !api.RequestGate || !api.captureTarget) {
-    throw new Error("Panel-state helpers did not load");
-}
-
-const gate = new api.RequestGate();
-const slowList = gate.next("list");
-const fastList = gate.next("list");
-if (gate.isCurrent("list", slowList) || !gate.isCurrent("list", fastList)) {
-    throw new Error("An out-of-order list response was accepted");
-}
-
-const firstSettings = gate.next("settings");
-gate.invalidate("settings");
-if (gate.isCurrent("settings", firstSettings)) {
-    throw new Error("A delayed settings response survived selection invalidation");
-}
-
-const oldSelection = gate.next("selection");
-const newSelection = gate.next("selection");
-if (gate.isCurrent("selection", oldSelection) ||
-        !gate.isCurrent("selection", newSelection)) {
-    throw new Error("Rapid selection changes can apply an old host response");
-}
-
-if (!api.sameContext("42", 42) || api.sameContext("42", "43")) {
-    throw new Error("Composition context comparison is not exact");
-}
-
-const mutableSelection = {
-    id: "ac_target_a",
-    name: "Hero carousel",
-    mode: "Path"
-};
-const captured = api.captureTarget(mutableSelection, "comp_7");
-mutableSelection.id = "ac_target_b";
-mutableSelection.name = "Changed selection";
-if (captured.id !== "ac_target_a" || captured.name !== "Hero carousel" ||
-        captured.compId !== "comp_7") {
-    throw new Error("A destructive dialog target changed after capture");
-}
-
-let rejected = false;
-try {
-    api.captureTarget({id: "ac_missing_comp"}, "");
-} catch (error) {
-    rejected = true;
-}
-if (!rejected) throw new Error("Target capture accepted an unknown composition");
-
-console.log("AutoCarousel panel-state smoke tests passed.");
+var fs = require("fs");
+var path = require("path");
+var vm = require("vm");
+var code = fs.readFileSync(path.join(__dirname, "..", "AutoCarousel-CEP", "js", "panelState.js"), "utf8");
+var sandbox = {window: {}};
+vm.runInNewContext(code, sandbox);
+var state = sandbox.window.AutoCarouselPanelState;
+if (!state) throw new Error("Panel state API is missing");
+var create = state.derive({selectedId: "", mode: "3D", layout: "ring", usableCount: 3});
+if (create.view !== "create" || create.canCreate || create.showOrder) throw new Error("Invalid Create state");
+var readyCreate = state.derive({selectedId: "", mode: "2D", layout: "ellipse", usableCount: 4});
+if (!readyCreate.canCreate || readyCreate.fields.join(",") !== "width,height,depth,align,offset,focus,speed") throw new Error("2D Create fields drifted");
+var ring = state.derive({selectedId: "", mode: "3D", layout: "ring", usableCount: 4});
+if (ring.fields.join(",") !== "radius,arc,tiltX,tiltY,speed") throw new Error("Ring Create fields drifted");
+var globe = state.derive({selectedId: "", mode: "3D", layout: "globe", usableCount: 4});
+if (globe.fields.join(",") !== "radius,tiltX,tiltY,speed") throw new Error("Globe Create fields drifted");
+var depth = state.derive({selectedId: "", mode: "3D", layout: "depth", usableCount: 4});
+if (depth.fields.join(",") !== "length,width,speed") throw new Error("Depth Flow Create fields drifted");
+var manage2D = state.derive({selectedId: "ac_1", selectedMode: "2D", healthy: true});
+if (manage2D.view !== "manage" || !manage2D.showOrder || !manage2D.canMutate) throw new Error("Healthy 2D Manage state is wrong");
+var broken = state.derive({selectedId: "ac_2", selectedMode: "3D", healthy: false});
+if (broken.canMutate || broken.showOrder) throw new Error("Broken Manage state is unsafe");
+console.log("AutoCarousel v9 panel-state smoke tests passed.");

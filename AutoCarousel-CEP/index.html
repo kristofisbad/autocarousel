@@ -1,419 +1,107 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>AutoCarousel v8</title>
-    <link rel="stylesheet" href="css/style.css?v=8">
-    <script src="js/CSInterface.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AutoCarousel</title>
+    <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
-    <div id="app">
-        <!-- Header -->
-        <header class="global-header">
-            <label class="field-label" for="instanceDrop">Carousel</label>
-            <div class="instance-row">
-                <div class="select-wrapper">
-                    <select id="instanceDrop">
-                        <option value="new">Create new carousel</option>
-                    </select>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand-row">
+                <div>
+                    <h1>AutoCarousel</h1>
+                    <p>Live carousel rigs for After Effects</p>
                 </div>
+                <span class="version">v9</span>
             </div>
-            <div id="instanceHealth" class="health-line" aria-live="polite">Create a new carousel.</div>
+            <label for="carouselSelect">Carousel</label>
+            <div class="select-wrap">
+                <select id="carouselSelect">
+                    <option value="">New</option>
+                </select>
+            </div>
+            <p id="statusLine" class="status" aria-live="polite">Open a composition and select at least four cards.</p>
         </header>
 
-        <!-- Main Body -->
-        <main class="tabs-content">
-            <!-- Interactive Preview -->
-            <div class="panel canvas-panel">
-                <canvas id="previewCanvas" width="240" height="140"></canvas>
-                <div id="previewExampleHint" class="hint hidden">Preview uses 4 example cards until 4 usable cards are selected.</div>
-                <div id="previewApprox" class="hint hidden">Custom mask preview is illustrative.</div>
-            </div>
-
-            <!-- Mode Selector -->
-            <div class="panel mode-selector-panel">
-                <div class="mode-toggle-group">
-                    <button class="mode-btn active" id="mode3dBtn" data-mode="3D" aria-pressed="true">3D carousel</button>
-                    <button class="mode-btn" id="modePathBtn" data-mode="Path" aria-pressed="false">2D carousel</button>
+        <main>
+            <section id="createState">
+                <div class="mode-switch" aria-label="Mode">
+                    <button id="mode3dBtn" class="mode active" type="button" aria-pressed="true">3D</button>
+                    <button id="mode2dBtn" class="mode" type="button" aria-pressed="false">2D</button>
                 </div>
-                <div id="modeLockNotice" class="hint mt-2 hidden">Mode and layout are locked for this carousel.</div>
-            </div>
 
-            <!-- 3D Carousel Controls -->
-            <div id="controls3d" class="panel mode-panel">
-                <h2>3D layout</h2>
-
-                <div class="input-group">
-                    <label>Layout</label>
-                    <div class="select-wrapper">
-                        <select id="layout3dType">
+                <div id="layoutGroup" class="field">
+                    <label for="layoutSelect">Layout</label>
+                    <div class="select-wrap">
+                        <select id="layoutSelect">
                             <option value="ring">Ring</option>
                             <option value="globe">Globe</option>
-                            <option value="tilted">Tilted Ring</option>
                             <option value="depth">Depth Flow</option>
                         </select>
                     </div>
                 </div>
 
-                <div id="ringShapeGrp" class="input-group">
-                    <label>Ring shape</label>
-                    <div class="select-wrapper">
-                        <select id="ringShape">
-                            <option value="full">Full ring</option>
-                            <option value="arc">Arc</option>
-                        </select>
-                    </div>
+                <div class="preview-frame">
+                    <canvas id="previewCanvas" width="720" height="360" aria-label="Carousel preview"></canvas>
+                    <span id="selectedCount">0 usable cards</span>
                 </div>
 
-                <div id="spread3dGrp" class="input-group hidden">
-                    <label id="spread3dLabel">Spread</label>
-                    <div class="slider-row">
-                        <input type="range" id="spread3dSlider" min="10" max="360" value="180">
-                        <input type="number" id="spread3dNum" value="180">
-                    </div>
+                <div class="fields">
+                    <div class="field" data-field="radius"><label for="radiusInput">Radius</label><input id="radiusInput" type="number" min="1" value="500" title="Composition pixels"></div>
+                    <div class="field" data-field="arc"><label for="arcInput">Arc</label><input id="arcInput" type="number" min="1" max="360" value="360" title="Degrees; 360 closes the ring"></div>
+                    <div class="field" data-field="tiltX"><label for="tiltXInput">Tilt X</label><input id="tiltXInput" type="number" value="0" title="Degrees"></div>
+                    <div class="field" data-field="tiltY"><label for="tiltYInput">Tilt Y</label><input id="tiltYInput" type="number" value="0" title="Degrees"></div>
+                    <div class="field" data-field="length"><label for="lengthInput">Length</label><input id="lengthInput" type="number" min="1" value="1400" title="Composition pixels"></div>
+                    <div class="field" data-field="width"><label for="widthInput">Width</label><input id="widthInput" type="number" min="1" value="800" title="Composition pixels"></div>
+                    <div class="field" data-field="height"><label for="heightInput">Height</label><input id="heightInput" type="number" min="1" value="400" title="Use the same value as Width for a circle"></div>
+                    <div class="field" data-field="depth"><label for="depthInput">Depth</label><input id="depthInput" type="number" min="0" max="100" value="50" title="0 to 100"></div>
+                    <label class="check-field" data-field="align"><input id="alignInput" type="checkbox"><span>Align</span></label>
+                    <div class="field" data-field="offset"><label for="offsetInput">Offset</label><input id="offsetInput" type="number" value="0" title="Degrees"></div>
+                    <div class="field" data-field="focus"><label for="focusInput">Focus</label><input id="focusInput" type="number" min="0" max="100" value="35" title="0 to 100"></div>
+                    <div class="field" data-field="speed"><label for="speedInput">Speed</label><input id="speedInput" type="number" step="0.1" value="0" title="Cards per second; 0 stops motion"></div>
                 </div>
 
-                <div class="input-group" id="size3dGrp">
-                    <div class="field-heading-row">
-                        <label id="size3dLabel">Size</label>
-                        <button class="inline-action hidden" id="fit3dBtn" title="Fit size and camera to the carousel cards">Fit cards</button>
-                    </div>
-                    <div class="slider-row">
-                        <input type="range" id="radius3dSlider" min="100" max="3000" value="500">
-                        <input type="number" id="radius3dNum" value="500">
-                    </div>
+                <button id="mainActionBtn" class="primary" type="button">Create</button>
+            </section>
+
+            <section id="manageState" hidden>
+                <div class="manage-card">
+                    <p class="eyebrow">Selected carousel</p>
+                    <h2 id="manageName">Carousel</h2>
+                    <p id="manageStatus" class="manage-status">Ready</p>
                 </div>
-
-                <div id="tilt3dGrp" class="input-group hidden">
-                    <label>Tilt</label>
-                    <div class="slider-row">
-                        <input type="range" id="tilt3dSlider" min="-89" max="89" value="20">
-                        <input type="number" id="tilt3dNum" min="-89" max="89" value="20">
-                    </div>
+                <div class="action-grid">
+                    <button id="selectBtn" type="button">Select</button>
+                    <button id="orderBtn" type="button">Order</button>
+                    <button id="bakeBtn" type="button">Bake</button>
+                    <button id="removeBtn" class="danger" type="button">Remove</button>
                 </div>
-
-                <div id="backFade3dGrp" class="input-group hidden">
-                    <label>Back fade</label>
-                    <div class="slider-row">
-                        <input type="range" id="backFade3dSlider" min="0" max="100" value="35">
-                        <input type="number" id="backFade3dNum" min="0" max="100" value="35">
-                    </div>
-                </div>
-
-                <div id="opening3dGrp" class="input-group hidden">
-                    <label>Opening</label>
-                    <div class="slider-row">
-                        <input type="range" id="opening3dSlider" min="0" max="80" value="25">
-                        <input type="number" id="opening3dNum" min="0" max="80" value="25">
-                    </div>
-                </div>
-
-                <div id="direction3dGrp" class="input-group hidden">
-                    <label>Direction</label>
-                    <div class="select-wrapper">
-                        <select id="direction3d">
-                            <option value="forward">Forward</option>
-                            <option value="reverse">Reverse</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div id="create3dHint" class="hint mt-2">Select at least 4 unlocked visual layers.</div>
-            </div>
-
-            <!-- Path Carousel Controls -->
-            <div id="controlsPath" class="panel mode-panel hidden">
-                <h2>2D layout</h2>
-
-                <div class="input-group">
-                    <label>Path shape</label>
-                    <div class="select-wrapper">
-                        <select id="pathShape">
-                            <option value="circle">Circle</option>
-                            <option value="oval">Oval</option>
-                            <option value="custom">Custom mask</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div id="pathWidthGrp" class="input-group">
-                    <label id="pathWidthLabel">Width</label>
-                    <div class="slider-row">
-                        <input type="range" id="pathWidthSlider" min="100" max="4000" value="600">
-                        <input type="number" id="pathWidthNum" value="600">
-                    </div>
-                </div>
-
-                <div id="pathHeightGrp" class="input-group hidden">
-                    <label>Height</label>
-                    <div class="slider-row">
-                        <input type="range" id="pathHeightSlider" min="100" max="4000" value="350">
-                        <input type="number" id="pathHeightNum" value="350">
-                    </div>
-                </div>
-
-                <div class="input-group" id="pathDepthGrp">
-                    <label>Depth</label>
-                    <div class="slider-row">
-                        <input type="range" id="pathDepthSlider" min="0" max="100" value="50">
-                        <input type="number" id="pathDepthNum" min="0" max="100" value="50">
-                    </div>
-                    <div id="pathDepthHint" class="hint mt-2 hidden">Animated in Effect Controls.</div>
-                </div>
-
-                <div id="customPathGrp" class="panel sub-panel hidden">
-                    <label>Mask source</label>
-                    <div class="multi-inputs mt-2">
-                        <div class="select-wrapper w-full">
-                            <select id="customMaskDrop" aria-label="Mask source">
-                                <option value="">Select a mask layer</option>
-                            </select>
-                        </div>
-                        <button class="icon-btn" id="refreshMasksBtn" title="Refresh mask layers" aria-label="Refresh mask layers">↻</button>
-                    </div>
-                    <div id="maskStatus" class="hint mt-2 mb-0">No mask layer selected.</div>
-                </div>
-
-                <div id="createPathHint" class="hint mt-2">Select at least 4 unlocked visual layers.</div>
-            </div>
-
-            <!-- Motion Section -->
-            <div class="panel">
-                <h2>Motion</h2>
-
-                <div class="input-group">
-                    <label id="motionPositionLabel">Current card</label>
-                    <div class="slider-row">
-                        <input type="range" id="activeCardSlider" min="0" max="20" step="0.1" value="0">
-                        <input type="number" id="activeCardNum" step="0.1" value="0">
-                    </div>
-                </div>
-
-                <label class="toggle-switch mt-3">
-                    <input type="checkbox" id="autoMoveCheck">
-                    <span class="toggle-slider"></span>
-                    <span class="toggle-label font-bold">Auto animate</span>
-                </label>
-
-                <div id="speedGrp" class="input-group mt-3 hidden">
-                    <label id="motionRateLabel">Loop duration (sec)</label>
-                    <div class="slider-row">
-                        <input type="range" id="speedSlider" min="0.25" max="60" step="0.25" value="8">
-                        <input type="number" id="speedNum" min="0.01" step="0.25" value="8">
-                    </div>
-                </div>
-            </div>
-
-            <!-- Main Action Button -->
-            <div class="action-buttons">
-                <button class="primary-btn" id="mainActionBtn">Create carousel</button>
-            </div>
-
-            <!-- Advanced Collapsible -->
-            <div class="accordion mt-4" id="accAdvanced">
-                <button type="button" class="accordion-header" aria-expanded="false" aria-controls="advancedContent">
-                    More settings
-                    <svg class="accordion-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="accordion-content" id="advancedContent" hidden>
-                    <div class="input-group mt-3" id="presetGrp">
-                        <label for="presetDrop">Preset</label>
-                        <div class="multi-inputs">
-                            <div class="select-wrapper w-full">
-                                <select id="presetDrop">
-                                    <option value="balanced">Balanced</option>
-                                    <option value="compact">Compact</option>
-                                    <option value="showcase">Showcase</option>
-                                </select>
-                            </div>
-                            <button class="utility-btn" id="applyPresetBtn">Apply</button>
-                        </div>
-                        <div class="hint mt-2">Stages settings; Create or Update applies them.</div>
-                    </div>
-                    <div class="input-group mt-3" id="carouselNameGrp">
-                        <label>Carousel name</label>
-                        <input type="text" id="carouselNameInput" placeholder="AutoCarousel 1" title="Set when creating a carousel">
-                    </div>
-
-                    <!-- 3D Advanced -->
-                    <div id="adv3DGrp">
-                        <div class="input-group">
-                            <label>Fit padding (px)</label>
-                            <div class="slider-row">
-                                <input type="range" id="fitPaddingSlider" min="0" max="1000" value="40">
-                                <input type="number" id="fitPaddingNum" min="0" max="1000" value="40">
-                            </div>
-                        </div>
-                        <div class="input-group" id="cardOrientGrp">
-                            <label>Card facing</label>
-                            <div class="select-wrapper">
-                                <select id="cardOrientDrop">
-                                    <option value="Follow Ring">Follow layout</option>
-                                    <option value="Face Camera">Face camera</option>
-                                    <option value="Keep Original">Keep as is</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <label class="toggle-switch mt-3">
-                            <input type="checkbox" id="focusBlurCheck">
-                            <span class="toggle-slider"></span>
-                            <span class="toggle-label">Depth blur</span>
-                        </label>
-
-                        <div id="blurStrengthGrp" class="input-group mt-3 hidden">
-                            <label>Blur amount</label>
-                            <div class="slider-row">
-                                <input type="range" id="blurStrengthSlider" min="0" max="1000" value="200">
-                                <input type="number" id="blurStrengthNum" value="200">
-                            </div>
-                        </div>
-
-                        <div class="input-group">
-                            <label>Camera distance</label>
-                            <div class="slider-row">
-                                <input type="range" id="viewDistSlider" min="200" max="5000" value="1200">
-                                <input type="number" id="viewDistNum" value="1200">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Path Advanced -->
-                    <div id="advPathGrp" class="hidden">
-                        <div class="input-group">
-                            <label>Path direction</label>
-                            <div class="select-wrapper">
-                                <select id="pathDirection">
-                                    <option value="forward">Forward</option>
-                                    <option value="reverse">Reverse</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="input-group">
-                            <label>Start angle</label>
-                            <div class="slider-row">
-                                <input type="range" id="startPosSlider" min="0" max="360" value="0">
-                                <input type="number" id="startPosNum" value="0">
-                            </div>
-                        </div>
-
-                        <div class="input-group">
-                            <label>Follow path rotation</label>
-                            <div class="slider-row">
-                                <input type="range" id="followPathDirSlider" min="0" max="100" value="100">
-                                <input type="number" id="followPathDirNum" value="100">
-                            </div>
-                        </div>
-
-                        <div class="input-group">
-                            <label>Rotation offset</label>
-                            <div class="slider-row">
-                                <input type="range" id="rotationOffsetSlider" min="-360" max="360" value="0">
-                                <input type="number" id="rotationOffsetNum" min="-360" max="360" value="0">
-                            </div>
-                        </div>
-
-                        <div class="input-group">
-                            <label>Depth curve</label>
-                            <div class="select-wrapper">
-                                <select id="scaleCurveDrop">
-                                    <option value="1">Linear</option>
-                                    <option value="2">Smooth</option>
-                                    <option value="3">Strong</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="input-group">
-                            <label>Fade curve</label>
-                            <div class="select-wrapper">
-                                <select id="fadeCurveDrop">
-                                    <option value="1">Linear</option>
-                                    <option value="2">Smooth</option>
-                                    <option value="3">Strong</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <label class="toggle-switch mt-3">
-                            <input type="checkbox" id="highlightActiveCheck">
-                            <span class="toggle-slider"></span>
-                            <span class="toggle-label">Highlight current card</span>
-                        </label>
-
-                        <div id="highlightOptsGrp" class="hidden mt-3">
-                            <div class="input-group">
-                                <label>Current card size boost</label>
-                                <div class="slider-row">
-                                    <input type="range" id="activeScaleSlider" min="0" max="100" value="15">
-                                    <input type="number" id="activeScaleNum" value="15">
-                                </div>
-                            </div>
-                            <div class="input-group">
-                                <label>Other cards fade</label>
-                                <div class="slider-row">
-                                    <input type="range" id="activeOpacSlider" min="0" max="100" value="20">
-                                    <input type="number" id="activeOpacNum" value="20">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <label class="toggle-switch mt-3" id="revOrderGrp" title="Applied when creating a carousel">
-                        <input type="checkbox" id="revOrderCheck">
-                        <span class="toggle-slider"></span>
-                        <span class="toggle-label">Reverse order</span>
-                    </label>
-                </div>
-            </div>
-
-            <!-- Utilities Collapsible -->
-            <div class="accordion context-actions hidden mt-2 mb-4" id="accUtilities">
-                <button type="button" class="accordion-header" aria-expanded="false" aria-controls="actionsContent">
-                    Manage carousel
-                    <svg class="accordion-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div class="accordion-content" id="actionsContent" hidden>
-                    <div class="input-group">
-                        <label for="renameInput">Carousel name</label>
-                        <div class="multi-inputs">
-                            <input type="text" id="renameInput" aria-label="New carousel name">
-                            <button class="utility-btn" id="renameBtn">Rename</button>
-                        </div>
-                    </div>
-                    <div class="utility-grid">
-                        <button class="utility-btn" id="selectCtrlBtn">Select controls</button>
-                        <button class="utility-btn" id="repairBtn">Repair</button>
-                        <button class="utility-btn" id="syncOrderBtn">Reorder at playhead</button>
-                        <button class="utility-btn" id="freezeBtn">Freeze at playhead</button>
-                        <button class="utility-btn" id="bakeBtn">Bake work area</button>
-                        <button class="utility-btn" id="copyDiagnosticsBtn">Copy diagnostics</button>
-                        <button class="utility-btn danger-btn" id="removeBtn">Remove carousel</button>
-                    </div>
-                </div>
-            </div>
+            </section>
         </main>
+    </div>
 
-        <!-- Status Bar -->
-        <footer class="status-bar" id="statusBar" aria-live="polite">Ready. Choose a mode and select layers.</footer>
-
-        <!-- Confirmation Modals -->
-        <div id="modalOverlay" class="modal-overlay hidden">
-            <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalBody">
-                <h3 id="modalTitle">Confirm action</h3>
-                <p id="modalBody">Are you sure?</p>
-                <div class="modal-actions">
-                    <button class="secondary-btn" id="modalCancelBtn">Cancel</button>
-                    <button class="primary-btn" id="modalConfirmBtn">Confirm</button>
-                </div>
+    <div id="dialogOverlay" class="dialog-overlay" hidden>
+        <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+            <p class="eyebrow">Captured target</p>
+            <h2 id="dialogTitle">Bake</h2>
+            <p id="dialogTarget"></p>
+            <div id="bakeChoices" class="dialog-actions">
+                <button id="frameBtn" class="primary" type="button">Frame</button>
+                <button id="workAreaBtn" type="button">Work area</button>
             </div>
+            <div id="removeChoice" class="dialog-actions" hidden>
+                <button id="confirmRemoveBtn" class="danger" type="button">Remove</button>
+            </div>
+            <button id="cancelBtn" class="quiet" type="button">Cancel</button>
         </div>
     </div>
 
-    <!-- Scripts -->
-    <script src="js/carousel3d.js?v=8"></script>
-    <script src="js/pathCarousel.js?v=8"></script>
-    <script src="js/panelState.js?v=8"></script>
-    <script src="js/app.js?v=8"></script>
+    <script src="js/CSInterface.js"></script>
+    <script src="js/carousel3d.js?v=9"></script>
+    <script src="js/pathCarousel.js?v=9"></script>
+    <script src="js/panelState.js?v=9"></script>
+    <script src="js/app.js?v=9"></script>
 </body>
 </html>
