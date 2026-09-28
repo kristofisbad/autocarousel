@@ -9,17 +9,8 @@ var AC_MIN_CARDS = 4;
 var AC_BAKE_POSITION_TOLERANCE = 0.5;
 var AC_BAKE_VALUE_TOLERANCE = 0.1;
 
-function acArrayIndexOf(items, value) {
-    for (var i = 0; i < items.length; i++) if (items[i] === value) return i;
-    return -1;
-}
-
 function acTrim(value) {
     return String(value === undefined || value === null ? "" : value).replace(/^\s+|\s+$/g, "");
-}
-
-function acSanitizeName(value) {
-    return acTrim(String(value || "").replace(/[\r\n]/g, " "));
 }
 
 function acEscExpr(value) {
