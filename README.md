@@ -7,11 +7,13 @@ AutoCarousel creates editable 3D and 2D carousel rigs in Adobe After Effects. It
 AutoCarousel targets After Effects CC 2019 or newer and is packaged as an unsigned CEP extension.
 
 1. Copy `AutoCarousel-CEP` to:
-   - Windows: `%APPDATA%\Adobe\CEP\extensions\`
+   - Windows: `C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\`
+     (all users; needs write access) or `%APPDATA%\Adobe\CEP\extensions\`
+     (current user only). Install it in only one of them.
    - macOS: `~/Library/Application Support/Adobe/CEP/extensions/`
 2. Enable `PlayerDebugMode` for the CEP runtime used by your After Effects version.
 3. Restart After Effects.
-4. Open **Window > Extensions > AutoCarousel v9**.
+4. Open **Window > Extensions > AutoCarousel**.
 
 ## Create
 

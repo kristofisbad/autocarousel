@@ -27,7 +27,7 @@
                 </Lifecycle>
                 <UI>
                     <Type>Panel</Type>
-                    <Menu>AutoCarousel v9</Menu>
+                    <Menu>AutoCarousel</Menu>
                     <Geometry>
                         <Size>
                             <Height>600</Height>

@@ -18,7 +18,7 @@ Run the generated JSX in After Effects. Repeat with the `2d` scope when the chan
 
 ## Critical panel pass
 
-- [ ] Open the extension from **Window > Extensions > AutoCarousel v9** without a blank panel or bridge error.
+- [ ] Open the extension from **Window > Extensions > AutoCarousel** without a blank panel or bridge error.
 - [ ] Check a narrow dock, short dock, large floating panel, and 100%, 150%, and 200% display scaling. Content remains reachable and the preview stays sharp.
 - [ ] Use the keyboard to reach the selector, mode buttons, every visible Create field, and all Manage actions. Focus is visible; Escape closes a dialog and returns focus to its opener.
 - [ ] Confirm Speed is absent from Create, every displayed value changes the
