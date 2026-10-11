@@ -1,85 +1,267 @@
 # AutoCarousel plan
 
-Current product contract. Git history holds how it got here.
+Current plan. Git history holds how it got here.
 
-**Status:** v9 is on `main` and passes the Node checks and the AE self-tests
-(combined 7/7, 2D 4/4).
+**Status:** v9 (Ring, Globe, Depth Flow, 2D ellipse) is on `main` and passes
+the Node checks and the AE self-tests. **v10 is planned, not started.** v10
+replaces the fixed layouts with one shapeable rig per dimension, then
+prepares the tool for free public release.
 
-## What it does
+## Goal
 
-A CEP panel that turns four or more selected layers into a live carousel: 3D
-Ring, Globe, or Depth Flow, or a 2D ellipse. All artistic controls live on
-one controller layer.
+Motion designers making SaaS explainers need many carousel looks (sliders,
+Cover Flow, stacks, rings, oval collages, card clouds). Fixed layouts cannot
+reach most of them. v10 gives one rig whose look comes from clear,
+After Effects-named settings, in the spirit of aescripts Grid Builder:
+pick a shape and a preset, click Create, then shape everything in Effect
+Controls.
 
-## Rules
+## Non-goals
 
-- **Layouts:** Ring (partial or full via `Arc`, tilted via `Tilt X/Y`), Globe,
-  Depth Flow, and a 2D ellipse (equal Width and Height makes a circle). There
-  is no Custom Mask, no presets, and no separate Tilted, Full, or Arc layout.
-- **No camera** is ever created. 3D cards face the active camera, or AE's
-  default view.
-- **Controller Effect Controls**, exactly in this order, and nothing
-  technical:
-  - Ring: `Card`, `Speed`, `Radius`, `Arc`, `Tilt X`, `Tilt Y`
-  - Globe: `Spin`, `Speed`, `Radius`, `Tilt X`, `Tilt Y`
-  - Depth Flow: `Travel`, `Speed`, `Length`, `Width`
-  - 2D: `Card`, `Speed`, `Width`, `Height`, `Depth`, `Align`, `Offset`,
-    `Focus`
-- **Controls:** `Card`, `Spin`, and `Travel` are offsets in card steps
-  (keyframe them for custom motion). `Speed` is card steps per second (0 is
-  static, the sign sets direction, new rigs start at 0). `Arc` 360 closes the
-  ring. `Depth` 0–100 is front/back scale. `Align` follows the ellipse
-  tangent. `Offset` is in degrees. `Focus` 0–100 enlarges and fades by
-  distance from the focused card. Every control updates live; there is no
-  Update action.
-- **Generated resources:** one shape-layer controller (non-rendering) plus
-  owned expressions on the cards. No camera, path layer, solids, or project
-  items. Card layers get no Effect Controls. IDs, time origin, and schema
-  live in comments, markers, and expression literals, never in controls.
-- **Ownership:** `// AutoCarousel:v9:id=…` and `AC_META:v9`. A renamed
-  controller keeps working. v2–v8 and unknown resources are user content and
-  are never touched.
-- **Create** needs an active comp and 4+ unlocked visual layers (2D needs 2D
-  layers). It validates first, is atomic and one undo step, then selects the
-  controller.
-- **Order** (2D only) snapshots card stacking at the playhead and touches
-  only owned cards.
-- **Bake** asks `Frame` or `Work area` when invoked. Frame writes static
-  values. Work area samples, reduces keys, and refuses user keys in range.
-  Then it removes the live rig; a controller with user additions is detached,
-  not deleted.
-- **Remove** restores the original card properties and labels and removes
-  only v9 state.
-- A pending confirmation is bound to the captured instance and comp.
-  Selection changes never redirect it. Every action is one undo step.
+No blur or other effects on cards, no camera creation, no skew, no
+step/auto-advance motion, no grids (rows and columns), no changing a rig's
+shape after Create, no 2D↔3D conversion, no number fields in the panel, no
+migration of v2–v9 rigs.
 
-## Panel
+## v10 product contract
 
-- Shared header: a `Carousel` selector (`New`, then each v9 rig), one status
-  line, the selected card count, and a live preview.
-- **Create:** `3D` / `2D`, then `Layout` (`Ring`, `Globe`, `Depth Flow`) and
-  only that layout's fields:
-  - Ring: `Radius`, `Arc`, `Tilt X`, `Tilt Y`
-  - Globe: `Radius`, `Tilt X`, `Tilt Y`
-  - Depth Flow: `Length`, `Width`
-  - 2D: `Width`, `Height`, `Depth`, `Align`, `Offset`, `Focus`
+### Shapes and presets
 
-  Numbers are compact inputs with drag-scrub on the value and label,
-  modifier precision, and double-click reset. Then `Create`.
-- **Manage:** the rig name, `Ready` or a short broken-state message,
-  `Select`, `Order` (healthy 2D only), `Bake`, and `Remove`. It doesn't mirror
-  Effect Controls and has no Repair, Rename, Fit, presets, or diagnostics.
-- The menu entry is **Window > Extensions > AutoCarousel**, with no visible
-  version.
+The Create view offers `2D` / `3D`, then **Shape**, then **Preset** (filtered
+by shape and dimension, `Default` first). A preset only fills starting values;
+every value stays editable in Effect Controls.
 
-## Tests
+| Shape | 2D presets | 3D presets |
+|---|---|---|
+| Linear | Default, Slider | Default, Slider, Cover Flow, Stack, Cloud |
+| Ellipse | Default, Oval Collage, Arc | Default, Ring, Arc |
+| Path | Default | Default |
+| Sphere | — | Default, Focus Cloud |
 
-- `tests/autocarousel_smoke.js`, `tests/panel_state_smoke.js`, and
-  `tests/autocarousel_performance.js` cover the geometry math, controls,
-  ownership, panel state, and the 500-layer scan budget.
-- AE harness: `node tests/build_ae_selftest_bundle.js combined <out.jsx>` (or
-  `2d`), then run it in AE.
-- Verification is automated only; there is no manual test checklist.
-- Known limits that automation cannot cover: pressing Undo (AE scripts cannot
-  trigger it, so Node checks assert one undo group per action), macOS, and AE
-  versions other than the installed one.
+Preset values are defined once in the panel (`js/presets.js`), sent to the
+host with Create, and validated and clamped by the host. Tune their values
+last, from rendered frames.
+
+### Controller and effect
+
+- One shape-layer controller per rig (as in v9), holding exactly one effect
+  named **`Carousel 2D`** or **`Carousel 3D`**: a pseudo effect from a bundled
+  `.ffx`, with collapsible sections. The first section is named after the
+  shape. Nothing technical is visible; IDs live in metadata (see Ownership).
+- Settings, in this order (2D drops what is marked 3D):
+
+| Section | Settings |
+|---|---|
+| Linear | `Spacing` |
+| Ellipse | `Width`, `Height` (2D) or `Depth` (3D), `Arc` |
+| Path | `Path Layer` (Layer control), `Spacing` |
+| Sphere (3D) | `Radius` |
+| Animation | `Front Card`, `Speed` |
+| Carousel Transform | `Position`, `Scale`, `X Rotation`/`Y Rotation` (3D), `Z Rotation` (2D: `Rotation`), `Opacity` |
+| Card Transform | `X Rotation`/`Y Rotation` (3D), `Z Rotation` (2D: `Rotation`), `Auto-Orient` |
+| Other Cards | `Scale`, `Opacity`, `Y Rotation` (3D) or `Rotation` (2D), `Z Position` (3D), `Range` |
+| Random | `Position`, `Rotation`, `Random Seed` |
+
+- Display names repeat across sections (`Scale`, `Opacity`, `Position`),
+  so expressions must address parameters **by index** from one schema table
+  in the host code, never by display name.
+
+### Setting behavior
+
+- **Front Card:** which card is in front, in card steps. Fractional values
+  move between cards. Cards wrap around forever, so keyframing Front Card
+  (with `loopOut` if wanted) never runs out of cards. **Speed** adds card
+  steps per second (0 = still, sign = direction). New rigs start at 0.
+- **Linear:** cards on a straight line through the controller, `Spacing` px
+  apart, the front card at the center.
+- **Ellipse:** `Width` × `Height` (2D) or `Width` × `Depth` (3D, horizontal
+  ring) diameters. `Arc` 360 closes it; less spreads the cards over an open
+  arc. The front card is at the bottom (2D) or nearest the viewer (3D).
+- **Path:** cards follow the first path found in the chosen shape layer,
+  evenly spaced by arc length, `Spacing` px apart, the front card at the
+  path's midpoint. A closed path loops seamlessly. The path layer is user
+  content: read only, never modified. With no valid layer (none, deleted, or
+  the Layer control pointing at the controller itself), cards fall back to
+  Linear.
+- **Sphere:** cards spread evenly over a sphere of `Radius` (as v9 Globe);
+  Front Card spins the sphere around Y.
+- **Carousel Transform:** moves, scales, rotates, or fades the whole
+  carousel, on top of the controller layer's own transform.
+- **Card Transform:** rotation added to every card. `Auto-Orient` follows
+  After Effects' own wording: 3D `Off` / `Towards Camera` / `Along Path` /
+  `Towards Center`; 2D `Off` / `Along Path`. `Towards Camera` uses the
+  active camera, or faces the viewer when the comp has none. Cards must
+  never appear mirrored or flipped.
+- **Other Cards:** cards away from the front card blend toward these values
+  over `Range` card steps (default 1). Rotation is signed by side (left and
+  right cards turn opposite ways) for Cover Flow. The front card is never
+  changed.
+- **Random:** a stable random offset per card (`Position` X/Y or X/Y/Z,
+  `Rotation` maximum degrees), repeatable through `Random Seed`.
+- Each card keeps its own Scale, Opacity, and Rotation as the base the rig
+  adds to.
+
+### Generated resources and safety
+
+- Generated: the controller (shape layer), its one effect, owned
+  expressions on card transforms (3D: Position, Orientation, X/Y/Z Rotation,
+  Scale, Opacity; 2D: Position, Rotation, Scale, Opacity), and ownership
+  metadata. Never a camera, solid, null, path helper, project item, or card
+  effect.
+- **Ownership:** v10 comment metadata, controller marker, and expression
+  prefix (`// AutoCarousel:v10:id=…`). A renamed controller keeps working.
+  v2–v9 rigs and unknown resources are user content: never discovered,
+  changed, or removed.
+- **Create** needs an active comp, 4+ unlocked visual layers (2D: 2D
+  layers), no existing transform expressions, and the project's expression
+  engine set to JavaScript. Otherwise it refuses with one clear message
+  (e.g. "Set File > Project Settings > Expressions to JavaScript."). It
+  validates first, is atomic, uses one undo group, and selects the
+  controller. Card order is the selection order.
+- **Order** (2D only), **Bake** (`Frame` / `Work area`), and **Remove**
+  behave as in v9: owned resources only, user additions on the controller
+  are detached rather than deleted, cards get their original state back.
+- **Card list edits** (add, release, reorder) rewrite only owned
+  expressions, keep every setting and keyframe, and use one undo group. A rig
+  never drops below 4 cards. Releasing a card restores it; it never deletes a
+  layer.
+
+### Panel
+
+Same CEP panel, same colors and style as today.
+
+- **Header:** `Carousel` selector (`New`, then each v10 rig) and one message
+  line that shows text only when there is something to say.
+- **Create:** `2D` / `3D`, `Shape`, `Preset`, the static preview of the
+  chosen preset, the usable card count, `Create`. No number fields.
+- **Manage** (a rig chosen in the selector, which also selects its
+  controller): `Order` (2D only), `Bake`, `Remove`, then the card list:
+  - drag ≡ to change the carousel order (not the timeline order);
+  - the number matches `Front Card`;
+  - clicking a name selects that layer;
+  - × releases the card;
+  - `Add Selected Layers` appends the selected layers.
+- **Update note:** the panel fetches one small public version file. When a
+  newer version exists it shows a quiet note with a link. Nothing about the
+  user is sent; offline, nothing is shown.
+- Keep the existing panel rules: action buttons are never disabled by AE
+  context (the click revalidates and reports), and a pending Bake or Remove
+  is bound to the captured rig and comp. No visible version number.
+
+### Compatibility
+
+After Effects 2022 or newer (manifest host range `22.0+`), JavaScript
+expression engine, CEP. Tested on Windows with the installed AE (26.x); macOS
+is expected to work and is marked untested.
+
+## Code layout
+
+| File | Role |
+|---|---|
+| `AutoCarousel-CEP/jsx/CarouselShared.jsx` | Ownership, metadata, lifecycle (Bake, Remove, Order, card list edits), effect schema table |
+| `AutoCarousel-CEP/jsx/Carousel3D.jsx` | 3D shapes and expressions |
+| `AutoCarousel-CEP/jsx/Carousel2D.jsx` | 2D shapes and expressions (renamed from `PathCarousel.jsx`) |
+| `AutoCarousel-CEP/jsx/hostscript.jsx` | Bridge endpoints; validates every payload value |
+| `AutoCarousel-CEP/ffx/` | One pseudo-effect `.ffx` per dimension and shape |
+| `AutoCarousel-CEP/js/presets.js` | Preset values (single source) |
+| `AutoCarousel-CEP/js/carousel2d.js`, `carousel3d.js` | Preview geometry; must match the host math (renamed from `pathCarousel.js`) |
+| `AutoCarousel-CEP/js/app.js`, `panelState.js`, `index.html`, `css/style.css` | Panel |
+| `tools/build-zxp.js` | Builds and signs the release `.zxp` |
+
+Host code stays ES3. Keep the rig code independent of the panel so the panel
+alone can move to UXP later.
+
+## Verification
+
+Fully automated and deliberately lean: no manual checklist, and no tests
+that only mirror implementation details. Tests print one line per failure
+plus a one-line summary.
+
+1. **Node checks** (seconds): `tests/autocarousel_smoke.js` (shape math,
+   preview/host math match, schema order, ownership tags, payload
+   validation, ES3 syntax), `tests/panel_state_smoke.js` (panel states,
+   preset filtering, card list rules), `tests/autocarousel_performance.js`
+   (expression generation and the 500-layer scan).
+2. **AE self-test**, unattended through
+   `.claude/skills/ae-extendscript-wsl/scripts/run-ae-selftest.mjs`, about
+   10–15 cases in temporary comps:
+   - every shape × dimension creates with no expression errors;
+   - every preset creates;
+   - Bake and Remove restore the cards;
+   - add, release, and reorder keep settings;
+   - a Legacy-engine project, too few cards, and existing expressions are
+     refused without changes;
+   - two rigs stay isolated; a v9 rig is ignored.
+3. **Look checks** inside the AE self-test, by sampling card corners on
+   screen at several frames: facing the viewer or camera, not mirrored,
+   upright unless rotation settings ask otherwise, no sudden flip between
+   frames, `Front Card` nearest the viewer, even spacing, all cards in frame
+   at preset defaults. Include the reported v9 case (Ring, Radius 622,
+   Tilt X −38, Tilt Y 150, Speed −0.3) translated to v10 settings.
+4. **Rendered frames:** render one frame per preset to PNG and inspect them
+   before tuning or finishing presets.
+5. **Panel:** open `index.html` with a fake `CSInterface` in headless
+   Edge/Chrome at narrow and wide sizes, drive Create, Manage, and the card
+   list, and screenshot.
+6. **Package:** verify the `.zxp` signature.
+
+**Known limits** (not automatable): pressing Undo (scripts cannot; the
+checks assert one undo group per action), macOS, AE versions other than the
+installed one, and taste in preset values.
+
+## Milestones
+
+1. **Harness.** Make the AE self-test follow the unattended `AE_SELFTEST`
+   contract (no `alert`, no `app.newProject`, report once). Add the look
+   checks and run them on v9 to reproduce the reported rotation issue.
+2. **Effect spike.** In real AE, prove: creating the pseudo-effect `.ffx`
+   files, applying them by script, reading parameters by index from
+   expressions, a Layer control inside the pseudo effect, and section
+   display. If `.ffx` creation fails, fall back to separate expression
+   controls with unique names (for example `Other Cards Scale`) and record
+   the decision here.
+3. **Core rig.** Linear and Ellipse in 2D and 3D, all shared sections, v10
+   ownership, Create, Order, Bake, Remove, the JavaScript-engine check, the
+   file renames, and the presets for these shapes.
+4. **Path and Sphere**, including arc-length spacing within the performance
+   budget.
+5. **Panel.** Shape and Preset create view, preview, Manage cleanup, card
+   list, update note.
+6. **Docs.** Rewrite `README.md` and `docs/UserManual.md` for v10. Update
+   `AGENTS.md` (v10 tags, file names, commands). Trim this plan to the
+   shipped contract.
+7. **Release prep (free).**
+   - `tools/build-zxp.js` with a signed `.zxp` and version number;
+   - an install text file in the download;
+   - the web guide content;
+   - a freeware license: free, including client work, no resale or
+     re-upload, no warranty;
+   - a support email in the docs;
+   - the public version file for the update note.
+
+   Publish on Gumroad (pay what you want, minimum 0), then submit to
+   aescripts.
+8. **Branding (last).** Icon, cover image, and store screenshots, in the
+   panel's colors. The demo video and preset previews are made by the user
+   with the finished tool.
+
+## Acceptance
+
+v10 is done when every check above passes and these reference looks can be
+made from presets plus setting changes:
+
+- a testimonial slider and a diagonal strip;
+- Cover Flow;
+- a stacked deck;
+- an arc of fanned cards;
+- a tilted 3D ring;
+- an oval collage with random tilt;
+- a 3D card cloud with a focused front card.
+
+## Open items
+
+- Support email address and the public URL for the version file (needs a
+  public host because the repository is private).
+- Final preset values, tuned from rendered frames.
+- CEP is disabled by default in December 2028 and removed in December 2029.
+  Plan the panel's move to UXP once After Effects UXP support is stable.

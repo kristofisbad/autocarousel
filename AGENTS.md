@@ -4,7 +4,7 @@ This repository is the sole active source of the AutoCarousel After Effects CEP 
 
 - Use the shared `ae-extendscript-wsl` skill for After Effects, ExtendScript, CEP, and expression work.
 - Keep ExtendScript files ES3-compatible; keep browser JavaScript separate from host code.
-- Preserve user-authored AE resources. New rigs use v9-only comment metadata, controller layer markers, and owned expression prefixes.
+- Preserve user-authored AE resources. New rigs use only the current version's comment metadata, controller layer markers, and owned expression prefixes (v9 today; v10 per `PLAN.md`). Older-version rigs are never changed.
 - A controller may generate only the visible controls documented in `PLAN.md`. Never generate a camera, path helper, solid, or card-layer effect.
 - Read `README.md` and the relevant files under `tests/` before changing behavior.
 - Run `node tests/autocarousel_smoke.js`, `node tests/panel_state_smoke.js`, and `node tests/autocarousel_performance.js` for every behavior change.
