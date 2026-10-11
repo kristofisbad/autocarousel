@@ -4,7 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>AutoCarousel</title>
-    <link rel="stylesheet" href="css/style.css?v=10">
+    <script>
+        // CEP's browser caches panel files by address; a fresh query string on
+        // every load makes an updated install show up without clearing caches.
+        window.AutoCarouselLoadToken = String(Date.now());
+        document.write('<link rel="stylesheet" href="css/style.css?t=' + window.AutoCarouselLoadToken + '">');
+    </script>
 </head>
 <body>
     <div class="app-shell">
@@ -72,11 +77,10 @@
     </div>
 
     <script src="js/CSInterface.js"></script>
-    <script src="js/carouselMath.js?v=10"></script>
-    <script src="js/carouselSchema.js?v=10"></script>
-    <script src="js/presets.js?v=10"></script>
-    <script src="js/preview.js?v=10"></script>
-    <script src="js/panelState.js?v=10"></script>
-    <script src="js/app.js?v=10"></script>
+    <script>
+        ["carouselMath", "carouselSchema", "presets", "preview", "panelState", "app"].forEach(function (name) {
+            document.write('<script src="js/' + name + '.js?t=' + window.AutoCarouselLoadToken + '"><\/script>');
+        });
+    </script>
 </body>
 </html>
