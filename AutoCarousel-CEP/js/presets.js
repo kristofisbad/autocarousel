@@ -8,7 +8,6 @@ var AC_PRESETS = [
     {mode: "2D", shape: "ellipse", name: "Default", values: {width: 1300, height: 520}},
     {mode: "2D", shape: "ellipse", name: "Oval Collage", values: {width: 1300, height: 520, otherScale: 75, range: 3, randX: 40, randY: 30, randRot: 12}},
     {mode: "2D", shape: "ellipse", name: "Arc", values: {width: 1500, height: 1100, arc: 90, autoOrient: 2, position: [0, -420]}},
-    {mode: "2D", shape: "ellipse", name: "Hand of Cards", values: {width: 1700, height: 1700, arc: 60, autoOrient: 2, otherScale: 90, position: [0, -700]}},
     {mode: "2D", shape: "path", name: "Default", values: {}},
     {mode: "3D", shape: "linear", name: "Default", values: {}},
     {mode: "3D", shape: "linear", name: "Slider", values: {spacing: 500, otherScale: 85, otherOpacity: 60, otherZ: 150}},

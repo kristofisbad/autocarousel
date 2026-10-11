@@ -139,7 +139,7 @@ async function main() {
         check(shapes2D === "Linear,Ellipse,Path", "2D shapes: " + shapes2D);
         check(await text("#selectedCount") === "5 usable cards", "2D usable count wrong");
         await select("#shapeSelect", "ellipse");
-        check((await evaluate("Array.from(document.querySelectorAll('#presetSelect option')).map(function (o) { return o.textContent; }).join()")) === "Default,Oval Collage,Arc,Hand of Cards", "2D Ellipse presets wrong");
+        check((await evaluate("Array.from(document.querySelectorAll('#presetSelect option')).map(function (o) { return o.textContent; }).join()")) === "Default,Oval Collage,Arc", "2D Ellipse presets wrong");
         const inked = await evaluate("(function () { var c = document.getElementById('previewCanvas'); var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; var n = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n / (d.length / 4); }())");
         check(inked > 0.02, "Preview drew nothing");
         for (const [mode, shape, preset, name] of [["3D", "linear", "2", "create-3d-coverflow"], ["3D", "ellipse", "1", "create-3d-ring"], ["3D", "sphere", "1", "create-3d-focus-cloud"], ["2D", "ellipse", "1", "create-2d-oval-collage"], ["2D", "path", "0", "create-2d-path"]]) {

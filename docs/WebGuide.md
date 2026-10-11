@@ -31,7 +31,7 @@ Collage, Focus Cloud]
 | Shape | 2D | 3D |
 |---|---|---|
 | Linear | Default, Slider | Default, Slider, Cover Flow, Stack, Cloud |
-| Ellipse | Default, Oval Collage, Arc, Hand of Cards | Default, Ring, Arc |
+| Ellipse | Default, Oval Collage, Arc | Default, Ring, Arc |
 | Path | Default | Default |
 | Sphere | | Default, Focus Cloud |
 
