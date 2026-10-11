@@ -2,9 +2,8 @@
 
 Current product contract. Git history holds how it got here.
 
-**Status:** v9 is implemented on `feat/v9-simplification` and passes the Node
-checks and the AE self-tests (combined 7/7, 2D 4/4). Still open: the manual
-panel and visual pass, then merging into `main`.
+**Status:** v9 is on `main` and passes the Node checks and the AE self-tests
+(combined 7/7, 2D 4/4).
 
 ## What it does
 
@@ -80,4 +79,7 @@ one controller layer.
   ownership, panel state, and the 500-layer scan budget.
 - AE harness: `node tests/build_ae_selftest_bundle.js combined <out.jsx>` (or
   `2d`), then run it in AE.
-- `tests/Manual-TestPlan.md` lists the manual panel and visual checks.
+- Verification is automated only; there is no manual test checklist.
+- Known limits that automation cannot cover: pressing Undo (AE scripts cannot
+  trigger it, so Node checks assert one undo group per action), macOS, and AE
+  versions other than the installed one.

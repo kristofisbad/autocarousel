@@ -60,4 +60,4 @@ Old v2-v8 rigs are neither migrated nor managed. Damaged or ambiguous v9 ownersh
 
 Live expression timing may not follow an outer precomposition's offset or stretch like native keyframes. Bake before retiming an already-rigged precomposition.
 
-A Work area Bake should be checked visually before deleting the project backup. Host-specific layout, render-facing orientation, expression behavior, Undo, save/reopen, and CEP scaling require the real-After-Effects release pass described in the repository's manual test plan.
+A Work area Bake should be checked visually before deleting the project backup.

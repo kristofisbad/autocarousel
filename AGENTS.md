@@ -9,5 +9,6 @@ This repository is the sole active source of the AutoCarousel After Effects CEP 
 - Read `README.md` and the relevant files under `tests/` before changing behavior.
 - Run `node tests/autocarousel_smoke.js`, `node tests/panel_state_smoke.js`, and `node tests/autocarousel_performance.js` for every behavior change.
 - Build a real-AE harness with `node tests/build_ae_selftest_bundle.js combined /tmp/AutoCarousel-v9-SelfTest.jsx` or the focused `2d` scope. Node checks do not replace After Effects verification. Run a built bundle from WSL with `node .claude/skills/ae-extendscript-wsl/scripts/run-ae-selftest.mjs <bundle.jsx>` once the harness follows the skill's unattended `AE_SELFTEST` contract.
-- Keep `README.md`, `docs/UserManual.md`, `PLAN.md`, and `tests/Manual-TestPlan.md` aligned with shipped behavior.
+- Keep `README.md`, `docs/UserManual.md`, and `PLAN.md` aligned with shipped behavior.
+- Verification is fully automated: Node checks plus the AE self-test. Do not add manual test checklists; cover new behavior with automated checks and list anything that cannot be automated under PLAN.md's known limits.
 - After focused verification, review the diff, commit only task files, and push the working branch.
