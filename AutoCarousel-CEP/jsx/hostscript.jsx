@@ -1,7 +1,17 @@
-// AutoCarousel v9 CEP host bridge (ExtendScript ES3)
+// AutoCarousel v10 CEP host bridge (ExtendScript ES3)
+//@include "../js/carouselMath.js"
 //@include "CarouselShared.jsx"
 //@include "Carousel3D.jsx"
-//@include "PathCarousel.jsx"
+//@include "Carousel2D.jsx"
+
+// The folder holding this file, captured while it loads; the effect files
+// live in ../ffx.
+var AC_HOST_FOLDER = (function () {
+    try {
+        var file = new File($.fileName);
+        return file.exists ? file.parent : null;
+    } catch (error) { return null; }
+}());
 
 function acParseJsonArgs(source) {
     var text = String(source || "");
@@ -144,16 +154,17 @@ function acHostJsonValue(value, depth) {
 }
 
 function acHostResponse(ok, code, summary, data) {
-    return acHostJsonValue({version: 9, ok: !!ok, code: code, summary: summary, data: data === undefined ? null : data}, 0);
+    return acHostJsonValue({version: AC_VERSION, ok: !!ok, code: code, summary: summary, data: data === undefined ? null : data}, 0);
 }
 
 function acHostError(error) {
-    var summary = error && error.toString ? error.toString() : String(error);
+    var summary = error && error.description ? String(error.description) : String(error);
     if (summary.indexOf("Error: ") === 0) summary = summary.substring(7);
     var lower = summary.toLowerCase();
     var code = lower.indexOf("active composition") !== -1 ? "NO_ACTIVE_COMP" :
-        (lower.indexOf("select at least") !== -1 ? "INVALID_SELECTION" :
-        (lower.indexOf("ambiguous") !== -1 || lower.indexOf("safely") !== -1 ? "UNSAFE_OWNERSHIP" : "AE_OPERATION_FAILED"));
+        (lower.indexOf("select") !== -1 ? "INVALID_SELECTION" :
+        (lower.indexOf("expressions to javascript") !== -1 ? "LEGACY_ENGINE" :
+        (lower.indexOf("ambiguous") !== -1 || lower.indexOf("safely") !== -1 ? "UNSAFE_OWNERSHIP" : "AE_OPERATION_FAILED")));
     return acHostResponse(false, code, summary, null);
 }
 
@@ -161,15 +172,26 @@ function acHostCompId(comp) {
     try { return String(comp.id); } catch (error) { return ""; }
 }
 
-function acHostAssertTarget(comp, options) {
-    var expected = options && options.expectedCompId ? String(options.expectedCompId) : "";
+// Each mutating request carries the comp it was made for; a different
+// active comp refuses it.
+function acHostTarget(jsonText) {
+    var options = acParseJsonArgs(jsonText);
+    var comp = acActiveComp();
+    var expected = options.expectedCompId ? String(options.expectedCompId) : "";
     if (expected && expected !== acHostCompId(comp)) throw new Error("The active composition changed before the action reached After Effects.");
+    return options;
+}
+
+function acHostUseExtensionRoot(options) {
+    if (typeof options.extensionRoot !== "string" || !options.extensionRoot) return;
+    var folder = new Folder(options.extensionRoot + "/ffx");
+    if (folder.exists && !(typeof AC_FFX_ROOT === "string" && AC_FFX_ROOT)) AC_FFX_ROOT = folder.fsName;
 }
 
 function cepGetContext() {
     try {
         var comp = acActiveComp();
-        return acHostResponse(true, "CONTEXT", "Ready", {compId: acHostCompId(comp), usable3D: acSelectedCards(comp, "3D").length, usable2D: acSelectedCards(comp, "2D").length, carousels: acFindManagedCarousels(comp)});
+        return acHostResponse(true, "CONTEXT", "", {compId: acHostCompId(comp), usable3D: acSelectedCards(comp, "3D").length, usable2D: acSelectedCards(comp, "2D").length, carousels: acFindManagedCarousels(comp)});
     } catch (error) {
         return acHostResponse(true, "CONTEXT", "Open a composition and select at least four cards.", {compId: "", usable3D: 0, usable2D: 0, carousels: []});
     }
@@ -177,33 +199,40 @@ function cepGetContext() {
 
 function cepCreateCarousel(jsonText) {
     try {
-        var options = acParseJsonArgs(jsonText);
-        var comp = acActiveComp();
-        acHostAssertTarget(comp, options);
-        var result = options.mode === "2D" ? buildPathCarousel(options) : build3DCarousel(options);
-        return acHostResponse(true, "CREATED", "Created " + result.name + ".", result);
+        var options = acHostTarget(jsonText);
+        acHostUseExtensionRoot(options);
+        var result = acCreateCarousel({mode: options.mode, shape: options.shape, values: options.values});
+        return acHostResponse(true, "CREATED", "Created " + result.name + " with " + result.cards + " cards.", result);
     } catch (error) { return acHostError(error); }
 }
 
 function cepSelectController(jsonText) {
     try {
-        var options = acParseJsonArgs(jsonText); var comp = acActiveComp(); acHostAssertTarget(comp, options);
+        var options = acHostTarget(jsonText);
         var name = acSelectController(options.id);
-        return acHostResponse(true, "SELECTED", "Selected " + name + ".", {id: options.id});
+        return acHostResponse(true, "SELECTED", "", {id: options.id, name: name});
+    } catch (error) { return acHostError(error); }
+}
+
+function cepSelectCard(jsonText) {
+    try {
+        var options = acHostTarget(jsonText);
+        var name = acSelectCard(options.id, options.layerId);
+        return acHostResponse(true, "SELECTED", "", {name: name});
     } catch (error) { return acHostError(error); }
 }
 
 function cepOrderCarousel(jsonText) {
     try {
-        var options = acParseJsonArgs(jsonText); var comp = acActiveComp(); acHostAssertTarget(comp, options);
-        var result = acOrderEllipse(options.id);
+        var options = acHostTarget(jsonText);
+        var result = acOrderCarousel(options.id);
         return acHostResponse(true, "ORDERED", "Ordered " + result.cards + " cards at the playhead.", result);
     } catch (error) { return acHostError(error); }
 }
 
 function cepBakeCarousel(jsonText) {
     try {
-        var options = acParseJsonArgs(jsonText); var comp = acActiveComp(); acHostAssertTarget(comp, options);
+        var options = acHostTarget(jsonText);
         var result = acBakeCarouselInstance(options.id, options.kind);
         return acHostResponse(true, "BAKED", options.kind === "frame" ? "Baked the current frame." : "Baked the work area.", result);
     } catch (error) { return acHostError(error); }
@@ -211,8 +240,32 @@ function cepBakeCarousel(jsonText) {
 
 function cepRemoveCarousel(jsonText) {
     try {
-        var options = acParseJsonArgs(jsonText); var comp = acActiveComp(); acHostAssertTarget(comp, options);
+        var options = acHostTarget(jsonText);
         var result = acRemoveCarouselInstance(options.id);
-        return acHostResponse(true, "REMOVED", "Removed the carousel and restored its cards.", result);
+        return acHostResponse(true, "REMOVED", "Removed the carousel and restored " + result.cards + " cards.", result);
+    } catch (error) { return acHostError(error); }
+}
+
+function cepReorderCards(jsonText) {
+    try {
+        var options = acHostTarget(jsonText);
+        var result = acReorderCards(options.id, options.layerIds);
+        return acHostResponse(true, "REORDERED", "", result);
+    } catch (error) { return acHostError(error); }
+}
+
+function cepReleaseCard(jsonText) {
+    try {
+        var options = acHostTarget(jsonText);
+        var result = acReleaseCard(options.id, options.layerId);
+        return acHostResponse(true, "RELEASED", "Released " + result.name + ".", result);
+    } catch (error) { return acHostError(error); }
+}
+
+function cepAddCards(jsonText) {
+    try {
+        var options = acHostTarget(jsonText);
+        var result = acAddSelectedCards(options.id);
+        return acHostResponse(true, "ADDED", "Added " + result.added + (result.added === 1 ? " card." : " cards."), result);
     } catch (error) { return acHostError(error); }
 }

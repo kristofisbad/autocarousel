@@ -3,8 +3,9 @@
 Current plan. Git history holds how it got here.
 
 **Status:** v9 (Ring, Globe, Depth Flow, 2D ellipse) is on `main` and passes
-the Node checks and the AE self-tests. **v10 is in progress:** milestone 1
-(harness) is done; milestone 2 (effect spike) is next. v10 replaces the fixed layouts with one shapeable rig per dimension, then
+the Node checks and the AE self-tests. **v10 is in progress:** milestones 1–4
+(harness, effect, core rig, Path and Sphere) are done on the host; the
+panel (milestone 5) is next and still speaks v9. v10 replaces the fixed layouts with one shapeable rig per dimension, then
 prepares the tool for free public release.
 
 ## Goal
@@ -60,11 +61,19 @@ last, from rendered frames.
 | Carousel Transform | `Position`, `Scale`, `X Rotation`/`Y Rotation` (3D), `Z Rotation` (2D: `Rotation`), `Opacity` |
 | Card Transform | `X Rotation`/`Y Rotation` (3D), `Z Rotation` (2D: `Rotation`), `Auto-Orient` |
 | Other Cards | `Scale`, `Opacity`, `Y Rotation` (3D) or `Rotation` (2D), `Z Position` (3D), `Range` |
-| Random | `Position`, `Rotation`, `Random Seed` |
+| Random | `X Position`, `Y Position`, `Z Position` (3D), `Rotation`, `Random Seed` |
 
 - Display names repeat across sections (`Scale`, `Opacity`, `Position`),
   so expressions must address parameters **by index** from one schema table
-  in the host code, never by display name.
+  in the host code (`acSchema`), never by display name. Section starts and
+  ends are parameters too.
+- The `.ffx` files are generated from that table by `tools/build-ffx.js`
+  (`tools/ffx.js` writes the RIFX format, learned from presets that ship
+  with After Effects). Effect match names are `Pseudo/AC10 <2D|3D> <Shape>`.
+  A match name is bound to its parameter layout for an AE session, so any
+  schema change needs a new match name.
+- Random offsets are amounts, so they are sliders (a Point control would
+  draw a meaningless crosshair).
 
 ### Setting behavior
 
@@ -84,14 +93,22 @@ last, from rendered frames.
   the Layer control pointing at the controller itself), cards fall back to
   Linear.
 - **Sphere:** cards spread evenly over a sphere of `Radius` (as v9 Globe);
-  Front Card spins the sphere around Y.
+  Front Card spins the sphere around Y by one card share of a turn per
+  step, so on a sphere it is a spin amount, not a guarantee that that card
+  is nearest the viewer.
 - **Carousel Transform:** moves, scales, rotates, or fades the whole
-  carousel, on top of the controller layer's own transform.
+  carousel, on top of the controller layer's own transform. `Position` is a
+  point in the controller's effect space; Create sets it to the controller
+  center. (A preset's point default is absolute, measured against the
+  1920×1080 size stored in the `.ffx`, so `Reset` gives the center of a
+  1080p comp.)
 - **Card Transform:** rotation added to every card. `Auto-Orient` follows
   After Effects' own wording: 3D `Off` / `Towards Camera` / `Along Path` /
   `Towards Center`; 2D `Off` / `Along Path`. `Towards Camera` uses the
   active camera, or faces the viewer when the comp has none. Cards must
-  never appear mirrored or flipped. Two measured AE facts (AE 2026,
+  never appear mirrored or flipped: when a card's front would face away
+  from the eye, it turns 180° around its own up axis, which happens while
+  it is edge-on. Two measured AE facts (AE 2026,
   2026-10-11): in expressions `thisComp.activeCamera` is never `null`; with
   no camera it is AE's default camera at `[w/2, h/2, -1777.78]` (1280 wide).
   And `lookAt` aims the layer's +Z at the target while a layer's front faces
@@ -164,12 +181,13 @@ is expected to work and is marked untested.
 | File | Role |
 |---|---|
 | `AutoCarousel-CEP/jsx/CarouselShared.jsx` | Ownership, metadata, lifecycle (Bake, Remove, Order, card list edits), effect schema table |
-| `AutoCarousel-CEP/jsx/Carousel3D.jsx` | 3D shapes and expressions |
-| `AutoCarousel-CEP/jsx/Carousel2D.jsx` | 2D shapes and expressions (renamed from `PathCarousel.jsx`) |
+| `AutoCarousel-CEP/jsx/Carousel3D.jsx` | 3D expressions |
+| `AutoCarousel-CEP/jsx/Carousel2D.jsx` | 2D expressions and Order (renamed from `PathCarousel.jsx`) |
 | `AutoCarousel-CEP/jsx/hostscript.jsx` | Bridge endpoints; validates every payload value |
-| `AutoCarousel-CEP/ffx/` | One pseudo-effect `.ffx` per dimension and shape |
+| `AutoCarousel-CEP/ffx/` | One generated pseudo-effect `.ffx` per dimension and shape |
+| `tools/ffx.js`, `tools/build-ffx.js` | `.ffx` writer and generator (`--check` reports stale files) |
 | `AutoCarousel-CEP/js/presets.js` | Preset values (single source) |
-| `AutoCarousel-CEP/js/carousel2d.js`, `carousel3d.js` | Preview geometry; must match the host math (renamed from `pathCarousel.js`) |
+| `AutoCarousel-CEP/js/carouselMath.js` | The one source of the carousel math (ES3): the panel preview loads it, the host includes it, and the host copies each function's source into the card expressions |
 | `AutoCarousel-CEP/js/app.js`, `panelState.js`, `index.html`, `css/style.css` | Panel |
 | `tools/build-zxp.js` | Builds and signs the release `.zxp` |
 
@@ -224,17 +242,13 @@ installed one, and taste in preset values.
    frame; a sanity case proves it flags a mirrored card. The reported v9
    Ring case runs as a diagnostic (v9 is not changed). Last run: AE 2026,
    2026-10-11, 9 passed, 0 failed.
-2. **Effect spike.** In real AE, prove: creating the pseudo-effect `.ffx`
-   files, applying them by script, reading parameters by index from
-   expressions, a Layer control inside the pseudo effect, and section
-   display. If `.ffx` creation fails, fall back to separate expression
-   controls with unique names (for example `Other Cards Scale`) and record
-   the decision here.
-3. **Core rig.** Linear and Ellipse in 2D and 3D, all shared sections, v10
-   ownership, Create, Order, Bake, Remove, the JavaScript-engine check, the
-   file renames, and the presets for these shapes.
-4. **Path and Sphere**, including arc-length spacing within the performance
-   budget.
+2. **Effect** (done). Generated `.ffx` pseudo effects apply by script,
+   show collapsible sections in Effect Controls, take a Layer control, and
+   are read by index from expressions (AE 2026, 2026-10-11).
+3. **Core rig** and 4. **Path and Sphere** (done on the host). Every shape
+   in both dimensions, all sections, v10 ownership, Create, Order, Bake,
+   Remove, card list edits, the JavaScript-engine check, and first preset
+   values. AE self-test: 19 passed, 0 failed (AE 2026, 2026-10-11).
 5. **Panel.** Shape and Preset create view, preview, Manage cleanup, card
    list, update note.
 6. **Docs.** Rewrite `README.md` and `docs/UserManual.md` for v10. Update

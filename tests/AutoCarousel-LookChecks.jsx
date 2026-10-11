@@ -6,6 +6,7 @@
 var ACST_CARD_HALF = [100, 60];
 var ACST_PROBE_NAME = "ACST look probe";
 var ACST_CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+var ACST_EDGE_ON = 0.25;
 
 function acstAddCardShape(layer) {
     var contents = layer.property("ADBE Root Vectors Group");
@@ -48,7 +49,7 @@ function acstSampleCards(comp, cards, times) {
     var probe = acstAddProbe(comp);
     var frames = [];
     try {
-        var zoom = acstDefaultZoom(comp, probe);
+        var zoom = comp.activeCamera ? 0 : acstDefaultZoom(comp, probe);
         for (var t = 0; t < times.length; t++) {
             var eye = comp.activeCamera ? acstProbeEffect(probe, 9).valueAtTime(times[t], false) :
                 [comp.width / 2, comp.height / 2, -zoom];
@@ -152,7 +153,9 @@ function acstLookIssues(comp, frames, options) {
             if (typeof opts.maxRoll === "number" && acstAngleDelta(0, m.roll) > opts.maxRoll) note(label + " not upright", frame.time, "roll " + acstFormat(m.roll));
             if (previous[c]) {
                 if (previous[c].mirrored !== m.mirrored) note(label + " flipped", frame.time, "mirror state changed");
-                else if (acstAngleDelta(previous[c].roll, m.roll) > maxRollStep) note(label + " flipped", frame.time, "roll " + acstFormat(previous[c].roll) + " to " + acstFormat(m.roll));
+                // Roll is meaningless while a card is (nearly) edge-on, which is
+                // exactly when a card turns to keep its front to the viewer.
+                else if (Math.min(Math.abs(previous[c].facing), Math.abs(m.facing)) >= ACST_EDGE_ON && acstAngleDelta(previous[c].roll, m.roll) > maxRollStep) note(label + " flipped", frame.time, "roll " + acstFormat(previous[c].roll) + " to " + acstFormat(m.roll));
             }
             if (opts.inFrame && !m.inFrame) note(label + " out of frame", frame.time, "");
             if (nearest < 0 || m.distance < nearestDistance) {

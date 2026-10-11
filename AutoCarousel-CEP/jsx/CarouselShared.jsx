@@ -1,13 +1,19 @@
-// AutoCarousel v9 shared host helpers (ExtendScript ES3)
-var AC_VERSION = 9;
-var AC_META_PREFIX = "AC9|";
+// AutoCarousel v10 shared host code (ExtendScript ES3): ownership, metadata,
+// the effect schema, and the rig lifecycle. Shapes and expressions live in
+// Carousel3D.jsx and Carousel2D.jsx; the math lives in js/carouselMath.js.
+var AC_VERSION = 10;
+var AC_META_PREFIX = "AC10|";
 var AC_META_END = "|END";
-var AC_EXPR_PREFIX = "// AutoCarousel:v9:id=";
-var AC_MARKER_PREFIX = "AC9:";
+var AC_EXPR_PREFIX = "// AutoCarousel:v10:id=";
+var AC_MARKER_PREFIX = "AC10:";
 var AC_INSTANCE_COUNTER = 0;
 var AC_MIN_CARDS = 4;
 var AC_BAKE_POSITION_TOLERANCE = 0.5;
 var AC_BAKE_VALUE_TOLERANCE = 0.1;
+var AC_SHAPES = {"2D": ["linear", "ellipse", "path"], "3D": ["linear", "ellipse", "path", "sphere"]};
+var AC_SHAPE_NAMES = {linear: "Linear", ellipse: "Ellipse", path: "Path", sphere: "Sphere"};
+var AC_ORIENT_3D = ["Off", "Towards Camera", "Along Path", "Towards Center"];
+var AC_ORIENT_2D = ["Off", "Along Path"];
 
 function acTrim(value) {
     return String(value === undefined || value === null ? "" : value).replace(/^\s+|\s+$/g, "");
@@ -25,12 +31,92 @@ function acNumber(value, fallback, minimum, maximum) {
     return parsed;
 }
 
-function acBoolean(value, fallback, label) {
-    if (value === undefined || value === null || value === "") return fallback;
-    if (value === true || value === false) return value;
-    if (value === 1 || value === 0) return value === 1;
-    throw new Error((label || "Option") + " must be true or false.");
+function acContains(list, value) {
+    for (var i = 0; i < list.length; i++) if (list[i] === value) return true;
+    return false;
 }
+
+// ---------------------------------------------------------------------------
+// Effect schema. Expressions address parameters by index into this table
+// (display names repeat across sections). Group starts and ends are
+// parameters too. Changing a table means a new effect match name.
+
+function acSlider(key, name, value, min, max, sliderMin, sliderMax, precision, percent) {
+    return {key: key, type: "slider", name: name, "default": value, min: min, max: max, sliderMin: sliderMin, sliderMax: sliderMax, precision: precision, percent: !!percent};
+}
+function acAngle(key, name, value) { return {key: key, type: "angle", name: name, "default": value}; }
+function acGroup(name) { return {type: "group", name: name}; }
+function acGroupEnd() { return {type: "groupEnd"}; }
+
+function acSchema(mode, shape) {
+    if (!acContains(AC_SHAPES[mode] || [], shape)) throw new Error("Unknown carousel shape.");
+    var is3D = mode === "3D";
+    var p = [acGroup(AC_SHAPE_NAMES[shape])];
+    if (shape === "linear") p.push(acSlider("spacing", "Spacing", 320, -100000, 100000, 0, 2000, 1));
+    if (shape === "ellipse") {
+        p.push(acSlider("width", "Width", 900, 0, 100000, 0, 4000, 1));
+        p.push(is3D ? acSlider("depth", "Depth", 900, 0, 100000, 0, 4000, 1) : acSlider("height", "Height", 400, 0, 100000, 0, 4000, 1));
+        p.push(acSlider("arc", "Arc", 360, 0, 360, 0, 360, 1));
+    }
+    if (shape === "path") {
+        p.push({key: "pathLayer", type: "layer", name: "Path Layer"});
+        p.push(acSlider("spacing", "Spacing", 250, -100000, 100000, 0, 2000, 1));
+    }
+    if (shape === "sphere") p.push(acSlider("radius", "Radius", 260, 0, 100000, 0, 2000, 1));
+    p.push(acGroupEnd());
+    p.push(acGroup("Animation"));
+    p.push(acSlider("frontCard", "Front Card", 0, -100000, 100000, -20, 20, 2));
+    p.push(acSlider("speed", "Speed", 0, -1000, 1000, -5, 5, 2));
+    p.push(acGroupEnd());
+    p.push(acGroup("Carousel Transform"));
+    p.push(is3D ? {key: "position", type: "point3d", name: "Position", "default": [50, 50, 0]} : {key: "position", type: "point", name: "Position", "default": [50, 50]});
+    p.push(acSlider("scale", "Scale", 100, 0, 100000, 0, 400, 1, true));
+    if (is3D) {
+        p.push(acAngle("rotX", "X Rotation", 0));
+        p.push(acAngle("rotY", "Y Rotation", 0));
+    }
+    p.push(acAngle("rotZ", is3D ? "Z Rotation" : "Rotation", 0));
+    p.push(acSlider("opacity", "Opacity", 100, 0, 100, 0, 100, 1, true));
+    p.push(acGroupEnd());
+    p.push(acGroup("Card Transform"));
+    if (is3D) {
+        p.push(acAngle("cardRotX", "X Rotation", 0));
+        p.push(acAngle("cardRotY", "Y Rotation", 0));
+    }
+    p.push(acAngle("cardRotZ", is3D ? "Z Rotation" : "Rotation", 0));
+    p.push({key: "autoOrient", type: "popup", name: "Auto-Orient", options: is3D ? AC_ORIENT_3D : AC_ORIENT_2D, "default": 1});
+    p.push(acGroupEnd());
+    p.push(acGroup("Other Cards"));
+    p.push(acSlider("otherScale", "Scale", 100, 0, 1000, 0, 200, 1, true));
+    p.push(acSlider("otherOpacity", "Opacity", 100, 0, 100, 0, 100, 1, true));
+    p.push(acAngle("otherRot", is3D ? "Y Rotation" : "Rotation", 0));
+    if (is3D) p.push(acSlider("otherZ", "Z Position", 0, -100000, 100000, -2000, 2000, 1));
+    p.push(acSlider("range", "Range", 1, 0, 1000, 0, 10, 2));
+    p.push(acGroupEnd());
+    p.push(acGroup("Random"));
+    p.push(acSlider("randX", "X Position", 0, 0, 100000, 0, 1000, 1));
+    p.push(acSlider("randY", "Y Position", 0, 0, 100000, 0, 1000, 1));
+    if (is3D) p.push(acSlider("randZ", "Z Position", 0, 0, 100000, 0, 1000, 1));
+    p.push(acAngle("randRot", "Rotation", 0));
+    p.push(acSlider("seed", "Random Seed", 1, 0, 100000, 0, 1000, 0));
+    p.push(acGroupEnd());
+    return p;
+}
+
+// 1-based parameter index of each key, as expressions and scripts use it.
+function acSchemaIndex(mode, shape) {
+    var schema = acSchema(mode, shape);
+    var index = {};
+    for (var i = 0; i < schema.length; i++) if (schema[i].key) index[schema[i].key] = i + 1;
+    return index;
+}
+
+function acEffectName(mode) { return "Carousel " + mode; }
+function acEffectMatchName(mode, shape) { return "Pseudo/AC10 " + mode + " " + AC_SHAPE_NAMES[shape]; }
+function acFfxFileName(mode, shape) { return "Carousel " + mode + " " + AC_SHAPE_NAMES[shape] + ".ffx"; }
+
+// ---------------------------------------------------------------------------
+// Metadata stored in layer comments: AC10|key=value|...|sum=N|END
 
 function acEncodeMetadata(value) {
     var text = String(value === undefined || value === null ? "" : value);
@@ -69,16 +155,16 @@ function acValidateInstanceId(value) {
     return id;
 }
 
-function acBuildManagedComment(instanceId, mode, layout, role, details) {
+function acBuildManagedComment(instanceId, mode, shape, role, details) {
     var id = acValidateInstanceId(instanceId);
     var data = details || {};
     var fields = [
         "id=" + acEncodeMetadata(id),
         "mode=" + acEncodeMetadata(mode),
-        "layout=" + acEncodeMetadata(layout),
+        "shape=" + acEncodeMetadata(shape),
         "role=" + acEncodeMetadata(role)
     ];
-    var optional = ["original3D"];
+    var optional = ["slot", "seed", "original3D"];
     for (var i = 0; i < optional.length; i++) {
         if (data[optional[i]] !== undefined) fields.push(optional[i] + "=" + acEncodeMetadata(data[optional[i]]));
     }
@@ -126,9 +212,8 @@ function acReadMetadata(comment) {
     var valid = checksum === acMetadataChecksum(bodyParts.join("|")) &&
         /^ac_[A-Za-z0-9_-]+$/.test(data.id || "") &&
         (data.mode === "3D" || data.mode === "2D") &&
-        ((data.mode === "3D" && (data.layout === "ring" || data.layout === "globe" || data.layout === "depth")) ||
-            (data.mode === "2D" && data.layout === "ellipse")) &&
-        (data.role === "Controller" || data.role === "Card");
+        acContains(AC_SHAPES[data.mode], data.shape) &&
+        (data.role === "Controller" || (data.role === "Card" && /^[0-9]+$/.test(data.slot || "") && /^[0-9]+$/.test(data.seed || "")));
     return {present: true, valid: valid, duplicate: false, data: data, start: bounds.start, end: bounds.end};
 }
 
@@ -147,6 +232,15 @@ function acRemoveMetadata(comment, expectedInstanceId) {
     else if (end < text.length && /\s/.test(text.charAt(end))) end++;
     return text.substring(0, start) + text.substring(end);
 }
+
+function acReplaceMetadata(layer, token) {
+    var info = acReadMetadata(layer.comment);
+    var stripped = info.valid ? acRemoveMetadata(layer.comment, info.data.id) : layer.comment;
+    layer.comment = acAppendMetadata(stripped, token);
+}
+
+// ---------------------------------------------------------------------------
+// Ownership: expression tag, controller marker, and lookups.
 
 function acExpressionTag(instanceId) {
     return AC_EXPR_PREFIX + acValidateInstanceId(instanceId);
@@ -193,16 +287,30 @@ function acClearControllerMarker(layer, instanceId) {
     }
 }
 
-function acBuildControllerLookup(instanceId) {
+// Finds the controller by its marker; tries the index it had when the
+// expression was written first, then scans the comp.
+function acBuildControllerLookup(instanceId, indexHint) {
     var marker = acEscExpr(acControllerMarker(instanceId));
-    return "var ctrl = null;\n" +
-        "for (var aci = 1; aci <= thisComp.numLayers && ctrl === null; aci++) {\n" +
-        "    var acl = thisComp.layer(aci);\n" +
-        "    for (var acm = 1; acm <= acl.marker.numKeys; acm++) {\n" +
-        "        if (acl.marker.key(acm).comment == \"" + marker + "\") { ctrl = acl; break; }\n" +
-        "    }\n" +
+    return "function acIsCtrl(l) {\n" +
+        "    for (var k = 1; k <= l.marker.numKeys; k++) if (l.marker.key(k).comment == \"" + marker + "\") return true;\n" +
+        "    return false;\n" +
         "}\n" +
+        "var ctrl = null;\n" +
+        "try { var acHint = thisComp.layer(" + Math.max(1, Math.round(acNumber(indexHint, 1))) + "); if (acIsCtrl(acHint)) ctrl = acHint; } catch (acHintError) {}\n" +
+        "for (var aci = 1; aci <= thisComp.numLayers && ctrl === null; aci++) if (acIsCtrl(thisComp.layer(aci))) ctrl = thisComp.layer(aci);\n" +
         "if (ctrl === null) throw new Error(\"AutoCarousel controller missing\");\n";
+}
+
+// Source of the shared math, copied into every card expression.
+var AC_MATH_SOURCE = null;
+function acMathSource() {
+    if (AC_MATH_SOURCE === null) {
+        var functions = [acmSlot, acmWeight, acmRandom, acmAdd, acmSub, acmMul, acmDot, acmCross, acmNorm, acmRotate, acmShape, acmPathTable, acmPathAt, acmFrame, acmCameraFrame, acmFaceEye, acmToParent, acmEuler, acmBlend];
+        var parts = [];
+        for (var i = 0; i < functions.length; i++) parts.push(functions[i].toString());
+        AC_MATH_SOURCE = parts.join("\n");
+    }
+    return AC_MATH_SOURCE;
 }
 
 function acLayerTransformProperty(layer, matchName) {
@@ -216,38 +324,18 @@ function acEffects(layer) {
     try { return layer.property("ADBE Effect Parade"); } catch (error) { return null; }
 }
 
-function acAddSlider(effects, name, value) {
-    var effect = effects.addProperty("ADBE Slider Control");
-    effect.name = name;
-    effect.property(1).setValue(value);
-    return effect;
-}
-
-function acAddCheckbox(effects, name, value) {
-    var effect = effects.addProperty("ADBE Checkbox Control");
-    effect.name = name;
-    effect.property(1).setValue(value ? 1 : 0);
-    return effect;
-}
-
-function acV9ControlNames(layout) {
-    if (layout === "ring") return ["Card", "Speed", "Radius", "Arc", "Tilt X", "Tilt Y"];
-    if (layout === "globe") return ["Spin", "Speed", "Radius", "Tilt X", "Tilt Y"];
-    if (layout === "depth") return ["Travel", "Speed", "Length", "Width"];
-    if (layout === "ellipse") return ["Card", "Speed", "Width", "Height", "Depth", "Align", "Offset", "Focus"];
-    return [];
-}
-
-function acControllerSchemaValid(controller, layout) {
-    var expected = acV9ControlNames(layout);
+function acRigEffect(controller, mode, shape) {
     var effects = acEffects(controller);
-    if (!expected.length || !effects || effects.numProperties < expected.length) return false;
-    for (var i = 0; i < expected.length; i++) {
-        var effect = effects.property(i + 1);
-        var expectedType = expected[i] === "Align" ? "ADBE Checkbox Control" : "ADBE Slider Control";
-        if (effect.name !== expected[i] || effect.matchName !== expectedType) return false;
+    if (!effects) return null;
+    var expected = acEffectMatchName(mode, shape);
+    var found = null;
+    for (var i = 1; i <= effects.numProperties; i++) {
+        if (effects.property(i).matchName === expected) {
+            if (found) return null;
+            found = effects.property(i);
+        }
     }
-    return true;
+    return found;
 }
 
 function acGenerateInstanceId(comp) {
@@ -269,13 +357,17 @@ function acFindControllerById(comp, instanceId) {
     return null;
 }
 
+// Owned cards in carousel order (by slot).
 function acOwnedCards(comp, instanceId) {
     var cards = [];
     for (var i = 1; i <= comp.numLayers; i++) {
         var info = acReadMetadata(comp.layer(i).comment);
-        if (info.valid && info.data.id === instanceId && info.data.role === "Card") cards.push(comp.layer(i));
+        if (info.valid && info.data.id === instanceId && info.data.role === "Card") cards.push({layer: comp.layer(i), slot: Number(info.data.slot)});
     }
-    return cards;
+    cards.sort(function (a, b) { return a.slot - b.slot; });
+    var layers = [];
+    for (var j = 0; j < cards.length; j++) layers.push(cards[j].layer);
+    return layers;
 }
 
 function acControllerIdentityCounts(comp, instanceId) {
@@ -290,13 +382,26 @@ function acControllerIdentityCounts(comp, instanceId) {
     return {metadata: metadataCount, markers: markerCount};
 }
 
-function acCardsAreLive(cards, instanceId, mode, layout) {
+function acControlledProperties(layer, mode) {
+    var names = mode === "3D" ?
+        ["ADBE Position", "ADBE Orientation", "ADBE Rotate X", "ADBE Rotate Y", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"] :
+        ["ADBE Position", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"];
+    var result = [];
+    for (var i = 0; i < names.length; i++) {
+        var property = acLayerTransformProperty(layer, names[i]);
+        if (property) result.push(property);
+    }
+    return result;
+}
+
+function acCardsAreLive(cards, instanceId, mode, shape) {
     if (cards.length < AC_MIN_CARDS) return false;
     for (var i = 0; i < cards.length; i++) {
         var metadata = acReadMetadata(cards[i].comment);
-        if (!metadata.valid || metadata.data.mode !== mode || metadata.data.layout !== layout) return false;
+        if (!metadata.valid || metadata.data.mode !== mode || metadata.data.shape !== shape || Number(metadata.data.slot) !== i) return false;
+        if (mode === "3D" && !cards[i].threeDLayer) return false;
         var properties = acControlledProperties(cards[i], mode);
-        if (properties.length !== (mode === "3D" ? 2 : 4)) return false;
+        if (properties.length !== (mode === "3D" ? 7 : 4)) return false;
         for (var p = 0; p < properties.length; p++) {
             if (!acIsOwnedExpression(properties[p].expression, instanceId) || properties[p].expressionEnabled === false) return false;
         }
@@ -304,6 +409,15 @@ function acCardsAreLive(cards, instanceId, mode, layout) {
     return true;
 }
 
+function acRigIsHealthy(comp, controller, data, cards) {
+    var identity = acControllerIdentityCounts(comp, data.id);
+    var effect = acRigEffect(controller, data.mode, data.shape);
+    return identity.metadata === 1 && identity.markers === 1 && acHasControllerMarker(controller, data.id) &&
+        effect !== null && effect.numProperties === acSchema(data.mode, data.shape).length + 1 &&
+        acCardsAreLive(cards, data.id, data.mode, data.shape);
+}
+
+// Every v10 rig in the comp, for the panel.
 function acFindManagedCarousels(comp) {
     var result = [];
     if (!comp) return result;
@@ -312,11 +426,9 @@ function acFindManagedCarousels(comp) {
         var info = acReadMetadata(controller.comment);
         if (!info.valid || info.data.role !== "Controller") continue;
         var cards = acOwnedCards(comp, info.data.id);
-        var markerOK = acHasControllerMarker(controller, info.data.id);
-        var schemaOK = acControllerSchemaValid(controller, info.data.layout);
-        var cardsOK = acCardsAreLive(cards, info.data.id, info.data.mode, info.data.layout);
-        var identity = acControllerIdentityCounts(comp, info.data.id);
-        result.push({id: info.data.id, name: controller.name, mode: info.data.mode, layout: info.data.layout, healthy: markerOK && schemaOK && cardsOK && identity.metadata === 1 && identity.markers === 1, cardCount: cards.length, index: controller.index});
+        var list = [];
+        for (var c = 0; c < cards.length; c++) list.push({layerId: cards[c].id, name: cards[c].name});
+        result.push({id: info.data.id, name: controller.name, mode: info.data.mode, shape: info.data.shape, healthy: acRigIsHealthy(comp, controller, info.data, cards), cardCount: cards.length, cards: list, index: controller.index});
     }
     return result;
 }
@@ -331,10 +443,12 @@ function acResolveInstance(comp, instanceId) {
     var controller = matches[0];
     var meta = acReadMetadata(controller.comment).data;
     var cards = acOwnedCards(comp, instanceId);
-    var identity = acControllerIdentityCounts(comp, instanceId);
-    if (identity.metadata !== 1 || identity.markers !== 1 || !acHasControllerMarker(controller, instanceId) || !acControllerSchemaValid(controller, meta.layout) || !acCardsAreLive(cards, instanceId, meta.mode, meta.layout)) throw new Error("This carousel is incomplete and cannot be changed safely.");
-    return {id: instanceId, controller: controller, mode: meta.mode, layout: meta.layout, cards: cards};
+    if (!acRigIsHealthy(comp, controller, meta, cards)) throw new Error("This carousel is incomplete and cannot be changed safely.");
+    return {id: instanceId, controller: controller, mode: meta.mode, shape: meta.shape, cards: cards, effect: acRigEffect(controller, meta.mode, meta.shape)};
 }
+
+// ---------------------------------------------------------------------------
+// Context and validation.
 
 function acActiveComp() {
     var comp = app.project ? app.project.activeItem : null;
@@ -342,13 +456,18 @@ function acActiveComp() {
     return comp;
 }
 
+function acRequireJavaScriptEngine() {
+    var engine = "";
+    try { engine = String(app.project.expressionEngine); } catch (error) {}
+    if (engine.toLowerCase().indexOf("javascript") === -1) throw new Error("Set File > Project Settings > Expressions to JavaScript.");
+}
+
 function acIsVisualLayer(layer) {
     if (!layer || layer.locked) return false;
     try { if (layer.nullLayer || layer.adjustmentLayer) return false; } catch (error) {}
     try { if (layer.matchName === "ADBE Camera Layer" || layer.matchName === "ADBE Light Layer") return false; } catch (error2) {}
     var comment = String(layer.comment || "");
-    var info = acReadMetadata(comment);
-    if (info.present || comment.indexOf("AC_META:") !== -1) return false;
+    if (acReadMetadata(comment).present || comment.indexOf("AC_META:") !== -1 || /(^|\s)AC[0-9]+\|/.test(comment)) return false;
     var names = ["ADBE Position", "ADBE Orientation", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"];
     for (var i = 0; i < names.length; i++) {
         var property = acLayerTransformProperty(layer, names[i]);
@@ -379,22 +498,123 @@ function acRestoreSelection(comp, indexes) {
     for (var j = 0; j < indexes.length; j++) if (indexes[j] <= comp.numLayers) comp.layer(indexes[j]).selected = true;
 }
 
-function acUniqueControllerName(comp, layout) {
-    var names = {ring: "Ring", globe: "Globe", depth: "Depth Flow", ellipse: "2D"};
-    var base = "AutoCarousel " + names[layout] + " ";
+function acSelectOnly(comp, layer) {
+    for (var i = 1; i <= comp.numLayers; i++) comp.layer(i).selected = false;
+    layer.selected = true;
+}
+
+function acUniqueControllerName(comp) {
     var number = 1;
     var used = true;
     while (used) {
         used = false;
-        for (var i = 1; i <= comp.numLayers; i++) if (comp.layer(i).name === base + number) used = true;
+        for (var i = 1; i <= comp.numLayers; i++) if (comp.layer(i).name === "Carousel " + number) used = true;
         if (used) number++;
     }
-    return base + number;
+    return "Carousel " + number;
 }
 
-function acStoreCardMetadata(layer, instanceId, mode, layout) {
-    var token = acBuildManagedComment(instanceId, mode, layout, "Card", {original3D: layer.threeDLayer ? "1" : "0"});
-    layer.comment = acAppendMetadata(layer.comment, token);
+// Checks that the transform properties a card needs can take expressions.
+function acValidateCardsForExpressions(cards, mode) {
+    for (var i = 0; i < cards.length; i++) {
+        var names = ["ADBE Position", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"];
+        if (mode === "3D" && cards[i].threeDLayer) names = names.concat(["ADBE Orientation", "ADBE Rotate X", "ADBE Rotate Y"]);
+        for (var p = 0; p < names.length; p++) {
+            var property = acLayerTransformProperty(cards[i], names[p]);
+            if (!property) throw new Error("Layer \"" + cards[i].name + "\" lacks a required transform property.");
+            if (!property.canSetExpression) throw new Error("Layer \"" + cards[i].name + "\" cannot receive expressions.");
+            if (property.expression) throw new Error("Layer \"" + cards[i].name + "\" already has a transform expression. Nothing was changed.");
+        }
+    }
+}
+
+function acSetOwnedExpression(property, expression, label, instanceId) {
+    if (!property || !property.canSetExpression) throw new Error(label + " cannot receive an expression.");
+    if (property.expression && !acIsOwnedExpression(property.expression, instanceId)) throw new Error(label + " already has an expression; AutoCarousel did not overwrite it.");
+    property.expression = expression;
+    try { property.expressionEnabled = true; } catch (enableError) {}
+    if (property.expressionError) {
+        var expressionError = property.expressionError;
+        throw new Error(label + " expression failed: " + expressionError);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The effect: applied from the bundled .ffx, then filled with values.
+
+function acFfxFolder() {
+    if (typeof AC_FFX_ROOT === "string" && AC_FFX_ROOT) return new Folder(AC_FFX_ROOT);
+    if (typeof AC_HOST_FOLDER !== "undefined" && AC_HOST_FOLDER) return new Folder(AC_HOST_FOLDER.parent.fsName + "/ffx");
+    return null;
+}
+
+function acFfxFile(mode, shape) {
+    var folder = acFfxFolder();
+    var file = folder ? new File(folder.fsName + "/" + acFfxFileName(mode, shape)) : null;
+    if (!file || !file.exists) throw new Error("AutoCarousel is missing its effect file. Reinstall the extension.");
+    return file;
+}
+
+// Clamps panel values to the schema. Unknown keys and types are refused.
+function acCleanValues(mode, shape, values) {
+    var schema = acSchema(mode, shape);
+    var input = values || {};
+    var clean = {};
+    for (var key in input) {
+        if (!input.hasOwnProperty(key)) continue;
+        var param = null;
+        for (var i = 0; i < schema.length; i++) if (schema[i].key === key) param = schema[i];
+        if (!param || param.type === "layer") throw new Error("Unknown setting: " + key + ".");
+        var value = input[key];
+        if (param.type === "slider") clean[key] = acNumber(value, param["default"], param.min, param.max);
+        else if (param.type === "angle") clean[key] = acNumber(value, 0, -100000, 100000);
+        else if (param.type === "popup") clean[key] = Math.round(acNumber(value, 1, 1, param.options.length));
+        else if (param.type === "point" || param.type === "point3d") {
+            if (!(value instanceof Array) || value.length !== (param.type === "point" ? 2 : 3)) throw new Error("Invalid value for " + param.name + ".");
+            clean[key] = [];
+            for (var d = 0; d < value.length; d++) clean[key].push(acNumber(value[d], 0, -100000, 100000));
+        }
+    }
+    return clean;
+}
+
+function acApplyEffect(controller, mode, shape) {
+    var comp = controller.containingComp;
+    acSelectOnly(comp, controller);
+    var before = acEffects(controller).numProperties;
+    controller.applyPreset(acFfxFile(mode, shape));
+    var effects = acEffects(controller);
+    if (effects.numProperties !== before + 1) throw new Error("The carousel effect could not be applied.");
+    var effect = acRigEffect(controller, mode, shape);
+    if (!effect || effect.numProperties !== acSchema(mode, shape).length + 1) throw new Error("The carousel effect does not match this version.");
+    return effect;
+}
+
+// Point values are offsets from the controller; the effect stores them in
+// the layer's effect space, whose origin is the layer's top-left corner.
+// A preset's point default is absolute (it is measured against the size
+// stored in the .ffx), so Create always writes Position.
+function acSetEffectValues(controller, mode, shape, values) {
+    var effect = acRigEffect(controller, mode, shape);
+    var index = acSchemaIndex(mode, shape);
+    var center = [controller.width / 2, controller.height / 2];
+    for (var key in values) {
+        if (!values.hasOwnProperty(key)) continue;
+        var value = values[key];
+        if (key === "position") value = mode === "3D" ? [value[0] + center[0], value[1] + center[1], value[2]] : [value[0] + center[0], value[1] + center[1]];
+        effect.property(index[key]).setValue(value);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Cards.
+
+function acNewCardSeed() {
+    return Math.floor(Math.random() * 90000) + 10000;
+}
+
+function acStoreCardMetadata(layer, instanceId, mode, shape, slot, seed, original3D) {
+    acReplaceMetadata(layer, acBuildManagedComment(instanceId, mode, shape, "Card", {slot: String(slot), seed: String(seed), original3D: original3D ? "1" : "0"}));
 }
 
 function acRestoreCardMetadata(layer, instanceId, restore3D) {
@@ -404,46 +624,173 @@ function acRestoreCardMetadata(layer, instanceId, restore3D) {
     layer.comment = acRemoveMetadata(layer.comment, instanceId);
 }
 
-function acSetOwnedExpression(property, expression, label) {
-    if (!property || !property.canSetExpression) throw new Error(label + " cannot receive an expression.");
-    if (property.expression) throw new Error(label + " already has an expression; AutoCarousel did not overwrite it.");
-    property.expression = expression;
-    try { property.expressionEnabled = true; } catch (enableError) {}
-    if (property.expressionError) {
-        var expressionError = property.expressionError;
-        property.expression = "";
-        throw new Error(label + " expression failed: " + expressionError);
+function acCardSeed(layer) {
+    return Number(acReadMetadata(layer.comment).data.seed);
+}
+
+function acBuildCardExpressions(mode, shape, instanceId, slot, count, seed, controllerIndex) {
+    return mode === "3D" ?
+        ac3DCardExpressions(shape, instanceId, slot, count, seed, controllerIndex) :
+        ac2DCardExpressions(shape, instanceId, slot, count, seed, controllerIndex);
+}
+
+// Writes the owned expressions of one card (replacing only owned ones).
+function acWriteCard(layer, mode, shape, instanceId, slot, count, seed, controllerIndex) {
+    var expressions = acBuildCardExpressions(mode, shape, instanceId, slot, count, seed, controllerIndex);
+    for (var matchName in expressions) {
+        if (!expressions.hasOwnProperty(matchName)) continue;
+        acSetOwnedExpression(acLayerTransformProperty(layer, matchName), expressions[matchName], layer.name, instanceId);
     }
 }
 
-function acControlledProperties(layer, mode) {
-    var names = mode === "3D" ? ["ADBE Position", "ADBE Orientation"] : ["ADBE Position", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"];
-    var result = [];
-    for (var i = 0; i < names.length; i++) {
-        var property = acLayerTransformProperty(layer, names[i]);
-        if (property) result.push(property);
-    }
-    return result;
+function acClearOwnedExpressions(layer, mode, instanceId) {
+    var properties = acControlledProperties(layer, mode);
+    for (var p = 0; p < properties.length; p++) if (acIsOwnedExpression(properties[p].expression, instanceId)) properties[p].expression = "";
 }
 
-function acValidateCardsForExpressions(cards, mode) {
+// Rewrites every card for its slot; the effect, settings, and keys stay.
+function acRewriteCards(info, cards) {
     for (var i = 0; i < cards.length; i++) {
-        var properties;
-        var expected;
-        if (mode === "3D" && !cards[i].threeDLayer) {
-            properties = [acLayerTransformProperty(cards[i], "ADBE Position")];
-            expected = 1;
-        } else {
-            properties = acControlledProperties(cards[i], mode);
-            expected = mode === "3D" ? 2 : 4;
-        }
-        if (properties.length !== expected) throw new Error("Layer \"" + cards[i].name + "\" lacks a required transform property.");
-        for (var p = 0; p < properties.length; p++) {
-            if (!properties[p].canSetExpression) throw new Error("Layer \"" + cards[i].name + "\" cannot receive expressions.");
-            if (properties[p].expression) throw new Error("Layer \"" + cards[i].name + "\" already has a transform expression. Nothing was changed.");
-        }
+        var meta = acReadMetadata(cards[i].comment).data;
+        acStoreCardMetadata(cards[i], info.id, info.mode, info.shape, i, Number(meta.seed), meta.original3D === "1");
+        acWriteCard(cards[i], info.mode, info.shape, info.id, i, cards.length, Number(meta.seed), info.controller.index);
     }
 }
+
+// ---------------------------------------------------------------------------
+// Create.
+
+// options: {mode, shape, values, instanceId}
+function acCreateCarousel(options) {
+    var opts = options || {};
+    var mode = opts.mode === "2D" ? "2D" : "3D";
+    var shape = String(opts.shape || "linear");
+    if (!acContains(AC_SHAPES[mode], shape)) throw new Error("Choose a shape for " + mode + ".");
+    var comp = acActiveComp();
+    acRequireJavaScriptEngine();
+    var values = acCleanValues(mode, shape, opts.values);
+    var cards = acSelectedCards(comp, mode);
+    if (cards.length < AC_MIN_CARDS) throw new Error(mode === "2D" ? "Select at least four unlocked 2D visual layers." : "Select at least four unlocked visual layers.");
+    acValidateCardsForExpressions(cards, mode);
+    acFfxFile(mode, shape);
+    var instanceId = opts.instanceId ? acValidateInstanceId(opts.instanceId) : acGenerateInstanceId(comp);
+    if (acFindControllerById(comp, instanceId)) throw new Error("That carousel ID already exists.");
+    var selection = acCaptureSelection(comp);
+    var controller = null;
+    var applied = [];
+    app.beginUndoGroup("AutoCarousel Create");
+    try {
+        controller = comp.layers.addShape();
+        controller.name = acUniqueControllerName(comp);
+        controller.threeDLayer = mode === "3D";
+        acLayerTransformProperty(controller, "ADBE Position").setValue(mode === "3D" ? [comp.width / 2, comp.height / 2, 0] : [comp.width / 2, comp.height / 2]);
+        controller.comment = acAppendMetadata(controller.comment, acBuildManagedComment(instanceId, mode, shape, "Controller"));
+        acSetControllerMarker(controller, instanceId);
+        acApplyEffect(controller, mode, shape);
+        if (!values.position) values.position = mode === "3D" ? [0, 0, 0] : [0, 0];
+        acSetEffectValues(controller, mode, shape, values);
+        for (var i = 0; i < cards.length; i++) {
+            var original3D = cards[i].threeDLayer;
+            acStoreCardMetadata(cards[i], instanceId, mode, shape, i, acNewCardSeed(), original3D);
+            applied.push(cards[i]);
+            if (mode === "3D") cards[i].threeDLayer = true;
+        }
+        for (var c = 0; c < cards.length; c++) acWriteCard(cards[c], mode, shape, instanceId, c, cards.length, acCardSeed(cards[c]), controller.index);
+        acSelectOnly(comp, controller);
+    } catch (error) {
+        for (var r = 0; r < applied.length; r++) {
+            acClearOwnedExpressions(applied[r], mode, instanceId);
+            acRestoreCardMetadata(applied[r], instanceId, true);
+        }
+        if (controller) try { controller.remove(); } catch (removeError) {}
+        acRestoreSelection(comp, selection);
+        throw error;
+    } finally {
+        app.endUndoGroup();
+    }
+    return {id: instanceId, name: controller.name, mode: mode, shape: shape, cards: cards.length};
+}
+
+// ---------------------------------------------------------------------------
+// Card list edits: reorder, release, add. Settings and keys stay untouched.
+
+function acCardByLayerId(cards, layerId) {
+    for (var i = 0; i < cards.length; i++) if (String(cards[i].id) === String(layerId)) return cards[i];
+    return null;
+}
+
+function acReorderCards(instanceId, layerIds) {
+    var comp = acActiveComp();
+    var info = acResolveInstance(comp, instanceId);
+    if (!(layerIds instanceof Array) || layerIds.length !== info.cards.length) throw new Error("The card list changed. Choose the carousel again.");
+    var ordered = [];
+    for (var i = 0; i < layerIds.length; i++) {
+        var card = acCardByLayerId(info.cards, layerIds[i]);
+        for (var j = 0; j < ordered.length; j++) if (ordered[j] === card) card = null;
+        if (!card) throw new Error("The card list changed. Choose the carousel again.");
+        ordered.push(card);
+    }
+    app.beginUndoGroup("AutoCarousel Reorder Cards");
+    try {
+        acRewriteCards(info, ordered);
+    } finally {
+        app.endUndoGroup();
+    }
+    return {cards: ordered.length};
+}
+
+function acReleaseCard(instanceId, layerId) {
+    var comp = acActiveComp();
+    var info = acResolveInstance(comp, instanceId);
+    var card = acCardByLayerId(info.cards, layerId);
+    if (!card) throw new Error("That card is not in this carousel.");
+    if (info.cards.length - 1 < AC_MIN_CARDS) throw new Error("A carousel needs at least four cards.");
+    var rest = [];
+    for (var i = 0; i < info.cards.length; i++) if (info.cards[i] !== card) rest.push(info.cards[i]);
+    app.beginUndoGroup("AutoCarousel Release Card");
+    try {
+        acClearOwnedExpressions(card, info.mode, instanceId);
+        acRestoreCardMetadata(card, instanceId, info.mode === "3D");
+        acRewriteCards(info, rest);
+    } finally {
+        app.endUndoGroup();
+    }
+    return {name: card.name, cards: rest.length};
+}
+
+function acAddSelectedCards(instanceId) {
+    var comp = acActiveComp();
+    var info = acResolveInstance(comp, instanceId);
+    var added = acSelectedCards(comp, info.mode);
+    var fresh = [];
+    for (var i = 0; i < added.length; i++) if (added[i] !== info.controller) fresh.push(added[i]);
+    if (!fresh.length) throw new Error(info.mode === "2D" ? "Select unlocked 2D layers that are not in a carousel." : "Select unlocked layers that are not in a carousel.");
+    acValidateCardsForExpressions(fresh, info.mode);
+    var all = info.cards.concat(fresh);
+    var selection = acCaptureSelection(comp);
+    app.beginUndoGroup("AutoCarousel Add Cards");
+    try {
+        for (var j = 0; j < fresh.length; j++) {
+            acStoreCardMetadata(fresh[j], instanceId, info.mode, info.shape, info.cards.length + j, acNewCardSeed(), fresh[j].threeDLayer);
+            if (info.mode === "3D") fresh[j].threeDLayer = true;
+        }
+        acRewriteCards(info, all);
+    } catch (error) {
+        for (var r = 0; r < fresh.length; r++) {
+            acClearOwnedExpressions(fresh[r], info.mode, instanceId);
+            acRestoreCardMetadata(fresh[r], instanceId, true);
+        }
+        acRewriteCards(info, info.cards);
+        throw error;
+    } finally {
+        acRestoreSelection(comp, selection);
+        app.endUndoGroup();
+    }
+    return {added: fresh.length, cards: all.length};
+}
+
+// ---------------------------------------------------------------------------
+// Bake and Remove.
 
 function acCopyValue(value) {
     if (value instanceof Array) {
@@ -567,11 +914,12 @@ function acBakeCarouselInstance(instanceId, kind) {
     return {cards: info.cards.length, properties: plans.length, kind: kind};
 }
 
-function acControllerHasUserContent(controller, layout) {
+// A controller the user added effects, content, markers, keys, expressions,
+// or comment text to is detached instead of deleted.
+function acControllerHasUserContent(controller, data) {
     var effects = acEffects(controller);
-    if (!effects || effects.numProperties !== acV9ControlNames(layout).length) return true;
-    var metadata = acReadMetadata(controller.comment);
-    if (metadata.valid && acTrim(acRemoveMetadata(controller.comment, metadata.data.id))) return true;
+    if (!effects || effects.numProperties !== 1) return true;
+    if (acTrim(acRemoveMetadata(controller.comment, data.id))) return true;
     var markers = acMarkerProperty(controller);
     if (markers && markers.numKeys > 1) return true;
     var transformNames = ["ADBE Position", "ADBE Anchor Point", "ADBE Scale", "ADBE Rotate Z", "ADBE Orientation", "ADBE Rotate X", "ADBE Rotate Y", "ADBE Opacity"];
@@ -589,10 +937,9 @@ function acControllerHasUserContent(controller, layout) {
 function acRemoveOrDetachController(controller, instanceId) {
     var info = acReadMetadata(controller.comment);
     if (!info.valid || info.data.id !== instanceId) return;
-    if (acControllerHasUserContent(controller, info.data.layout)) {
-        var effects = acEffects(controller);
-        var generatedCount = acV9ControlNames(info.data.layout).length;
-        for (var i = generatedCount; i >= 1; i--) effects.property(i).remove();
+    if (acControllerHasUserContent(controller, info.data)) {
+        var effect = acRigEffect(controller, info.data.mode, info.data.shape);
+        if (effect) effect.remove();
         acClearControllerMarker(controller, instanceId);
         controller.comment = acRemoveMetadata(controller.comment, instanceId);
     } else controller.remove();
@@ -604,8 +951,7 @@ function acRemoveCarouselInstance(instanceId) {
     app.beginUndoGroup("AutoCarousel Remove");
     try {
         for (var i = 0; i < info.cards.length; i++) {
-            var properties = acControlledProperties(info.cards[i], info.mode);
-            for (var p = 0; p < properties.length; p++) if (acIsOwnedExpression(properties[p].expression, instanceId)) properties[p].expression = "";
+            acClearOwnedExpressions(info.cards[i], info.mode, instanceId);
             acRestoreCardMetadata(info.cards[i], instanceId, info.mode === "3D");
         }
         acRemoveOrDetachController(info.controller, instanceId);
@@ -623,43 +969,87 @@ function acSelectController(instanceId) {
         if (metadata.valid && metadata.data.id === instanceId && metadata.data.role === "Controller") matches.push(comp.layer(m));
     }
     if (matches.length !== 1) throw new Error("The controller cannot be selected safely because ownership is ambiguous.");
-    for (var i = 1; i <= comp.numLayers; i++) comp.layer(i).selected = false;
-    matches[0].selected = true;
+    acSelectOnly(comp, matches[0]);
     return matches[0].name;
 }
 
-function acLayerAnchorInComp(layer, time) {
-    var position = acLayerTransformProperty(layer, "ADBE Position").valueAtTime(time, false);
-    return layer.parent ? acTransformPointThroughParents(position, layer.parent, time) : position;
-}
-
-function acTransformPointThroughParents(point, parent, time) {
-    if (!parent) return point;
-    var anchor = acLayerTransformProperty(parent, "ADBE Anchor Point").valueAtTime(time, false);
-    var position = acLayerTransformProperty(parent, "ADBE Position").valueAtTime(time, false);
-    var scale = acLayerTransformProperty(parent, "ADBE Scale").valueAtTime(time, false);
-    var rotation = acLayerTransformProperty(parent, "ADBE Rotate Z").valueAtTime(time, false) * Math.PI / 180;
-    var x = (point[0] - anchor[0]) * scale[0] / 100;
-    var y = (point[1] - anchor[1]) * scale[1] / 100;
-    var next = [position[0] + x * Math.cos(rotation) - y * Math.sin(rotation), position[1] + x * Math.sin(rotation) + y * Math.cos(rotation)];
-    return parent.parent ? acTransformPointThroughParents(next, parent.parent, time) : next;
-}
-
-function acOrderEllipse(instanceId) {
+function acSelectCard(instanceId, layerId) {
     var comp = acActiveComp();
-    var info = acResolveInstance(comp, instanceId);
-    if (info.mode !== "2D") throw new Error("Order is available only for 2D carousels.");
-    var sortable = [];
-    for (var i = 0; i < info.cards.length; i++) {
-        var position = acLayerAnchorInComp(info.cards[i], comp.time);
-        sortable.push({layer: info.cards[i], depth: position[1]});
-    }
-    sortable.sort(function (a, b) { return b.depth - a.depth; });
-    app.beginUndoGroup("AutoCarousel Order");
-    try {
-        for (var j = sortable.length - 2; j >= 0; j--) sortable[j].layer.moveBefore(sortable[j + 1].layer);
-    } finally {
-        app.endUndoGroup();
-    }
-    return {cards: sortable.length};
+    var card = acCardByLayerId(acOwnedCards(comp, instanceId), layerId);
+    if (!card) throw new Error("That card is not in this carousel.");
+    acSelectOnly(comp, card);
+    return card.name;
 }
+
+// Front-card distance (card steps) of each card at a time, from the effect.
+function acCardDistances(info, time) {
+    var index = acSchemaIndex(info.mode, info.shape);
+    var motion = info.effect.property(index.frontCard).valueAtTime(time, false) + time * info.effect.property(index.speed).valueAtTime(time, false);
+    var distances = [];
+    for (var i = 0; i < info.cards.length; i++) distances.push(Math.abs(acmSlot(i, motion, info.cards.length)));
+    return distances;
+}
+
+// ---------------------------------------------------------------------------
+// Card expression prelude. Every expression starts with the ownership tag,
+// then the shared math, then reads the effect by parameter index. With
+// geometry, it also computes g = {p, t, distance, side} (carousel space)
+// and w (Other Cards weight).
+
+function acCardPrelude(mode, shape, instanceId, slot, count, seed, controllerIndex, geometry) {
+    var index = acSchemaIndex(mode, shape);
+    var text = acExpressionTag(instanceId) + "\n" + acMathSource() + "\n";
+    if (geometry && shape === "path") {
+        text += "function acFindPath(group, depth) {\n" +
+            "    for (var i = 1; i <= group.numProperties; i++) {\n" +
+            "        var item = group(i);\n" +
+            "        try { var candidate = item(\"ADBE Vector Shape\"); if (candidate.points().length > 1) return candidate; } catch (e) {}\n" +
+            "        if (depth < 4) { try { var inner = acFindPath(item(\"ADBE Vectors Group\"), depth + 1); if (inner !== null) return inner; } catch (e2) {} }\n" +
+            "    }\n" +
+            "    return null;\n" +
+            "}\n" +
+            "function acTo3(v) { return [v[0], v[1], v.length > 2 ? v[2] : 0]; }\n";
+    }
+    text += "try {\n" + acBuildControllerLookup(instanceId, controllerIndex) +
+        "var fx = ctrl.effect(\"" + acEffectName(mode) + "\");\n" +
+        "function acv(i) { return fx(i).value; }\n" +
+        "var n = " + count + "; var ci = " + slot + "; var cs = " + seed + ";\n" +
+        "var rs = acv(" + index.seed + ");\n";
+    if (!geometry) return text;
+    text += "var m = acv(" + index.frontCard + ") + time * acv(" + index.speed + ");\n";
+    var cfg = ["shape: \"" + (shape === "path" ? "linear" : shape) + "\"", "dim: \"" + mode + "\""];
+    var keys = ["spacing", "width", "height", "depth", "arc", "radius"];
+    for (var k = 0; k < keys.length; k++) if (index[keys[k]]) cfg.push(keys[k] + ": acv(" + index[keys[k]] + ")");
+    text += "var cfg = {" + cfg.join(", ") + "};\n" + "var g = null;\n";
+    if (shape === "path") {
+        var toCtrl = mode === "3D" ?
+            ["acTo3(ctrl.fromWorld(acTo3(acPL.toWorld([q[0], q[1], 0]))))", "acTo3(ctrl.fromWorldVec(acTo3(acPL.toWorldVec([q[0], q[1], 0]))))"] :
+            ["acTo3(ctrl.fromWorld(acPL.toWorld([q[0], q[1]])))", "acTo3(ctrl.fromWorldVec(acPL.toWorldVec([q[0], q[1], 0])))"];
+        text += "var acPL = null;\n" +
+            "try { acPL = fx(" + index.pathLayer + "); } catch (acPathError) { acPL = null; }\n" +
+            "if (acPL && acPL.index !== ctrl.index) {\n" +
+            "    var acPath = null;\n" +
+            "    try { acPath = acFindPath(acPL(\"ADBE Root Vectors Group\"), 0); } catch (acFindError) { acPath = null; }\n" +
+            "    if (acPath !== null) {\n" +
+            "        var acPts = acPath.points(), acIn = acPath.inTangents(), acOut = acPath.outTangents();\n" +
+            "        var cPts = [], cIn = [], cOut = [];\n" +
+            "        for (var pi = 0; pi < acPts.length; pi++) {\n" +
+            "            var q = acPts[pi]; cPts.push(" + toCtrl[0] + ");\n" +
+            "            q = acIn[pi]; cIn.push(" + toCtrl[1] + ");\n" +
+            "            q = acOut[pi]; cOut.push(" + toCtrl[1] + ");\n" +
+            "        }\n" +
+            "        var acTable = acmPathTable(cPts, cIn, cOut, acPath.isClosed());\n" +
+            "        if (acTable.total > 0) {\n" +
+            "            var acS = acmSlot(ci, m, n);\n" +
+            "            var acAt = acmPathAt(acTable, acTable.total / 2 + acS * cfg.spacing);\n" +
+            "            g = {p: acAt.p, t: acAt.t, distance: Math.abs(acS), side: acS < 0 ? -1 : 1};\n" +
+            "        }\n" +
+            "    }\n" +
+            "}\n";
+    }
+    text += "if (g === null) g = acmShape(cfg, ci, n, m);\n" +
+        "var w = acmWeight(g.distance, acv(" + index.range + "));\n";
+    return text;
+}
+
+var AC_EXPRESSION_END = "\n} catch (acError) { value; }";

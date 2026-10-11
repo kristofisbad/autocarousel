@@ -1,10 +1,15 @@
 //@target aftereffects
+//@include "../AutoCarousel-CEP/js/carouselMath.js"
+//@include "../AutoCarousel-CEP/js/presets.js"
 //@include "../AutoCarousel-CEP/jsx/CarouselShared.jsx"
 //@include "../AutoCarousel-CEP/jsx/Carousel3D.jsx"
-//@include "../AutoCarousel-CEP/jsx/PathCarousel.jsx"
+//@include "../AutoCarousel-CEP/jsx/Carousel2D.jsx"
 //@include "AutoCarousel-LookChecks.jsx"
 
-(function autoCarouselV9SelfTest() {
+// AutoCarousel v10 self-test. Runs unattended through the skill's
+// run-ae-selftest.mjs (AE_SELFTEST contract) or by hand from File > Scripts.
+// Works only in comps it creates (named "ACST ...") and removes them.
+(function autoCarouselV10SelfTest() {
     var scope = typeof ACST_SCOPE === "string" ? ACST_SCOPE : "COMBINED";
     var passed = 0;
     var failed = 0;
@@ -12,6 +17,7 @@
     var notes = [];
     var unattended = !!($.global.AE_SELFTEST && $.global.AE_SELFTEST.unattended);
     var testComps = [];
+    if (typeof AC_FFX_ROOT !== "string" || !AC_FFX_ROOT) AC_FFX_ROOT = new File($.fileName).parent.parent.fsName + "/AutoCarousel-CEP/ffx";
 
     function test(name, callback) {
         try {
@@ -19,7 +25,7 @@
             passed++;
         } catch (error) {
             failed++;
-            failures.push("FAIL " + name + ": " + (error && error.description ? error.description : String(error)));
+            failures.push("FAIL " + name + ": " + (error && error.description ? error.description : String(error)) + (error && error.line ? " (line " + error.line + ")" : ""));
         } finally {
             for (var i = 0; i < testComps.length; i++) {
                 try { testComps[i].remove(); } catch (removeError) {}
@@ -30,17 +36,22 @@
     function assert(condition, message) {
         if (!condition) throw new Error(message);
     }
+    function near(a, b, tolerance, message) {
+        assert(Math.abs(a - b) <= tolerance, message + " (" + a + " vs " + b + ")");
+    }
+    function addComp(name) {
+        var comp = app.project.items.addComp("ACST " + name, 1280, 720, 1, 6, 30);
+        testComps.push(comp);
+        comp.openInViewer();
+        return comp;
+    }
     function addCards(comp, count, prefix) {
         var cards = [];
         for (var i = 0; i < count; i++) {
             var layer = comp.layers.addShape();
             acstAddCardShape(layer);
             layer.name = prefix + " " + (i + 1);
-            layer.label = (i % 8) + 1;
-            acLayerTransformProperty(layer, "ADBE Position").setValue([
-                180 + i * 90,
-                260 + (i % 2) * 80
-            ]);
+            acLayerTransformProperty(layer, "ADBE Position").setValue([180 + i * 90, 260 + (i % 2) * 80]);
             cards.push(layer);
         }
         return cards;
@@ -49,197 +60,343 @@
         for (var i = 1; i <= comp.numLayers; i++) comp.layer(i).selected = false;
         for (var j = 0; j < layers.length; j++) layers[j].selected = true;
     }
-    function addComp(name) {
-        var comp = app.project.items.addComp("ACST " + name, 1280, 720, 1, 4, 30);
-        testComps.push(comp);
-        comp.openInViewer();
-        return comp;
+    function create(comp, cards, mode, shape, values) {
+        selectOnly(comp, cards);
+        return acCreateCarousel({mode: mode, shape: shape, values: values || {}});
     }
-    function expectedNames(layout) {
-        return acV9ControlNames(layout).join("|");
+    function rig(comp, id) {
+        return acResolveInstance(comp, id);
     }
-    function actualNames(controller) {
-        var effects = acEffects(controller);
-        var names = [];
-        for (var i = 1; i <= effects.numProperties; i++) names.push(effects.property(i).name);
-        return names.join("|");
+    function setting(comp, id, key, value) {
+        var info = rig(comp, id);
+        acSetEffectValues(info.controller, info.mode, info.shape, (function () { var v = {}; v[key] = value; return v; }()));
     }
-    function countCameras(comp) {
-        var count = 0;
-        for (var i = 1; i <= comp.numLayers; i++) {
-            try { if (comp.layer(i).matchName === "ADBE Camera Layer") count++; } catch (error) {}
+    function assertLive(comp, id, cards, label) {
+        var info = rig(comp, id);
+        assert(info.cards.length === cards.length, label + ": card count " + info.cards.length);
+        for (var i = 0; i < info.cards.length; i++) {
+            var props = acControlledProperties(info.cards[i], info.mode);
+            for (var p = 0; p < props.length; p++) {
+                assert(acIsOwnedExpression(props[p].expression, id), label + ": " + info.cards[i].name + " " + props[p].name + " is not owned.");
+                assert(!props[p].expressionError, label + ": " + info.cards[i].name + " " + props[p].name + ": " + props[p].expressionError);
+            }
         }
-        return count;
+        return info;
+    }
+    function assertRestored(cards, label) {
+        for (var i = 0; i < cards.length; i++) {
+            assert(!acReadMetadata(cards[i].comment).present, label + ": metadata left on " + cards[i].name);
+            var props = acControlledProperties(cards[i], cards[i].threeDLayer ? "3D" : "2D");
+            for (var p = 0; p < props.length; p++) assert(!props[p].expression, label + ": expression left on " + cards[i].name);
+            assert(cards[i].threeDLayer === false, label + ": " + cards[i].name + " stayed 3D.");
+        }
+    }
+    function lookCheck(comp, cards, options, label) {
+        var frames = acstSampleCards(comp, cards, acstSampleTimes(comp, options.samples || 13));
+        var issues = acstLookIssues(comp, frames, options);
+        assert(issues.length === 0, label + ": " + issues.join("; "));
+    }
+    function screenPosition(comp, layer, time) {
+        var probe = comp.layers.addShape();
+        var point = probe.property("ADBE Effect Parade").addProperty("ADBE Point Control").property(1);
+        point.expression = "thisComp.layer(" + layer.index + ").toComp([0, 0, 0]);";
+        var value = point.valueAtTime(time, false);
+        probe.remove();
+        return [value[0], value[1]];
+    }
+    function addPathLayer(comp, vertices, closed) {
+        var layer = comp.layers.addShape();
+        layer.name = "Path";
+        var group = layer.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group");
+        group.property("ADBE Vectors Group").addProperty("ADBE Vector Shape - Group");
+        var shape = new Shape();
+        shape.vertices = vertices;
+        shape.closed = closed;
+        layer.property("ADBE Root Vectors Group").property(1).property("ADBE Vectors Group").property(1).property("ADBE Vector Shape").setValue(shape);
+        return layer;
+    }
+    function frontIs(index) {
+        return function () { return index; };
     }
 
     if (!app.project) throw new Error("Open a project before running the AutoCarousel self-test.");
     var userActiveItem = app.project.activeItem;
 
-    if (scope !== "2D") {
-        var layouts = ["ring", "globe", "depth"];
-        for (var li = 0; li < layouts.length; li++) {
-            (function (layout) {
-                test("3D " + layout + " creation contract", function () {
-                    var comp = addComp("AC v9 test " + layout);
-                    var cards = addCards(comp, 6, layout);
-                    selectOnly(comp, cards);
-                    var options = {
-                        layout: layout,
-                        radius: 480,
-                        arc: 220,
-                        tiltX: 18,
-                        tiltY: -12,
-                        length: 1200,
-                        width: 500,
-                        speed: -0.5
-                    };
-                    var result = build3DCarousel(options);
-                    var controller = acFindControllerById(comp, result.id);
-                    assert(controller !== null, "Controller was not found.");
-                    assert(actualNames(controller) === expectedNames(layout), "Visible controls differ from the v9 contract.");
-                    assert(countCameras(comp) === 0, "Create added a camera.");
-                    assert(acOwnedCards(comp, result.id).length === 6, "Card ownership count is wrong.");
-                    controller.name = "User renamed controller";
-                    assert(acFindControllerById(comp, result.id) === controller, "Rename broke immutable lookup.");
-                    for (var i = 0; i < cards.length; i++) {
-                        var position = acLayerTransformProperty(cards[i], "ADBE Position");
-                        var orientation = acLayerTransformProperty(cards[i], "ADBE Orientation");
-                        assert(!position.expressionError && !orientation.expressionError, "A generated expression has an error.");
-                    }
-                    acRemoveCarouselInstance(result.id);
-                    assert(acFindControllerById(comp, result.id) === null, "Remove left the controller.");
-                    for (var j = 0; j < cards.length; j++) {
-                        assert(!acReadMetadata(cards[j].comment).present, "Remove left card metadata.");
-                        assert(cards[j].threeDLayer === false, "Remove did not restore 2D state.");
-                    }
-                });
-            }(layouts[li]));
-        }
-    }
-
-    test("2D ellipse creation and Frame Bake", function () {
-        var comp = addComp("AC v9 test ellipse");
-        var parent = comp.layers.addShape();
-        parent.name = "Transformed parent";
-        acLayerTransformProperty(parent, "ADBE Position").setValue([600, 350]);
-        acLayerTransformProperty(parent, "ADBE Scale").setValue([-120, 80]);
-        acLayerTransformProperty(parent, "ADBE Rotate Z").setValue(17);
-        var cards = addCards(comp, 6, "Ellipse");
-        cards[0].parent = parent;
-        cards[1].parent = parent;
-        selectOnly(comp, cards);
-        var result = buildPathCarousel({
-            width: 900,
-            height: 360,
-            depth: 65,
-            align: true,
-            offset: 12,
-            focus: 50,
-            speed: 0
-        });
-        var controller = acFindControllerById(comp, result.id);
-        assert(controller !== null, "2D controller was not found.");
-        assert(actualNames(controller) === expectedNames("ellipse"), "2D visible controls differ from the v9 contract.");
-        assert(comp.numLayers === 8, "Create added a path helper or project layer.");
-        for (var i = 0; i < cards.length; i++) {
-            var props = acControlledProperties(cards[i], "2D");
-            for (var p = 0; p < props.length; p++) assert(!props[p].expressionError, "2D expression error on " + cards[i].name);
-        }
-        var ordered = acOrderEllipse(result.id);
-        assert(ordered.cards === 6, "Order did not process every owned card.");
-        var baked = acBakeCarouselInstance(result.id, "frame");
-        assert(baked.cards === 6 && acFindControllerById(comp, result.id) === null, "Frame Bake did not detach the rig.");
-        for (var j = 0; j < cards.length; j++) {
-            var bakedProps = acControlledProperties(cards[j], "2D");
-            for (var q = 0; q < bakedProps.length; q++) assert(!bakedProps[q].expression, "Frame Bake left a live expression.");
-        }
-    });
-
-    test("Multiple instances remain isolated after rename and Remove", function () {
-        var comp = addComp("AC v9 multi-instance");
-        var firstCards = addCards(comp, 4, "First");
-        selectOnly(comp, firstCards);
-        var first = buildPathCarousel({width: 700, height: 400});
-        var secondCards = addCards(comp, 4, "Second");
-        selectOnly(comp, secondCards);
-        var second = buildPathCarousel({width: 850, height: 300});
-        acFindControllerById(comp, first.id).name = "Duplicate display";
-        acFindControllerById(comp, second.id).name = "Duplicate display";
-        assert(acFindManagedCarousels(comp).length === 2, "Duplicate display names collapsed instances.");
-        acRemoveCarouselInstance(first.id);
-        assert(acFindControllerById(comp, second.id) !== null, "Removing one instance changed another.");
-        assert(acOwnedCards(comp, second.id).length === 4, "Second membership changed.");
-        acRemoveCarouselInstance(second.id);
-    });
-
-    test("Old and unrelated resources are ignored", function () {
-        var comp = addComp("AC v9 ownership refusal");
-        var old = comp.layers.addShape();
-        old.name = "Old controller";
-        old.comment = "AC_META:v8|id=ac_old|role=Controller|end";
-        var unrelated = comp.layers.addShape();
-        unrelated.comment = "User note AC9-lookalike";
-        assert(acFindManagedCarousels(comp).length === 0, "Old or lookalike resources were adopted.");
-        assert(old.comment.indexOf("AC_META:v8") === 0, "Old metadata was changed.");
-    });
-
-    test("Existing transform expressions refuse Create without mutation", function () {
-        var comp = addComp("AC v9 expression refusal");
-        var cards = addCards(comp, 4, "Protected");
-        acLayerTransformProperty(cards[0], "ADBE Position").expression = "value;";
-        selectOnly(comp, cards);
-        var threw = false;
-        try { buildPathCarousel({width: 800, height: 400}); } catch (error) { threw = true; }
-        assert(threw, "Create overwrote a user expression.");
-        assert(acFindManagedCarousels(comp).length === 0, "Refused Create left a controller.");
-        assert(acLayerTransformProperty(cards[0], "ADBE Position").expression === "value;", "User expression changed.");
-    });
-
-    test("Look checks flag a mirrored card and pass a plain one", function () {
-        var comp = addComp("look check sanity");
-        var cards = addCards(comp, 2, "Sanity");
-        for (var i = 0; i < cards.length; i++) {
-            cards[i].threeDLayer = true;
-            acLayerTransformProperty(cards[i], "ADBE Position").setValue([400 + i * 400, 360, 0]);
-        }
-        acLayerTransformProperty(cards[1], "ADBE Scale").setValue([-100, 100, 100]);
-        var frames = acstSampleCards(comp, cards, [0, 1]);
-        var issues = acstLookIssues(comp, frames, {maxRoll: 10, inFrame: true}).join("\n");
-        assert(issues.indexOf("card 1") === -1, "A plain card was flagged: " + issues);
-        assert(issues.indexOf("card 2 mirrored") !== -1, "A mirrored card was not flagged.");
-        assert(issues.indexOf("card 2 not upright") !== -1, "A mirrored card read as upright.");
-    });
-
-    if (scope !== "2D") {
-        // The reported v9 case: Ring, Radius 622, Tilt X -38, Tilt Y 150,
-        // Speed -0.3, no camera. v9 is not changed, so this records what the
-        // look checks see instead of failing.
-        test("v9 reported Ring case look diagnostics", function () {
-            var comp = addComp("v9 reported ring");
-            comp.duration = 10;
-            var cards = addCards(comp, 8, "Reported");
-            selectOnly(comp, cards);
-            var result = build3DCarousel({layout: "ring", radius: 622, arc: 360, tiltX: -38, tiltY: 150, speed: -0.3});
-            var frames = acstSampleCards(comp, cards, acstSampleTimes(comp, 21));
-            var issues = acstLookIssues(comp, frames, {
-                minFacing: 0.5,
-                maxRoll: 10,
-                inFrame: true,
-                frontCard: function (time) {
-                    var slot = (Math.round(-0.3 * time) % cards.length + cards.length) % cards.length;
-                    return slot;
+    var shapes = [["3D", "linear"], ["3D", "ellipse"], ["3D", "sphere"], ["3D", "path"], ["2D", "linear"], ["2D", "ellipse"], ["2D", "path"]];
+    for (var si = 0; si < shapes.length; si++) {
+        (function (mode, shape) {
+            if (scope === "2D" && mode === "3D") return;
+            test(mode + " " + shape + " creates live at defaults and looks right", function () {
+                var comp = addComp(mode + " " + shape);
+                var cards = addCards(comp, 6, "Card");
+                var before = comp.numLayers;
+                var result = create(comp, cards, mode, shape, {speed: 0.4});
+                assert(comp.numLayers === before + 1, "Create added more than the controller.");
+                var info = assertLive(comp, result.id, cards, "create");
+                assert(info.effect.name === "Carousel " + mode, "Effect name is " + info.effect.name);
+                near(info.effect.property(acSchemaIndex(mode, shape).speed).value, 0.4, 0.0001, "Speed");
+                var comp3D = mode === "3D";
+                lookCheck(comp, cards, {
+                    maxRoll: comp3D ? 2 : undefined,
+                    minFacing: comp3D ? 0.2 : 0,
+                    frontCard: comp3D && shape !== "sphere" ? function (time) { return ((Math.round(0.4 * time) % 6) + 6) % 6; } : undefined,
+                    inFrame: shape === "ellipse" || shape === "sphere",
+                    samples: 31
+                }, mode + " " + shape);
+                // The front card sits on the controller at defaults (not Sphere).
+                if (shape !== "sphere") {
+                    var center = screenPosition(comp, cards[0], 0);
+                    near(center[0], 640, 1, "Front card X");
+                    near(center[1], shape === "ellipse" ? (comp3D ? 360 : 560) : 360, comp3D ? 60 : 1, "Front card Y");
                 }
             });
-            var camProbe = comp.layers.addShape();
-            var camPoint = camProbe.property("ADBE Effect Parade").addProperty("ADBE Point3D Control").property(1);
-            camPoint.expression = "thisComp.activeCamera === null ? [-1, -1, -1] : thisComp.activeCamera.toWorld([0, 0, 0]);";
-            var camValue = camPoint.valueAtTime(0, false);
-            var orientation = acLayerTransformProperty(cards[0], "ADBE Orientation").valueAtTime(0, false);
-            notes.push("v9 reported Ring case: expression activeCamera " + (camValue[0] === -1 ? "is null" : "at [" + camValue.join(", ") + "]") +
-                "; card 1 Orientation [" + orientation.join(", ") + "]");
-            camProbe.remove();
-            notes.push("v9 reported Ring case (" + result.cards + " cards, no camera): " + (issues.length ? issues.length + " issues" : "no issues"));
-            for (var i = 0; i < issues.length; i++) notes.push("  " + issues[i]);
+        }(shapes[si][0], shapes[si][1]));
+    }
+
+    test("Every preset creates without expression errors", function () {
+        var comp = addComp("presets");
+        for (var i = 0; i < AC_PRESETS.length; i++) {
+            var preset = AC_PRESETS[i];
+            if (scope === "2D" && preset.mode === "3D") continue;
+            var cards = addCards(comp, 6, preset.name);
+            var result = create(comp, cards, preset.mode, preset.shape, preset.values);
+            assertLive(comp, result.id, cards, preset.mode + " " + preset.name);
+            var index = acSchemaIndex(preset.mode, preset.shape);
+            for (var key in preset.values) {
+                if (!preset.values.hasOwnProperty(key) || key === "position") continue;
+                near(rig(comp, result.id).effect.property(index[key]).value, preset.values[key], 0.01, preset.name + " " + key);
+            }
+            acRemoveCarouselInstance(result.id);
+            assertRestored(cards, preset.name + " remove");
+        }
+    });
+
+    test("Path follows the chosen layer and falls back to Linear", function () {
+        var comp = addComp("path follow");
+        var cards = addCards(comp, 5, "Path card");
+        var path = addPathLayer(comp, [[-500, 100], [500, 100]], false);
+        var result = create(comp, cards, "2D", "path", {spacing: 200});
+        var first = screenPosition(comp, cards[0], 0);
+        near(first[0], 640, 1, "Without a path layer the front card X");
+        near(first[1], 360, 1, "Without a path layer the front card Y");
+        var info = rig(comp, result.id);
+        info.effect.property(acSchemaIndex("2D", "path").pathLayer).setValue(path.index);
+        assertLive(comp, result.id, cards, "path set");
+        var onPath = screenPosition(comp, cards[0], 0);
+        near(onPath[0], 640, 1, "Front card at path midpoint X");
+        near(onPath[1], 460, 1, "Front card on path Y");
+        var next = screenPosition(comp, cards[1], 0);
+        near(next[0], 840, 1, "Next card spaced along the path");
+        near(next[1], 460, 1, "Next card on path Y");
+        info = rig(comp, result.id);
+        info.effect.property(acSchemaIndex("2D", "path").pathLayer).setValue(info.controller.index);
+        var self = screenPosition(comp, cards[0], 0);
+        near(self[1], 360, 1, "A self-referencing Path Layer falls back to Linear");
+        path.remove();
+        var deleted = screenPosition(comp, cards[0], 0);
+        near(deleted[1], 360, 1, "A deleted path layer falls back to Linear");
+    });
+
+    test("Closed 3D path loops seamlessly", function () {
+        if (scope === "2D") return;
+        var comp = addComp("path closed");
+        var cards = addCards(comp, 6, "Loop card");
+        var path = addPathLayer(comp, [[-400, -150], [400, -150], [400, 150], [-400, 150]], true);
+        var result = create(comp, cards, "3D", "path", {spacing: 366.6667, speed: 1});
+        rig(comp, result.id).effect.property(acSchemaIndex("3D", "path").pathLayer).setValue(path.index);
+        assertLive(comp, result.id, cards, "closed path");
+        lookCheck(comp, cards, {maxRoll: 2, inFrame: true, samples: 31}, "closed path");
+        var a = screenPosition(comp, cards[0], 0);
+        var b = screenPosition(comp, cards[0], 6);
+        near(a[0], b[0], 0.5, "Six card steps loop back X");
+        near(a[1], b[1], 0.5, "Six card steps loop back Y");
+    });
+
+    test("Bake and Remove restore the cards", function () {
+        var comp = addComp("bake remove");
+        var cards = addCards(comp, 4, "Bake");
+        var result = create(comp, cards, "3D", "ellipse", {speed: 1});
+        var expected = acLayerTransformProperty(cards[2], "ADBE Position").valueAtTime(comp.time, false);
+        var baked = acBakeCarouselInstance(result.id, "frame");
+        assert(baked.cards === 4 && acFindControllerById(comp, result.id) === null, "Frame Bake left the rig.");
+        var position = acLayerTransformProperty(cards[2], "ADBE Position");
+        assert(!position.expression && position.numKeys === 0, "Frame Bake left an expression or keys.");
+        near(position.value[0], expected[0], 0.01, "Frame Bake kept the position");
+        assert(!acReadMetadata(cards[2].comment).present, "Frame Bake left metadata.");
+
+        var moreCards = addCards(comp, 4, "Work");
+        var second = create(comp, moreCards, "2D", "linear", {speed: 1});
+        comp.workAreaStart = 0;
+        comp.workAreaDuration = 1;
+        acBakeCarouselInstance(second.id, "workArea");
+        assert(acLayerTransformProperty(moreCards[0], "ADBE Position").numKeys > 1, "Work area Bake made no keys.");
+        assert(acLayerTransformProperty(moreCards[0], "ADBE Opacity").numKeys === 0, "Static Opacity was keyed.");
+
+        var thirdCards = addCards(comp, 4, "Remove");
+        var third = create(comp, thirdCards, "3D", "linear");
+        var controller = acFindControllerById(comp, third.id);
+        acRemoveCarouselInstance(third.id);
+        assertRestored(thirdCards, "remove");
+        var gone = true;
+        try { if (controller.name) gone = false; } catch (e) {}
+        assert(gone, "Remove left a plain controller.");
+    });
+
+    test("Remove detaches a controller the user added to", function () {
+        var comp = addComp("detach");
+        var cards = addCards(comp, 4, "Detach");
+        var result = create(comp, cards, "3D", "linear");
+        var controller = acFindControllerById(comp, result.id);
+        controller.property("ADBE Effect Parade").addProperty("ADBE Slider Control");
+        acRemoveCarouselInstance(result.id);
+        assert(controller.property("ADBE Effect Parade").numProperties === 1, "Detach removed the user effect or kept ours.");
+        assert(!acReadMetadata(controller.comment).present && !acHasControllerMarker(controller, result.id), "Detach kept ownership.");
+        assertRestored(cards, "detach");
+    });
+
+    test("Add, release, and reorder keep settings and keys", function () {
+        var comp = addComp("card list");
+        var cards = addCards(comp, 5, "List");
+        var result = create(comp, cards, "3D", "ellipse", {width: 1000});
+        var index = acSchemaIndex("3D", "ellipse");
+        var front = rig(comp, result.id).effect.property(index.frontCard);
+        front.setValueAtTime(0, 0);
+        front.setValueAtTime(2, 3);
+        setting(comp, result.id, "otherScale", 70);
+
+        var extra = addCards(comp, 2, "Extra");
+        selectOnly(comp, extra);
+        var added = acAddSelectedCards(result.id);
+        assert(added.added === 2 && added.cards === 7, "Add did not append two cards.");
+        var info = assertLive(comp, result.id, cards.concat(extra), "add");
+        assert(info.cards[5] === extra[0] && info.cards[6] === extra[1], "Added cards are not at the end.");
+
+        acReleaseCard(result.id, cards[1].id);
+        info = assertLive(comp, result.id, [cards[0], cards[2], cards[3], cards[4], extra[0], extra[1]], "release");
+        assertRestored([cards[1]], "released card");
+
+        var reversed = [];
+        for (var i = info.cards.length - 1; i >= 0; i--) reversed.push(info.cards[i].id);
+        acReorderCards(result.id, reversed);
+        info = assertLive(comp, result.id, info.cards, "reorder");
+        assert(info.cards[0] === extra[1], "Reorder did not put the last card first.");
+        var effect = info.effect;
+        assert(effect.property(index.frontCard).numKeys === 2, "Card edits changed Front Card keys.");
+        near(effect.property(index.width).value, 1000, 0.01, "Card edits changed Width");
+        near(effect.property(index.otherScale).value, 70, 0.01, "Card edits changed Other Cards Scale");
+        var threw = false;
+        try { acReleaseCard(result.id, info.cards[0].id); acReleaseCard(result.id, info.cards[1].id); acReleaseCard(result.id, info.cards[2].id); } catch (e) { threw = true; }
+        assert(threw && rig(comp, result.id).cards.length === 4, "Release went below four cards.");
+    });
+
+    test("Refusals change nothing", function () {
+        var comp = addComp("refusals");
+        var few = addCards(comp, 3, "Few");
+        var layersBefore = comp.numLayers;
+        var threw = false;
+        try { create(comp, few, "3D", "linear"); } catch (e) { threw = String(e.description).indexOf("at least four") !== -1; }
+        assert(threw && comp.numLayers === layersBefore, "Too few cards was not refused cleanly.");
+
+        var protectedCards = addCards(comp, 4, "Protected");
+        acLayerTransformProperty(protectedCards[2], "ADBE Scale").expression = "value;";
+        layersBefore = comp.numLayers;
+        threw = false;
+        try { create(comp, protectedCards, "2D", "ellipse"); } catch (e2) { threw = true; }
+        assert(threw && comp.numLayers === layersBefore, "Existing expressions were not refused.");
+        assert(acLayerTransformProperty(protectedCards[2], "ADBE Scale").expression === "value;", "User expression changed.");
+        for (var i = 0; i < protectedCards.length; i++) assert(!acReadMetadata(protectedCards[i].comment).present, "Refused Create left metadata.");
+
+        var engine = app.project.expressionEngine;
+        var legacyCards = addCards(comp, 4, "Legacy");
+        threw = false;
+        try {
+            app.project.expressionEngine = "extendscript";
+            try { create(comp, legacyCards, "3D", "linear"); } catch (e3) { threw = String(e3.description).indexOf("Expressions to JavaScript") !== -1; }
+        } finally {
+            app.project.expressionEngine = engine;
+        }
+        assert(threw, "The Legacy engine was not refused with its message.");
+        assert(!acReadMetadata(legacyCards[0].comment).present && legacyCards[0].threeDLayer === false, "Legacy refusal changed a card.");
+    });
+
+    test("Two rigs stay isolated; old and unknown resources are ignored", function () {
+        var comp = addComp("isolation");
+        var oldController = comp.layers.addShape();
+        oldController.comment = "AC9|id=ac_old|mode=3D|layout=ring|role=Controller|sum=1|END";
+        var unrelated = comp.layers.addShape();
+        unrelated.comment = "User note AC10-lookalike";
+        var a = addCards(comp, 4, "A");
+        var first = create(comp, a, "3D", "linear");
+        var b = addCards(comp, 4, "B");
+        var second = create(comp, b, "2D", "ellipse");
+        acFindControllerById(comp, first.id).name = "Same name";
+        acFindControllerById(comp, second.id).name = "Same name";
+        assert(acFindManagedCarousels(comp).length === 2, "Rig discovery found the wrong rigs.");
+        acRemoveCarouselInstance(first.id);
+        assertLive(comp, second.id, b, "second after first removed");
+        assert(oldController.comment.indexOf("AC9|") === 0 && unrelated.comment === "User note AC10-lookalike", "Old or unrelated comments changed.");
+    });
+
+    test("2D Order puts the front card on top", function () {
+        var comp = addComp("order");
+        var cards = addCards(comp, 5, "Order");
+        var result = create(comp, cards, "2D", "ellipse", {frontCard: 2});
+        acOrderCarousel(result.id);
+        var info = rig(comp, result.id);
+        var top = null;
+        for (var i = 0; i < info.cards.length; i++) if (top === null || info.cards[i].index < top.index) top = info.cards[i];
+        assert(top === cards[2], "Order did not put the front card on top.");
+    });
+
+    test("Parented cards land on the rig", function () {
+        var comp = addComp("parented");
+        var parent = comp.layers.addShape();
+        acLayerTransformProperty(parent, "ADBE Position").setValue([500, 300]);
+        acLayerTransformProperty(parent, "ADBE Scale").setValue([-120, 80]);
+        acLayerTransformProperty(parent, "ADBE Rotate Z").setValue(17);
+        var cards = addCards(comp, 4, "Child");
+        cards[1].parent = parent;
+        var result = create(comp, cards, "2D", "linear", {frontCard: 1});
+        assertLive(comp, result.id, cards, "2D parented");
+        var p = screenPosition(comp, cards[1], 0);
+        near(p[0], 640, 0.5, "Parented 2D front card X");
+        near(p[1], 360, 0.5, "Parented 2D front card Y");
+        lookCheck(comp, cards, {samples: 3}, "2D parented");
+        if (scope === "2D") return;
+        var parent3D = comp.layers.addShape();
+        parent3D.threeDLayer = true;
+        acLayerTransformProperty(parent3D, "ADBE Orientation").setValue([20, 35, 10]);
+        var cards3D = addCards(comp, 4, "Child3D");
+        cards3D[0].threeDLayer = true;
+        cards3D[0].parent = parent3D;
+        var result3D = create(comp, cards3D, "3D", "ellipse");
+        assertLive(comp, result3D.id, cards3D, "3D parented");
+        lookCheck(comp, cards3D, {maxRoll: 2, minFacing: 0.2, samples: 3}, "3D parented");
+    });
+
+    if (scope !== "2D") {
+        test("Towards Camera faces an active camera", function () {
+            var comp = addComp("camera");
+            var camera = comp.layers.addCamera("ACST camera", [640, 360]);
+            acLayerTransformProperty(camera, "ADBE Position").setValue([900, 200, -1600]);
+            var cards = addCards(comp, 6, "Cam");
+            var result = create(comp, cards, "3D", "sphere", {autoOrient: 2, speed: 0.5});
+            assertLive(comp, result.id, cards, "camera");
+            lookCheck(comp, cards, {maxRoll: 5, minFacing: 0.99, samples: 13}, "Towards Camera");
+        });
+
+        // The reported v9 case translated: Ring (Ellipse 3D), Radius 622,
+        // Tilt X -38, Tilt Y 150, Speed -0.3, no camera.
+        test("Reported tilted Ring case is never mirrored or flipped", function () {
+            var comp = addComp("reported ring");
+            comp.duration = 10;
+            var cards = addCards(comp, 8, "Reported");
+            for (var orient = 1; orient <= 4; orient++) {
+                var result = create(comp, cards, "3D", "ellipse", {width: 1244, depth: 1244, rotX: -38, rotY: 150, speed: -0.3, autoOrient: orient, scale: 50});
+                assertLive(comp, result.id, cards, "reported " + orient);
+                lookCheck(comp, cards, {samples: 41, maxRoll: orient === 2 ? 5 : undefined}, "Auto-Orient " + AC_ORIENT_3D[orient - 1]);
+                acRemoveCarouselInstance(result.id);
+            }
         });
     }
 

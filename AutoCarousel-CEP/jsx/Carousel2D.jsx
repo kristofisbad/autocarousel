@@ -1,0 +1,62 @@
+// AutoCarousel v10 2D card expressions and Order (ExtendScript ES3).
+
+function ac2DPlacement(index) {
+    return "var acP = [g.p[0] + (acmRandom(rs, cs, 1) * 2 - 1) * acv(" + index.randX + "), g.p[1] + (acmRandom(rs, cs, 2) * 2 - 1) * acv(" + index.randY + "), 0];\n" +
+        "var acPos = acv(" + index.position + ");\n" +
+        "var acOff = [acPos[0] - ctrl.width / 2, acPos[1] - ctrl.height / 2, 0];\n" +
+        "var acRz = acv(" + index.rotZ + ");\n" +
+        "var acLocal = acmAdd(acOff, acmRotate(acmMul(acP, acv(" + index.scale + ") / 100), 0, 0, acRz));\n" +
+        "var acWorld = ctrl.toWorld([acLocal[0], acLocal[1]]);\n";
+}
+
+function ac2DCardExpressions(shape, instanceId, slot, count, seed, controllerIndex) {
+    var index = acSchemaIndex("2D", shape);
+    var full = acCardPrelude("2D", shape, instanceId, slot, count, seed, controllerIndex, true);
+    var expressions = {};
+    expressions["ADBE Position"] = full + ac2DPlacement(index) +
+        "var acT = thisLayer.hasParent ? thisLayer.parent.fromWorld(acWorld) : acWorld;\n" +
+        "[acT[0], acT[1]];" + AC_EXPRESSION_END;
+    // The card's x axis in world space, then in the parent's space (solving
+    // the parent's 2x2 basis keeps rotated or non-uniformly scaled parents right).
+    expressions["ADBE Rotate Z"] = full +
+        "var acRz = acv(" + index.rotZ + ");\n" +
+        "var acA = Math.round(acv(" + index.autoOrient + ")) === 2 ? Math.atan2(g.t[1], g.t[0]) : 0;\n" +
+        "var acDir = acmRotate([Math.cos(acA), Math.sin(acA), 0], 0, 0, acRz);\n" +
+        "var acWD = ctrl.toWorldVec([acDir[0], acDir[1], 0]);\n" +
+        "var acLX = acWD[0], acLY = acWD[1];\n" +
+        "if (thisLayer.hasParent) {\n" +
+        "    var acBX = thisLayer.parent.toWorldVec([1, 0, 0]);\n" +
+        "    var acBY = thisLayer.parent.toWorldVec([0, 1, 0]);\n" +
+        "    var acDet = acBX[0] * acBY[1] - acBX[1] * acBY[0];\n" +
+        "    if (Math.abs(acDet) < 0.000001) throw new Error(\"Non-invertible parent basis\");\n" +
+        "    acLX = (acWD[0] * acBY[1] - acWD[1] * acBY[0]) / acDet;\n" +
+        "    acLY = (acWD[1] * acBX[0] - acWD[0] * acBX[1]) / acDet;\n" +
+        "}\n" +
+        "value + Math.atan2(acLY, acLX) * 180 / Math.PI + acv(" + index.cardRotZ + ") + g.side * w * acv(" + index.otherRot + ") + (acmRandom(rs, cs, 4) * 2 - 1) * acv(" + index.randRot + ");" + AC_EXPRESSION_END;
+    expressions["ADBE Scale"] = full +
+        "var acX = ctrl.toWorldVec([1, 0, 0]);\n" +
+        "var acK = acv(" + index.scale + ") / 100 * acmBlend(1, acv(" + index.otherScale + ") / 100, w) * Math.sqrt(acX[0] * acX[0] + acX[1] * acX[1]);\n" +
+        "[value[0] * acK, value[1] * acK];" + AC_EXPRESSION_END;
+    expressions["ADBE Opacity"] = full +
+        "value * acv(" + index.opacity + ") / 100 * acmBlend(1, acv(" + index.otherOpacity + ") / 100, w);" + AC_EXPRESSION_END;
+    return expressions;
+}
+
+// Stacks 2D cards so the card nearest the front card is on top, as a
+// snapshot at the playhead.
+function acOrderCarousel(instanceId) {
+    var comp = acActiveComp();
+    var info = acResolveInstance(comp, instanceId);
+    if (info.mode !== "2D") throw new Error("Order is available only for 2D carousels.");
+    var distances = acCardDistances(info, comp.time);
+    var sortable = [];
+    for (var i = 0; i < info.cards.length; i++) sortable.push({layer: info.cards[i], distance: distances[i], slot: i});
+    sortable.sort(function (a, b) { return a.distance - b.distance || a.slot - b.slot; });
+    app.beginUndoGroup("AutoCarousel Order");
+    try {
+        for (var j = 1; j < sortable.length; j++) sortable[j].layer.moveAfter(sortable[j - 1].layer);
+    } finally {
+        app.endUndoGroup();
+    }
+    return {cards: sortable.length};
+}

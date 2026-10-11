@@ -1,138 +1,177 @@
+// AutoCarousel v10 Node checks: math, schema, effect files, ownership,
+// payload validation, presets, and ES3 syntax. Prints one line per failure.
 var fs = require("fs");
 var path = require("path");
 var vm = require("vm");
+var childProcess = require("child_process");
 
 var root = path.join(__dirname, "..");
 function read(relativePath) { return fs.readFileSync(path.join(root, relativePath), "utf8"); }
-function assert(condition, message) { if (!condition) throw new Error(message); }
-function close(a, b, message) { assert(Math.abs(a - b) < 0.000001, message + ": " + a + " != " + b); }
+var failures = [];
+function check(condition, message) { if (!condition) failures.push(message); }
+function close(a, b, message, tolerance) { check(Math.abs(a - b) < (tolerance || 1e-6), message + ": " + a + " != " + b); }
 
+var math = read("AutoCarousel-CEP/js/carouselMath.js");
+var presetsSource = read("AutoCarousel-CEP/js/presets.js");
 var shared = read("AutoCarousel-CEP/jsx/CarouselShared.jsx");
 var threeD = read("AutoCarousel-CEP/jsx/Carousel3D.jsx");
-var twoD = read("AutoCarousel-CEP/jsx/PathCarousel.jsx");
+var twoD = read("AutoCarousel-CEP/jsx/Carousel2D.jsx");
 var host = read("AutoCarousel-CEP/jsx/hostscript.jsx");
-var html = read("AutoCarousel-CEP/index.html");
-var app = read("AutoCarousel-CEP/js/app.js");
-var css = read("AutoCarousel-CEP/css/style.css");
-var preview3D = read("AutoCarousel-CEP/js/carousel3d.js");
-var preview2D = read("AutoCarousel-CEP/js/pathCarousel.js");
 var manifest = read("AutoCarousel-CEP/CSXS/manifest.xml");
-var selfTest = read("tests/AutoCarousel-SelfTest.jsx");
 
-function CompItem() {}
-var sandbox = {app: {project: null, beginUndoGroup: function () {}, endUndoGroup: function () {}}, CompItem: CompItem, MarkerValue: function (comment) { this.comment = comment; }, console: console};
-vm.runInNewContext(shared + "\n" + threeD + "\n" + twoD + "\n" + host, sandbox);
+function Folder() { this.exists = false; }
+function File() { this.exists = false; }
+var sandbox = {app: {project: null, beginUndoGroup: function () {}, endUndoGroup: function () {}}, CompItem: function () {}, MarkerValue: function (comment) { this.comment = comment; }, File: File, Folder: Folder};
+sandbox.$ = {global: sandbox, fileName: ""};
+vm.runInNewContext([math, presetsSource, shared, threeD, twoD, host].join("\n"), sandbox);
+var s = sandbox;
 
-console.log("Running AutoCarousel v9 smoke tests...");
-assert(sandbox.AC_VERSION === 9, "Host version is not v9");
-assert(sandbox.AC_META_PREFIX === "AC9|", "Metadata prefix is not v9-only");
-assert(sandbox.acExpressionTag("ac_test") === "// AutoCarousel:v9:id=ac_test", "Expression tag changed");
-
-var token = sandbox.acBuildManagedComment("ac_safe", "2D", "ellipse", "Card", {original3D: "0"});
+// Ownership is v10 only.
+check(s.AC_VERSION === 10 && s.AC_META_PREFIX === "AC10|", "Host is not v10");
+check(s.acExpressionTag("ac_test") === "// AutoCarousel:v10:id=ac_test", "Expression tag changed");
+var token = s.acBuildManagedComment("ac_safe", "3D", "ellipse", "Card", {slot: "2", seed: "12345", original3D: "0"});
 var comment = "User note. " + token + " Keep me.";
-var info = sandbox.acReadMetadata(comment);
-assert(info.valid && info.data.id === "ac_safe" && info.data.layout === "ellipse", "v9 metadata did not round-trip");
-assert(sandbox.acRemoveMetadata(comment, "ac_safe") === "User note. Keep me.", "Metadata removal changed user text");
-assert(!sandbox.acReadMetadata("AC_META:v8|id=old|end").present, "v8 metadata was adopted");
-assert(sandbox.acRemoveMetadata("AC_META:v8|id=old|end", "old") === "AC_META:v8|id=old|end", "v8 metadata was changed");
-assert(!sandbox.acIsOwnedExpression("// AutoCarousel:v8:id=old\nvalue;", "old"), "v8 expression was adopted");
+var info = s.acReadMetadata(comment);
+check(info.valid && info.data.id === "ac_safe" && info.data.shape === "ellipse" && info.data.slot === "2", "v10 metadata did not round-trip");
+check(s.acRemoveMetadata(comment, "ac_safe") === "User note. Keep me.", "Metadata removal changed user text");
+check(!s.acReadMetadata("AC9|id=ac_old|mode=3D|layout=ring|role=Controller|sum=1|END").present, "v9 metadata was read as v10");
+check(!s.acReadMetadata(s.acBuildManagedComment("ac_x", "2D", "sphere", "Controller")).valid, "2D Sphere metadata was accepted");
+check(!s.acIsOwnedExpression("// AutoCarousel:v9:id=old\nvalue;", "old"), "v9 expression was adopted");
 
-var expectedControls = {ring: ["Card", "Speed", "Radius", "Arc", "Tilt X", "Tilt Y"], globe: ["Spin", "Speed", "Radius", "Tilt X", "Tilt Y"], depth: ["Travel", "Speed", "Length", "Width"], ellipse: ["Card", "Speed", "Width", "Height", "Depth", "Align", "Offset", "Focus"]};
-Object.keys(expectedControls).forEach(function (layout) { assert(JSON.stringify(sandbox.acV9ControlNames(layout)) === JSON.stringify(expectedControls[layout]), "Wrong controls for " + layout); });
-function schemaController(names, types) {
-    return {property: function () { return {numProperties: names.length, property: function (index) { return {name: names[index - 1], matchName: types[index - 1]}; }}; }};
+// Shape math.
+function shape(cfg, i, n, m) { return s.acmShape(cfg, i, n, m); }
+close(s.acmSlot(0, 0, 6), 0, "Front card slot");
+close(s.acmSlot(5, 0, 6), -1, "Slot wraps to the left");
+close(s.acmSlot(3, 0, 6), -3, "Slot half-way wraps to the negative side");
+close(s.acmSlot(2, 8.5, 6), -0.5, "Fractional motion keeps wrapping forever");
+var line = shape({shape: "linear", spacing: 300}, 2, 6, 0);
+close(line.p[0], 600, "Linear spacing");
+var ring = shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360}, 0, 8, 0);
+close(ring.p[2], -300, "3D Ellipse front card is nearest the viewer");
+var ring2 = shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360}, 2, 8, 0);
+close(ring2.p[0], 500, "3D Ellipse quarter turn reaches the side");
+var oval = shape({shape: "ellipse", dim: "2D", width: 800, height: 400, arc: 360}, 0, 4, 0);
+close(oval.p[1], 200, "2D Ellipse front card is at the bottom");
+var closed = shape({shape: "ellipse", dim: "2D", width: 800, height: 400, arc: 360}, 1, 4, 4);
+var start = shape({shape: "ellipse", dim: "2D", width: 800, height: 400, arc: 360}, 1, 4, 0);
+close(closed.p[0], start.p[0], "Ellipse loops after one turn");
+for (var k = 0; k < 12; k++) {
+    var sphere = shape({shape: "sphere", dim: "3D", radius: 300}, k, 12, 1.25);
+    close(Math.sqrt(s.acmDot(sphere.p, sphere.p)), 300, "Sphere point " + k + " on the radius", 1e-6);
 }
-var ringTypes = ["ADBE Slider Control", "ADBE Slider Control", "ADBE Slider Control", "ADBE Slider Control", "ADBE Slider Control", "ADBE Slider Control"];
-assert(sandbox.acControllerSchemaValid(schemaController(expectedControls.ring, ringTypes), "ring"), "Valid Ring schema was rejected");
-var wrongRingTypes = ringTypes.slice(0); wrongRingTypes[0] = "ADBE Checkbox Control";
-assert(!sandbox.acControllerSchemaValid(schemaController(expectedControls.ring, wrongRingTypes), "ring"), "Wrong control type was accepted");
+var table = s.acmPathTable([[0, 0], [100, 0], [100, 100], [0, 100]], [[0, 0], [0, 0], [0, 0], [0, 0]], [[0, 0], [0, 0], [0, 0], [0, 0]], true);
+close(table.total, 400, "Closed path length");
+close(s.acmPathAt(table, 450).p[0], 50, "Closed path wraps by arc length");
+var open = s.acmPathTable([[0, 0], [100, 0]], [[0, 0], [0, 0]], [[0, 0], [0, 0]], false);
+close(s.acmPathAt(open, 150).p[0], 150, "Open path continues straight past its end");
+var curve = s.acmPathTable([[0, 0], [100, 0]], [[0, 0], [0, -60]], [[0, 60], [0, 0]], false);
+check(curve.total > 100, "Bezier tangents bend the path");
+close(s.acmWeight(0.5, 1), 0.5, "Other Cards weight");
+close(s.acmWeight(3, 1), 1, "Other Cards weight clamps");
+check(s.acmRandom(1, 12345, 1) === s.acmRandom(1, 12345, 1) && s.acmRandom(1, 12345, 1) !== s.acmRandom(2, 12345, 1), "Random is not repeatable per seed");
 
-var layouts = ["ring", "globe", "depth"];
-layouts.forEach(function (layout) {
-    [-20.5, 0, 8.25].forEach(function (motion) {
-        for (var i = 0; i < 12; i++) {
-            var point = sandbox.ac3DLayoutPoint(layout, i, 12, motion, {radius: 600, arc: 240, tiltX: 22, tiltY: -13, length: 1400, width: 500});
-            assert(isFinite(point.x) && isFinite(point.y) && isFinite(point.z), layout + " returned an invalid point");
-        }
+// Orientation: AE applies Rx * Ry * Rz (measured in AE 2026); Euler inverts it.
+var worst = 0;
+for (var r = 0; r < 300; r++) {
+    var angles = [(r * 37) % 360 - 180, (r * 53) % 170 - 85, (r * 71) % 360 - 180];
+    var frame = [s.acmRotate([1, 0, 0], angles[0], angles[1], angles[2]), s.acmRotate([0, 1, 0], angles[0], angles[1], angles[2]), s.acmRotate([0, 0, 1], angles[0], angles[1], angles[2])];
+    var back = s.acmEuler(frame);
+    var again = s.acmRotate([0.3, -0.7, 0.2], back[0], back[1], back[2]);
+    var expected = s.acmRotate([0.3, -0.7, 0.2], angles[0], angles[1], angles[2]);
+    for (var d = 0; d < 3; d++) worst = Math.max(worst, Math.abs(again[d] - expected[d]));
+}
+check(worst < 1e-9, "Euler does not invert the AE rotation order");
+var aeProbe = s.acmRotate([1, 0, 0], 30, 40, 50);
+close(aeProbe[1], 0.87, "Rotation order matches AE's Orientation", 0.001);
+var away = s.acmFaceEye([[1, 0, 0], [0, 1, 0], [0, 0, -1]], [0, 0, 0], [0, 0, -1000]);
+check(away[2][2] === 1 && away[0][0] === -1 && away[1][1] === 1, "A card facing away is not turned to the viewer");
+
+// Schema: order, names, and indices the expressions use.
+var expectedNames = {
+    "3D linear": "Linear|Spacing|-|Animation|Front Card|Speed|-|Carousel Transform|Position|Scale|X Rotation|Y Rotation|Z Rotation|Opacity|-|Card Transform|X Rotation|Y Rotation|Z Rotation|Auto-Orient|-|Other Cards|Scale|Opacity|Y Rotation|Z Position|Range|-|Random|X Position|Y Position|Z Position|Rotation|Random Seed|-",
+    "2D ellipse": "Ellipse|Width|Height|Arc|-|Animation|Front Card|Speed|-|Carousel Transform|Position|Scale|Rotation|Opacity|-|Card Transform|Rotation|Auto-Orient|-|Other Cards|Scale|Opacity|Rotation|Range|-|Random|X Position|Y Position|Rotation|Random Seed|-",
+    "3D path": "Path|Path Layer|Spacing|-",
+    "3D sphere": "Sphere|Radius|-",
+    "3D ellipse": "Ellipse|Width|Depth|Arc|-"
+};
+Object.keys(expectedNames).forEach(function (key) {
+    var parts = key.split(" ");
+    var names = s.acSchema(parts[0], parts[1]).map(function (p) { return p.type === "groupEnd" ? "-" : p.name; }).join("|");
+    check(names.indexOf(expectedNames[key]) === 0, "Schema drifted for " + key + ": " + names);
+});
+var threw = false;
+try { s.acSchema("2D", "sphere"); } catch (error) { threw = true; }
+check(threw, "2D Sphere schema exists");
+["2D", "3D"].forEach(function (mode) {
+    s.AC_SHAPES[mode].forEach(function (shapeName) {
+        var index = s.acSchemaIndex(mode, shapeName);
+        var schema = s.acSchema(mode, shapeName);
+        Object.keys(index).forEach(function (key) { check(schema[index[key] - 1].key === key, "Index points at the wrong parameter: " + key); });
+        check(s.acEffectMatchName(mode, shapeName).length + 5 < 40, "Effect match name too long for " + mode + " " + shapeName);
+        var expressions = s.acBuildCardExpressions(mode, shapeName, "ac_expr", 1, 6, 12345, 1);
+        Object.keys(expressions).forEach(function (matchName) {
+            var expression = expressions[matchName];
+            check(expression.indexOf("// AutoCarousel:v10:id=ac_expr\n") === 0, "Expression lacks v10 ownership");
+            check(expression.indexOf("marker.key") !== -1, "Expression does not find the controller by marker");
+            check(expression.indexOf(s.acmShape.toString()) !== -1, "Expression does not embed the shared math");
+            check(!/effect\("(Spacing|Speed|Front Card)"\)/.test(expression), "Expression reads a parameter by name");
+            try { new vm.Script("(function () { var value = 0;\n" + expression + "\n})"); } catch (error) { failures.push(mode + " " + shapeName + " " + matchName + " does not parse: " + error.message); }
+        });
+        check(Object.keys(expressions).length === (mode === "3D" ? 7 : 4), "Wrong number of owned expressions for " + mode);
     });
 });
-var firstFull = sandbox.ac3DLayoutPoint("ring", 0, 8, 0, {radius: 500, arc: 360, tiltX: 0, tiltY: 0});
-var wrappedFull = sandbox.ac3DLayoutPoint("ring", 8, 8, 0, {radius: 500, arc: 360, tiltX: 0, tiltY: 0});
-close(firstFull.x, wrappedFull.x, "Full ring did not close on X");
-close(firstFull.z, wrappedFull.z, "Full ring did not close on Z");
 
-var circleTop = sandbox.acEllipsePoint(0, 800, 800);
-var ovalRight = sandbox.acEllipsePoint(0.25, 1000, 400);
-close(circleTop.x, 0, "Circle top X"); close(circleTop.y, -400, "Circle top Y");
-close(ovalRight.x, 500, "Oval right X"); close(ovalRight.y, 0, "Oval right Y");
-var emphasis = sandbox.acEllipseEmphasis(0, 0, 0, 60);
-assert(emphasis.scale > 1 && emphasis.opacity === 1, "Focused card emphasis is incorrect");
-close(sandbox.acEllipseCard(0, 4, 0, {width: 800, height: 400}).angle, 0, "Ellipse top tangent");
-close(sandbox.acEllipseCard(1, 4, 0, {width: 800, height: 400}).angle, Math.PI / 2, "Ellipse right tangent");
-assert(sandbox.acReducedBakeIndexes([0, 1, 2], [5, 5, 5], 0.001).length === 1, "Static Bake samples were not collapsed");
-var parsedArgs = sandbox.acParseJsonArgs('{"mode":"2D","speed":-1.5,"align":true}');
-assert(parsedArgs.mode === "2D" && parsedArgs.speed === -1.5 && parsedArgs.align, "Bridge parser changed valid input");
+// Effect files are generated from the schema and current.
+try {
+    childProcess.execFileSync(process.execPath, [path.join(root, "tools", "build-ffx.js"), "--check"], {encoding: "utf8"});
+} catch (error) { failures.push("Effect files are stale; run node tools/build-ffx.js: " + String(error.stdout).trim()); }
+
+// Payload validation.
+// Payloads reach the host through its own parser, as in the panel bridge.
+function payload(value) { return s.acParseJsonArgs(JSON.stringify(value)); }
+var clean = s.acCleanValues("3D", "ellipse", payload({width: -5, arc: 999, autoOrient: 9, position: [1, 2, 3], speed: "2"}));
+check(clean.width === 0 && clean.arc === 360 && clean.autoOrient === 4 && clean.speed === 2, "Values are not clamped to the schema");
+["{\"pathLayer\": 3}", "{\"unknown\": 1}", "{\"position\": [1, 2]}"].forEach(function (text) {
+    var refused = false;
+    try { s.acCleanValues("3D", text.indexOf("pathLayer") !== -1 ? "path" : "ellipse", s.acParseJsonArgs(text)); } catch (error) { refused = true; }
+    check(refused, "Accepted invalid values " + text);
+});
+var parsed = s.acParseJsonArgs('{"mode":"2D","values":{"speed":-1.5},"layerIds":[3,4]}');
+check(parsed.mode === "2D" && parsed.values.speed === -1.5 && parsed.layerIds[1] === 4, "Bridge parser changed valid input");
 var rejectedBridge = false;
-try { sandbox.acParseJsonArgs('{"__proto__":{"owned":true}}'); } catch (bridgeError) { rejectedBridge = true; }
-assert(rejectedBridge, "Bridge parser accepted a prototype key");
+try { s.acParseJsonArgs('{"__proto__":{"owned":true}}'); } catch (bridgeError) { rejectedBridge = true; }
+check(rejectedBridge, "Bridge parser accepted a prototype key");
+check(s.acReducedBakeIndexes([0, 1, 2], [5, 5, 5], 0.001).length === 1, "Static Bake samples were not collapsed");
 
-var expr3D = sandbox.ac3DBuildExpressions("ring", "ac_expr", 1, 6, {radius: 500, arc: 360, tiltX: 0, tiltY: 0, speed: 0});
-var expr2D = sandbox.acPathBuildExpressions("ac_path", 1, 6, {width: 800, height: 400, depth: 50, align: true, offset: 0, focus: 30, speed: 0});
-[expr3D.position, expr3D.orientation, expr2D.position, expr2D.rotation, expr2D.scale, expr2D.opacity].forEach(function (expression) {
-    assert(expression.indexOf("// AutoCarousel:v9:id=") === 0, "Expression lacks v9 ownership");
-    assert(expression.indexOf("marker.key") !== -1, "Expression does not use immutable marker lookup");
-    new vm.Script("(function () {\n" + expression + "\n})");
+// Presets: valid keys and values, Default first per dimension and shape.
+var seen = {};
+s.AC_PRESETS.forEach(function (preset) {
+    var key = preset.mode + " " + preset.shape;
+    if (!seen[key]) check(preset.name === "Default", "Default is not first for " + key);
+    seen[key] = true;
+    try {
+        var cleaned = s.acCleanValues(preset.mode, preset.shape, preset.values);
+        Object.keys(preset.values).forEach(function (valueKey) {
+            check(JSON.stringify(cleaned[valueKey]) === JSON.stringify(preset.values[valueKey]), "Preset " + key + " " + preset.name + " " + valueKey + " is out of range");
+        });
+    } catch (error) { failures.push("Preset " + key + " " + preset.name + ": " + error.message); }
 });
-assert(expr2D.rotation.indexOf("toWorldVec") !== -1 && expr2D.rotation.indexOf("det") !== -1, "2D tangent expression is not parent-safe");
-assert(expr2D.scale.indexOf("value[0]") !== -1 && expr2D.opacity.indexOf("value *") !== -1, "2D expressions do not preserve base Scale/Opacity");
+["2D linear", "2D ellipse", "2D path", "3D linear", "3D ellipse", "3D path", "3D sphere"].forEach(function (key) { check(seen[key], "No preset for " + key); });
 
-var preview3DSandbox = {window: {}}; var preview2DSandbox = {window: {}};
-vm.runInNewContext(preview3D, preview3DSandbox); vm.runInNewContext(preview2D, preview2DSandbox);
-var smallRadiusScale = preview3DSandbox.window.Carousel3DPreview.displayScaleForRadius(100);
-var defaultRadiusScale = preview3DSandbox.window.Carousel3DPreview.displayScaleForRadius(500);
-var largeRadiusScale = preview3DSandbox.window.Carousel3DPreview.displayScaleForRadius(2500);
-assert(smallRadiusScale < defaultRadiusScale && defaultRadiusScale < largeRadiusScale, "Radius must visibly change the fitted preview size");
-close(defaultRadiusScale, 1, "Default Radius preview scale drift");
-layouts.forEach(function (layout) {
-    var settings = {radius: 550, arc: 215, tiltX: 17, tiltY: -21, length: 1200, width: 480};
-    var browserPoint = preview3DSandbox.window.Carousel3DPreview.pointFor(layout, 3, 9, 1.25, settings);
-    var hostPoint = sandbox.ac3DLayoutPoint(layout, 3, 9, 1.25, settings);
-    close(browserPoint.x, hostPoint.x, layout + " preview X drift"); close(browserPoint.y, hostPoint.y, layout + " preview Y drift"); close(browserPoint.z, hostPoint.z, layout + " preview Z drift");
+// Host stays ES3; generated resources stay within the contract.
+var prohibited = [/\blet\b/, /\bconst\b/, /=>/, /`/, /\.forEach\(/, /\.map\(/];
+[["carouselMath.js", math], ["presets.js", presetsSource], ["CarouselShared.jsx", shared], ["Carousel3D.jsx", threeD], ["Carousel2D.jsx", twoD], ["hostscript.jsx", host]].forEach(function (entry) {
+    prohibited.forEach(function (pattern) { check(!pattern.test(entry[1]), "Prohibited ExtendScript syntax in " + entry[0] + ": " + pattern); });
 });
-var browserEllipse = preview2DSandbox.window.PathCarouselPreview.cardFor(2, 7, 1.5, {width: 900, height: 350, depth: 70, focus: 45});
-var hostEllipse = sandbox.acEllipseCard(2, 7, 1.5, {width: 900, height: 350, depth: 70, focus: 45});
-close(browserEllipse.x, hostEllipse.x, "2D preview X drift"); close(browserEllipse.y, hostEllipse.y, "2D preview Y drift"); close(browserEllipse.scale, hostEllipse.scale, "2D preview scale drift"); close(browserEllipse.opacity, hostEllipse.opacity, "2D preview opacity drift");
+var activeHost = shared + threeD + twoD + host;
+["addCamera(", "addSolid(", "addNull(", "addLight(", "PathCarousel", "AC9|"].forEach(function (needle) { check(activeHost.indexOf(needle) === -1, "Host contains " + needle); });
+check(host.indexOf('//@include "../js/carouselMath.js"') !== -1, "Host does not include the shared math");
+check(shared.indexOf("app.endUndoGroup()") !== -1 && (shared.match(/beginUndoGroup/g) || []).length === (shared.match(/endUndoGroup/g) || []).length, "Undo groups are unbalanced");
+check(/<Host Name="AEFT" Version="\[22\.0,/.test(manifest), "Manifest host range is not 22.0+");
 
-var approvedLabels = ["Carousel", "New", "3D", "2D", "Layout", "Ring", "Globe", "Depth Flow", "Radius", "Arc", "Tilt X", "Tilt Y", "Length", "Width", "Height", "Depth", "Align", "Offset", "Focus", "Create", "Select", "Order", "Bake", "Remove", "Frame", "Work area"];
-approvedLabels.forEach(function (label) { assert(html.indexOf(">" + label + "<") !== -1 || html.indexOf('value="' + label + '"') !== -1, "Panel is missing " + label); });
-var forbidden = ["Custom mask", "Tilted Ring", "Balanced", "Compact", "Showcase", "Update carousel", "Repair", "Rename", "Fit cards", "Copy diagnostics", "Freeze", "Auto animate", "Loop duration", "Time origin", "Reverse direction", "Back fade", "Camera distance", "Depth blur", "More settings"];
-forbidden.forEach(function (label) { assert(html.indexOf(label) === -1, "Removed panel label remains: " + label); });
-assert((html.match(/id="mainActionBtn"/g) || []).length === 1, "Panel must have one Create action");
-assert(html.indexOf("id=\"manageState\"") !== -1 && html.indexOf("id=\"createState\"") !== -1, "Create/Manage states are missing");
-assert(app.indexOf("cepUpdateCarousel") === -1 && app.indexOf("localStorage") === -1, "Removed panel behavior remains");
-assert(html.indexOf(">Speed<") === -1 && html.indexOf("speedInput") === -1 && app.indexOf("speedInput") === -1, "Speed must live only in AE Effect Controls");
-assert(app.indexOf("speed:") === -1 && sandbox.ac3DSettings({layout: "ring"}).speed === 0 && sandbox.acPathSettings({}).speed === 0, "Create must leave controller Speed at zero");
-assert((html.match(/data-scrub-step=/g) || []).length === 10, "Every numeric visual field must be scrubbable");
-assert(app.indexOf("setupScrubbableFields") !== -1 && app.indexOf("event.shiftKey") !== -1 && app.indexOf("event.altKey") !== -1, "Compact precision scrubbing is incomplete");
-assert(app.indexOf('input.addEventListener("mousedown"') !== -1 && app.indexOf("primaryMouseButton") !== -1, "Numeric values must support CEP-compatible direct dragging");
-assert(css.indexOf("--fill") === -1 && css.indexOf("linear-gradient(90deg") === -1, "Scrub fields must keep a plain, quiet background");
-assert(app.indexOf("draw.rotate") !== -1 && app.indexOf("alignInput") !== -1 && app.indexOf("offsetInput") !== -1, "2D Align/Offset are not represented in the preview");
-assert(app.indexOf("sourceIndex: i") !== -1 && app.indexOf("cards[i].sourceIndex % 2") !== -1, "Preview colors must stay attached to card identity through depth sorting");
-
-var activeSource = shared + threeD + twoD + host + app + html + css;
-["AC_META:v8", "CoverflowCarousel", "cepRepairCarousel", "cepRenameCarousel", "cepFreezeCarousel", "cepUpdateCarousel", "cepGetMaskLayers", "addCamera(", "addSolid(", "addNull(", "Custom path source"].forEach(function (needle) { assert(activeSource.indexOf(needle) === -1, "Removed implementation remains: " + needle); });
-assert(threeD.indexOf("addShape()") !== -1 && twoD.indexOf("addShape()") !== -1, "Controllers must be shape layers");
-assert(threeD.indexOf("finally") !== -1 && twoD.indexOf("finally") !== -1 && shared.indexOf("finally") !== -1, "Lifecycle mutations must close undo groups through finally");
-assert(manifest.indexOf('ExtensionBundleVersion="9.0.0"') !== -1, "Manifest is not v9");
-[
-    '//@include "../AutoCarousel-CEP/jsx/CarouselShared.jsx"',
-    '//@include "../AutoCarousel-CEP/jsx/Carousel3D.jsx"',
-    '//@include "../AutoCarousel-CEP/jsx/PathCarousel.jsx"'
-].forEach(function (directive) {
-    assert(selfTest.indexOf(directive) !== -1, "Direct AE self-test is missing " + directive);
-});
-
-var prohibited = [/\blet\b/, /\bconst\b/, /=>/, /`/];
-[shared, threeD, twoD, host].forEach(function (source) { prohibited.forEach(function (pattern) { assert(!pattern.test(source), "Prohibited ExtendScript syntax: " + pattern); }); });
-
-console.log("AutoCarousel v9 smoke tests passed.");
+if (failures.length) {
+    failures.forEach(function (line) { console.log("FAIL " + line); });
+    console.log("AutoCarousel smoke: " + failures.length + " failed.");
+    process.exit(1);
+}
+console.log("AutoCarousel smoke: all checks passed.");

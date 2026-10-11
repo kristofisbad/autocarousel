@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 
 const scope = process.argv[2];
 const outputPath = process.argv[3];
@@ -10,12 +11,13 @@ if ((scope !== "2d" && scope !== "combined") || !outputPath) {
 }
 
 const toolRoot = path.join(__dirname, "..");
-const jsxRoot = path.join(toolRoot, "AutoCarousel-CEP", "jsx");
+const cepRoot = path.join(toolRoot, "AutoCarousel-CEP");
 const sources = [
-    path.join(jsxRoot, "CarouselShared.jsx"),
-    path.join(jsxRoot, "Carousel3D.jsx"),
-    path.join(jsxRoot, "PathCarousel.jsx"),
-    path.join(jsxRoot, "hostscript.jsx"),
+    path.join(cepRoot, "js", "carouselMath.js"),
+    path.join(cepRoot, "js", "presets.js"),
+    path.join(cepRoot, "jsx", "CarouselShared.jsx"),
+    path.join(cepRoot, "jsx", "Carousel3D.jsx"),
+    path.join(cepRoot, "jsx", "Carousel2D.jsx"),
     path.join(__dirname, "AutoCarousel-LookChecks.jsx"),
     path.join(__dirname, "AutoCarousel-SelfTest.jsx")
 ];
@@ -24,8 +26,14 @@ function withoutDirectives(source) {
     return source.replace(/^\/\/@(?:target|include).*$/gm, "");
 }
 
+// The bundle runs from a temp folder, so it carries the effect folder's
+// Windows path.
+let ffxRoot = path.join(cepRoot, "ffx");
+try { ffxRoot = execFileSync("wslpath", ["-w", ffxRoot], { encoding: "utf8" }).trim(); } catch (error) {}
+
 const prelude = [
     "//@target aftereffects",
+    "var AC_FFX_ROOT = " + JSON.stringify(ffxRoot) + ";",
     scope === "2d" ? 'var ACST_SCOPE = "2D";' : "",
     ""
 ].join("\n");
