@@ -302,7 +302,29 @@ installed one, and taste in preset values.
 
 ## Remaining work
 
-1. **Release (free).** Done: signed `.zxp` build, install text, freeware
+1. **More settings for the reference looks** (planned, not started; the
+   user will start it). From the user's reference screenshots, four looks
+   need settings the rig lacks:
+   - **Random Scale** (Random section, both dimensions): a stable per-card
+     size offset, maximum percent, for collages and dashboard clouds
+     (references: Sauna Goblin, photo-ring collage, dashboard clouds).
+   - **Random X Rotation / Y Rotation** (Random section, 3D): stable
+     per-card tumble, maximum degrees, folded into Orientation like the
+     other card rotations (references: Reactive Carousels, folders).
+   - **Arc direction** (Ellipse section): which way the ellipse bulges, so
+     a fan can bow upward with the front card on top (reference: Carousel
+     Slides). Today this needs Rotation 180 on both Carousel and Card
+     Transform plus a Position move.
+   - **One-sided Linear** (Linear section): cards only on one side of the
+     front card, receding up and back, without the symmetric wrap, for
+     stacks and decks (reference: recipe-card stack).
+
+   Each is a schema change: update `acSchema`, regenerate the `.ffx` files,
+   extend the shared math and preview, add presets or recipes checked with
+   `tools/render-presets.mjs --looks`, and cover them in the Node checks and
+   the AE self-test. Blur on other cards and skew stay non-goals (the user
+   confirmed; Depth of Field on the user's own camera covers blur).
+2. **Release (free).** Done: signed `.zxp` build, install text, freeware
    license, web guide content. Open, needing the user:
    - a support email (shared by all of the user's scripts) in
      `release/release.json` and `docs/WebGuide.md`;
@@ -316,7 +338,7 @@ installed one, and taste in preset values.
    (outside Git; back it up so updates keep the same signer). macOS users
    may need the Debug Mode fallback in `INSTALL.txt` (Adobe's 2024 known
    issue: sign on the platform users run; this build signs on Windows).
-2. **Branding** (done). `node tools/build-branding.js --frames <render dir>
+3. **Branding** (done). `node tools/build-branding.js --frames <render dir>
    --panel <panel screenshot dir>` renders the panel icons, a 512 px icon,
    a 1280×720 cover, a 600×600 thumbnail, and six 1280×720 store
    screenshots pairing the real panel with real AE preset renders. The demo
