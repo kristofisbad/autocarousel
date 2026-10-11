@@ -1,43 +1,55 @@
-# AutoCarousel (v9)
+# AutoCarousel
 
-AutoCarousel creates editable 3D and 2D carousel rigs in Adobe After Effects. It supports Ring, Globe, Depth Flow, and a flexible ellipse that becomes a circle when Width and Height match.
+AutoCarousel turns four or more layers into a live carousel in After Effects.
+Pick a shape and a preset, click **Create**, then shape the whole look in
+Effect Controls: sliders, Cover Flow, stacks, rings, oval collages, arcs,
+paths, and card clouds, in 2D or 3D.
+
+## Requirements
+
+- After Effects 2022 or newer.
+- The project's expression engine set to JavaScript
+  (**File > Project Settings > Expressions**). This is the default for new
+  projects.
+- Tested on Windows. macOS is expected to work but is untested.
 
 ## Install
 
-AutoCarousel targets After Effects CC 2019 or newer and is packaged as an unsigned CEP extension.
-
-1. Copy `AutoCarousel-CEP` to:
+1. Copy the `AutoCarousel-CEP` folder to:
    - Windows: `C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\`
      (all users; needs write access) or `%APPDATA%\Adobe\CEP\extensions\`
      (current user only). Install it in only one of them.
    - macOS: `~/Library/Application Support/Adobe/CEP/extensions/`
-2. Enable `PlayerDebugMode` for the CEP runtime used by your After Effects version.
-3. Restart After Effects.
-4. Open **Window > Extensions > AutoCarousel**.
+2. The extension is not signed yet, so enable `PlayerDebugMode` for the CEP
+   version your After Effects uses.
+3. Restart After Effects and open **Window > Extensions > AutoCarousel**.
 
-## Create
+## Quick start
 
-1. Open a composition and select at least four unlocked visual layers.
-2. Choose **3D** or **2D**.
-3. For 3D, choose Ring, Globe, or Depth Flow and enter the layout values.
-4. Click **Create**.
+1. Open a composition and select at least four layers, in the order you want
+   them in the carousel (2D carousels need 2D layers).
+2. In the panel, keep **Carousel** on **New**, choose **2D** or **3D**, a
+   **Shape**, and a **Preset**. The preview shows the preset's look.
+3. Click **Create**. AutoCarousel adds one controller layer and selects it.
+4. Open Effect Controls on the controller and adjust **Carousel 2D** or
+   **Carousel 3D**. Animate **Front Card** to move between cards, or set
+   **Speed** for constant motion.
 
-The new controller is selected automatically. Adjust its Effect Controls to update the rig live. AutoCarousel never creates a camera or a path helper.
+To change a carousel later, choose it in the **Carousel** menu: reorder,
+add, or release cards, or use **Order**, **Bake**, and **Remove**. The
+[user manual](docs/UserManual.md) explains every setting.
 
-The Create panel shows only values represented by its static preview. Drag a
-number or its label to adjust it, click the number to type an exact value, use
-Shift for larger changes or Alt for finer changes, and double-click the label
-to reset it. New rigs start with Speed at zero; set motion from the controller's
-Effect Controls. Radius visibly changes the preview size, while preview-card
-colors remain stable as their depth order changes.
+## Good to know
 
-## Manage
-
-Choose a rig from **Carousel**:
-
-- **Select** selects its controller.
-- **Order** takes a 2D Timeline stacking snapshot at the playhead.
-- **Bake** keeps either the current frame or the work-area animation.
-- **Remove** removes live behavior and restores the cards.
-
-Old AutoCarousel rigs are ignored and left untouched. User-renamed v9 controllers remain discoverable. See the [user manual](docs/UserManual.md) for control behavior, baking, and limitations.
+- AutoCarousel never creates cameras, solids, nulls, or effects on your
+  cards. It adds one controller layer and expressions on the cards'
+  transforms.
+- Each card keeps its own Scale, Opacity, and Rotation; the carousel adds
+  to them.
+- Cards never show their back: a card turns to keep its front to the
+  viewer while it is edge-on.
+- **Remove** restores the cards. **Bake** keeps the current frame or the work
+  area as ordinary values or keyframes and removes the live rig.
+- Carousels made with older AutoCarousel versions are left untouched and are
+  not listed in the panel.
+- A shape cannot be changed after Create; make a new carousel instead.

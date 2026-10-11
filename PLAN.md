@@ -2,11 +2,10 @@
 
 Current plan. Git history holds how it got here.
 
-**Status:** v9 (Ring, Globe, Depth Flow, 2D ellipse) is on `main` and passes
-the Node checks and the AE self-tests. **v10 is in progress:** milestones 1–5
-(harness, effect, core rig, Path and Sphere, panel) are done; docs
-(milestone 6) are next. README and the user manual still describe v9. v10 replaces the fixed layouts with one shapeable rig per dimension, then
-prepares the tool for free public release.
+**Status:** v10 (one shapeable rig per dimension: Linear, Ellipse, Path,
+Sphere) is on `main`; its rig, panel, and docs pass every check below.
+Still open before the free release: preset values tuned from rendered frames
+(and the rendered-frame check itself), release prep, and branding.
 
 ## Goal
 
@@ -45,9 +44,9 @@ last, from rendered frames.
 
 ### Controller and effect
 
-- One shape-layer controller per rig (as in v9), holding exactly one effect
+- One shape-layer controller per rig, holding exactly one effect
   named **`Carousel 2D`** or **`Carousel 3D`**: a pseudo effect from a bundled
-  `.ffx`, with collapsible sections. The first section is named after the
+  `.ffx`, with collapsible sections (collapsed by default). The first section is named after the
   shape. Nothing technical is visible; IDs live in metadata (see Ownership).
 - Settings, in this order (2D drops what is marked 3D):
 
@@ -65,7 +64,7 @@ last, from rendered frames.
 
 - Display names repeat across sections (`Scale`, `Opacity`, `Position`),
   so expressions must address parameters **by index** from one schema table
-  in the host code (`acSchema`), never by display name. Section starts and
+  (`acSchema` in `js/carouselSchema.js`), never by display name. Section starts and
   ends are parameters too.
 - The `.ffx` files are generated from that table by `tools/build-ffx.js`
   (`tools/ffx.js` writes the RIFX format, learned from presets that ship
@@ -85,14 +84,17 @@ last, from rendered frames.
   apart, the front card at the center.
 - **Ellipse:** `Width` × `Height` (2D) or `Width` × `Depth` (3D, horizontal
   ring) diameters. `Arc` 360 closes it; less spreads the cards over an open
-  arc. The front card is at the bottom (2D) or nearest the viewer (3D).
+  arc (`Arc` / card count degrees apart). The front card is at the bottom
+  (2D) or nearest the viewer (3D).
 - **Path:** cards follow the first path found in the chosen shape layer,
   evenly spaced by arc length, `Spacing` px apart, the front card at the
-  path's midpoint. A closed path loops seamlessly. The path layer is user
+  path's midpoint. A closed path loops seamlessly; past the ends of an open
+  path, cards continue straight. Group transforms inside the path layer are
+  ignored, and parametric shapes need converting to Bezier. The path layer is user
   content: read only, never modified. With no valid layer (none, deleted, or
   the Layer control pointing at the controller itself), cards fall back to
   Linear.
-- **Sphere:** cards spread evenly over a sphere of `Radius` (as v9 Globe);
+- **Sphere:** cards spread evenly over a sphere of `Radius` (Fibonacci points);
   Front Card spins the sphere around Y by one card share of a turn per
   step, so on a sphere it is a spin amount, not a guarantee that that card
   is nearest the viewer.
@@ -118,8 +120,10 @@ last, from rendered frames.
   over `Range` card steps (default 1). Rotation is signed by side (left and
   right cards turn opposite ways) for Cover Flow. The front card is never
   changed.
-- **Random:** a stable random offset per card (`Position` X/Y or X/Y/Z,
-  `Rotation` maximum degrees), repeatable through `Random Seed`.
+- **Random:** a stable random offset per card (`X/Y/Z Position`, `Rotation`
+  maximum), repeatable through `Random Seed`. Each card has its own seed
+  in its metadata, so the offset follows the card through reorders and does
+  not depend on the layer index.
 - Each card keeps its own Scale, Opacity, and Rotation as the base the rig
   adds to.
 
@@ -140,9 +144,14 @@ last, from rendered frames.
   (e.g. "Set File > Project Settings > Expressions to JavaScript."). It
   validates first, is atomic, uses one undo group, and selects the
   controller. Card order is the selection order.
-- **Order** (2D only), **Bake** (`Frame` / `Work area`), and **Remove**
-  behave as in v9: owned resources only, user additions on the controller
-  are detached rather than deleted, cards get their original state back.
+- **Order** (2D only) restacks cards so the one nearest the front card is
+  on top, as a snapshot at the playhead. **Bake** (`Frame` / `Work area`)
+  writes the evaluated values (static values stay one value, keys are
+  reduced) and refuses user keys in the range. **Remove** clears owned
+  expressions and restores each card's original 2D/3D state. Both touch
+  owned resources only; a controller with user additions (effects,
+  content, markers, keys, expressions, comment text) is detached rather than
+  deleted.
 - **Card list edits** (add, release, reorder) rewrite only owned
   expressions, keep every setting and keyframe, and use one undo group. A rig
   never drops below 4 cards. Releasing a card restores it; it never deletes a
@@ -150,7 +159,7 @@ last, from rendered frames.
 
 ### Panel
 
-Same CEP panel, same colors and style as today.
+One CEP panel in the existing dark style.
 
 - **Header:** `Carousel` selector (`New`, then each v10 rig) and one message
   line that shows text only when there is something to say.
@@ -163,9 +172,15 @@ Same CEP panel, same colors and style as today.
   - clicking a name selects that layer;
   - × releases the card;
   - `Add Selected Layers` appends the selected layers.
-- **Update note:** the panel fetches one small public version file. When a
-  newer version exists it shows a quiet note with a link. Nothing about the
-  user is sent; offline, nothing is shown.
+- **Update note:** the panel fetches one small public version file
+  (`{"version": "x.y.z", "url": "https://…"}`, `VERSION_URL` in `app.js`,
+  empty until the public host exists). When a newer version exists it shows
+  a quiet note with a link. Nothing about the user is sent; offline,
+  nothing is shown.
+- A refresh runs on any panel click (capture phase, at most once a second)
+  and rebuilds a part of the panel only when its data changed. A message
+  describes the context it was made in and clears when the comp, the usable
+  selection, or the rigs change.
 - Keep the existing panel rules: action buttons are never disabled by AE
   context (the click revalidates and reports), and a pending Bake or Remove
   is bound to the captured rig and comp. No visible version number.
@@ -180,9 +195,9 @@ is expected to work and is marked untested.
 
 | File | Role |
 |---|---|
-| `AutoCarousel-CEP/jsx/CarouselShared.jsx` | Ownership, metadata, lifecycle (Bake, Remove, Order, card list edits), effect schema table |
+| `AutoCarousel-CEP/jsx/CarouselShared.jsx` | Ownership, metadata, Create, lifecycle (Bake, Remove, card list edits), the card expression prelude |
 | `AutoCarousel-CEP/jsx/Carousel3D.jsx` | 3D expressions |
-| `AutoCarousel-CEP/jsx/Carousel2D.jsx` | 2D expressions and Order (renamed from `PathCarousel.jsx`) |
+| `AutoCarousel-CEP/jsx/Carousel2D.jsx` | 2D expressions and Order |
 | `AutoCarousel-CEP/jsx/hostscript.jsx` | Bridge endpoints; validates every payload value |
 | `AutoCarousel-CEP/ffx/` | One generated pseudo-effect `.ffx` per dimension and shape |
 | `tools/ffx.js`, `tools/build-ffx.js` | `.ffx` writer and generator (`--check` reports stale files) |
@@ -191,7 +206,8 @@ is expected to work and is marked untested.
 | `AutoCarousel-CEP/js/preview.js` | Static preview; places cards with the same math and order of operations as the expressions |
 | `AutoCarousel-CEP/js/carouselMath.js` | The one source of the carousel math (ES3): the panel preview loads it, the host includes it, and the host copies each function's source into the card expressions |
 | `AutoCarousel-CEP/js/app.js`, `panelState.js`, `index.html`, `css/style.css` | Panel (renders rebuild only when their data changed, so a refresh never replaces a control under the pointer) |
-| `tools/build-zxp.js` | Builds and signs the release `.zxp` |
+| `tools/build-zxp.js` | Builds and signs the release `.zxp` (milestone 7, not written yet) |
+| `tests/` | See Verification |
 
 Host code stays ES3. Keep the rig code independent of the panel so the panel
 alone can move to UXP later.
@@ -202,68 +218,55 @@ Fully automated and deliberately lean: no manual checklist, and no tests
 that only mirror implementation details. Tests print one line per failure
 plus a one-line summary.
 
-1. **Node checks** (seconds): `tests/autocarousel_smoke.js` (shape math,
-   preview/host math match, schema order, ownership tags, payload
-   validation, ES3 syntax), `tests/panel_state_smoke.js` (panel states,
-   preset filtering, card list rules), `tests/autocarousel_performance.js`
-   (expression generation and the 500-layer scan).
-2. **AE self-test**, unattended through
-   `.claude/skills/ae-extendscript-wsl/scripts/run-ae-selftest.mjs`, about
-   10–15 cases in temporary comps:
-   - every shape × dimension creates with no expression errors;
-   - every preset creates;
-   - Bake and Remove restore the cards;
-   - add, release, and reorder keep settings;
-   - a Legacy-engine project, too few cards, and existing expressions are
-     refused without changes;
-   - two rigs stay isolated; a v9 rig is ignored.
-3. **Look checks** inside the AE self-test, by sampling card corners on
-   screen at several frames: facing the viewer or camera, not mirrored,
-   upright unless rotation settings ask otherwise, no sudden flip between
-   frames, `Front Card` nearest the viewer, even spacing, all cards in frame
-   at preset defaults. Include the reported v9 case (Ring, Radius 622,
-   Tilt X −38, Tilt Y 150, Speed −0.3) translated to v10 settings.
-4. **Rendered frames:** render one frame per preset to PNG and inspect them
-   before tuning or finishing presets.
-5. **Panel:** open `index.html` with a fake `CSInterface` in headless
-   Edge/Chrome at narrow and wide sizes, drive Create, Manage, and the card
-   list, and screenshot.
-6. **Package:** verify the `.zxp` signature.
+1. **Node checks** (seconds):
+   - `tests/autocarousel_smoke.js`: shape and path math, the AE rotation
+     order, schema order and indices, generated expressions (ownership tag,
+     marker lookup, embedded math, no parameter names, they parse), effect
+     files current (`tools/build-ffx.js --check`), payload validation,
+     presets, ES3 syntax, balanced undo groups, manifest range.
+   - `tests/panel_state_smoke.js`: panel states, shapes and presets, card
+     moves, the update note, and the preview matching the generated
+     expressions (position, scale, orientation, rotations) for every
+     non-Path preset.
+   - `tests/autocarousel_performance.js`: expression generation, the
+     500-layer metadata scan, and the path math.
+2. **Panel in headless Chrome:** `tests/panel_browser.js` loads `index.html`
+   with a scripted host, drives Create, Manage, the card list (drag and
+   keyboard), the dialogs, and the update note, asserts the payloads and
+   that no button is disabled, and saves screenshots at 260, 300, and 420 px
+   to look at. Needs a Linux Chrome with `libnss3`.
+3. **AE self-test** (`tests/AutoCarousel-SelfTest.jsx`, bundled by
+   `tests/build_ae_selftest_bundle.js`, run unattended through
+   `.claude/skills/ae-extendscript-wsl/scripts/run-ae-selftest.mjs`), 20
+   cases in temporary comps: every shape in both dimensions at defaults
+   with look checks; every preset; Path follow and fallback; a closed path
+   loop; Bake and Remove; detach; add, release, and reorder keeping
+   settings and keys; refusals (too few cards, existing expressions, the
+   Legacy engine); isolation from a second rig and old resources; 2D
+   Order; parented cards; Towards Camera with a camera; the reported tilted
+   Ring in every Auto-Orient mode; and the panel bridge endpoints.
+4. **Look checks** (`tests/AutoCarousel-LookChecks.jsx`, inside the AE
+   self-test) sample card corners on screen and in world space: mirrored,
+   turned away, not upright, sudden flip (ignored while a card is
+   edge-on), wrong front card, out of frame.
+5. **Rendered frames** (not built yet): render one frame per preset to PNG
+   and inspect them before tuning presets. `renderQueue.render()` and
+   `saveFrameToPng` were unreliable from the runner in AE 26.5; a window
+   screenshot of the comp viewer is the likely route.
+6. **Package:** verify the `.zxp` signature (milestone 7).
+
+Last full run: AE 2026, 2026-10-11, AE self-test 20 passed, 0 failed; all
+Node and panel checks passed.
 
 **Known limits** (not automatable): pressing Undo (scripts cannot; the
 checks assert one undo group per action), macOS, AE versions other than the
 installed one, and taste in preset values.
 
-## Milestones
+## Remaining work
 
-1. **Harness** (done). The self-test follows the unattended `AE_SELFTEST`
-   contract, cleans up its `ACST` comps, and writes its notes to
-   `%TEMP%/AutoCarousel-SelfTest-notes.txt`. `tests/AutoCarousel-LookChecks.jsx`
-   samples card corners through probe expressions and reports mirrored,
-   turned away, not upright, sudden flip, wrong front card, and out of
-   frame; a sanity case proves it flags a mirrored card. The reported v9
-   Ring case runs as a diagnostic (v9 is not changed). Last run: AE 2026,
-   2026-10-11, 9 passed, 0 failed.
-2. **Effect** (done). Generated `.ffx` pseudo effects apply by script,
-   show collapsible sections in Effect Controls, take a Layer control, and
-   are read by index from expressions (AE 2026, 2026-10-11).
-3. **Core rig** and 4. **Path and Sphere** (done on the host). Every shape
-   in both dimensions, all sections, v10 ownership, Create, Order, Bake,
-   Remove, card list edits, the JavaScript-engine check, and first preset
-   values. AE self-test: 19 passed, 0 failed (AE 2026, 2026-10-11).
-5. **Panel** (done). Create (2D/3D, Shape, Preset, preview, count), Manage
-   (Order for 2D, Bake, Remove, card list with drag and keyboard reorder,
-   select, release, Add Selected Layers), one message line, and the update
-   note (inactive until the version file URL exists). Checks:
-   `tests/panel_state_smoke.js` (state, presets, card moves, update note,
-   and the preview matching the generated expressions) and
-   `tests/panel_browser.js` (headless Chrome with a scripted host, narrow
-   and wide screenshots). AE self-test: 20 passed, 0 failed (AE 2026,
-   2026-10-11), including the bridge endpoints.
-6. **Docs.** Rewrite `README.md` and `docs/UserManual.md` for v10. Update
-   `AGENTS.md` (v10 tags, file names, commands). Trim this plan to the
-   shipped contract.
-7. **Release prep (free).**
+1. **Presets from rendered frames.** Build the rendered-frame check, then
+   tune every preset against the acceptance looks below.
+2. **Release prep (free).**
    - `tools/build-zxp.js` with a signed `.zxp` and version number;
    - an install text file in the download;
    - the web guide content;
@@ -274,7 +277,7 @@ installed one, and taste in preset values.
 
    Publish on Gumroad (pay what you want, minimum 0), then submit to
    aescripts.
-8. **Branding (last).** Icon, cover image, and store screenshots, in the
+3. **Branding (last).** Icon, cover image, and store screenshots, in the
    panel's colors. The demo video and preset previews are made by the user
    with the finished tool.
 

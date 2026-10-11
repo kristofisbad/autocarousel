@@ -1,63 +1,162 @@
-# AutoCarousel v9 user manual
+# AutoCarousel user manual
 
-AutoCarousel arranges at least four selected visual layers into a live 3D or 2D carousel. Creation is one After Effects undo step. The generated controller holds the artistic controls; the panel does not duplicate them.
+AutoCarousel arranges four or more selected layers into a live carousel. The
+panel creates and manages carousels; every look setting lives in one effect
+on the carousel's controller layer, **Carousel 2D** or **Carousel 3D**.
 
-## Create state
+## Create a carousel
 
-Choose **New** in the Carousel selector, then choose **3D** or **2D**.
+1. Open a composition and select at least four unlocked layers. The order in
+   which you select them is the carousel order. For a 2D carousel, select 2D
+   layers; a 3D carousel makes its cards 3D.
+2. In the panel, choose **New** in the **Carousel** menu.
+3. Choose **2D** or **3D**, then a **Shape** and a **Preset**. The preview shows
+   the preset, and the badge shows how many selected layers can become cards.
+4. Click **Create**.
 
-The 3D layouts are:
+Create refuses, with one message and without changing anything, when:
 
-- **Ring:** Radius, Arc, Tilt X, and Tilt Y.
-- **Globe:** Radius, Tilt X, and Tilt Y.
-- **Depth Flow:** Length and Width.
+- no composition is active;
+- fewer than four usable layers are selected (locked layers, cameras,
+  lights, nulls, adjustment layers, and layers already in a carousel do not
+  count; neither do 3D layers in 2D);
+- a card already has an expression on a transform property AutoCarousel
+  needs;
+- the project uses the Legacy expression engine. Set
+  **File > Project Settings > Expressions** to JavaScript.
 
-The 2D ellipse uses Width, Height, Depth, Align, Offset, and Focus. Matching
-Width and Height values make a circle; different values make an oval. Every
-Create value is represented in the static preview. Speed is deliberately kept
-in the controller's Effect Controls and defaults to zero.
+Create is one undo step. It adds one controller layer named **Carousel 1**,
+**Carousel 2**, and so on, and selects it. You can rename the controller.
 
-Numeric fields stay compact: drag the number or its label to scrub, click the
-number to type an exact value, hold Shift while dragging or pressing an arrow
-key for larger changes, or hold Alt for finer changes. Double-click a label to
-restore its default. The 3D preview uses bounded display scaling so Radius stays
-visible without letting extreme values overwhelm the preview. Each card keeps
-its preview color when settings change its depth order.
+### Shapes and presets
 
-Create skips locked layers, cameras, lights, adjustment layers, existing managed resources, and 3D layers in 2D mode. It refuses to overwrite transform expressions or use fewer than four eligible cards.
+| Shape | 2D presets | 3D presets |
+|---|---|---|
+| Linear | Default, Slider | Default, Slider, Cover Flow, Stack, Cloud |
+| Ellipse | Default, Oval Collage, Arc | Default, Ring, Arc |
+| Path | Default | Default |
+| Sphere | | Default, Focus Cloud |
 
-## Controller controls
+A preset only sets starting values. Every value stays editable in Effect
+Controls, so any preset can become any other look of the same shape. To use
+a different shape, create a new carousel.
 
-Ring controllers contain Card, Speed, Radius, Arc, Tilt X, and Tilt Y. Globe controllers contain Spin, Speed, Radius, Tilt X, and Tilt Y. Depth Flow controllers contain Travel, Speed, Length, and Width.
+## Effect Controls
 
-The 2D controller contains Card, Speed, Width, Height, Depth, Align, Offset, and Focus.
+The effect has collapsible sections. The first section is named after the
+shape.
 
-Card, Spin, and Travel are base offsets in card steps. Fractional values interpolate between slots. Speed is card steps per second: zero stops automatic motion, positive and negative values choose direction. New rigs start at zero Speed. For custom motion ramps, animate Card, Spin, or Travel instead of Speed.
+### Shape
 
-Ring Arc accepts a safe positive value through 360 degrees. A value of 360 closes the ring; lower values make an open arc. Ring and Globe apply Tilt X followed by Tilt Y to the whole layout.
+- **Linear: Spacing.** Cards sit on a straight line through the controller,
+  Spacing pixels apart, with the front card in the middle.
+- **Ellipse: Width, Height (2D) or Depth (3D), Arc.** The diameters of the
+  ellipse. In 3D it is a horizontal ring. **Arc** 360 closes the ellipse;
+  smaller values spread the cards over an open arc. The front card is at the
+  bottom (2D) or nearest the viewer (3D).
+- **Path: Path Layer, Spacing.** Choose a shape layer whose first path the
+  cards follow, Spacing pixels apart along the path, with the front card at
+  the path's middle. A closed path loops seamlessly; past the ends of an
+  open path, cards continue straight. AutoCarousel only reads the path layer
+  and never changes it. While no path layer is chosen (or it is deleted, or
+  it is the controller itself), cards sit on a straight line. Use a drawn
+  path (Pen tool, or a shape converted to Bezier); group transforms inside
+  the path layer are ignored.
+- **Sphere (3D): Radius.** Cards spread evenly over a sphere.
 
-In 2D, Depth adds a fixed smooth front/back size difference. Align follows the analytic ellipse tangent, including under rotated, non-uniform, or mirrored parents. Offset adds degrees to the card's original rotation. Focus modestly enlarges the focused card and fades the others while retaining each card's original Scale and Opacity as its base.
+### Animation
 
-AutoCarousel does not create or modify cameras. 3D cards face the active render camera when one exists and use their base orientation when the composition has no active camera.
+- **Front Card:** which card is in front, counted from 0. Fractional values
+  move between cards, and the cards wrap around forever, so you can keyframe
+  Front Card freely (add `loopOut()` for endless loops). On a Sphere, Front
+  Card spins the sphere by one card's share of a turn per step.
+- **Speed:** card steps per second added on top of Front Card. 0 keeps the
+  carousel still; negative values move the other way. New carousels start
+  at 0.
 
-## Manage state
+### Carousel Transform
 
-Choose a discovered v9 carousel from the selector. The panel shows only its name, status, and valid actions.
+Moves, scales, rotates, and fades the whole carousel, on top of the
+controller layer's own transform. **Position** shows a crosshair at the
+carousel's center; Create puts it on the controller. **Scale** also scales
+the cards. 3D has **X**, **Y**, and **Z Rotation**; 2D has **Rotation**.
 
-- **Select** selects the controller.
-- **Order** is available for healthy 2D rigs and takes one stacking snapshot at the current playhead.
-- **Bake > Frame** replaces live expressions with the evaluated current values. It refuses controlled properties that already contain keyframes.
-- **Bake > Work area** samples the work area and writes reduced keyframes.
-- **Remove** clears only expressions and metadata owned by the selected v9 instance and restores the cards' original 2D/3D state and labels.
+### Card Transform
 
-Bake and Remove capture the exact carousel and composition before their dialog opens. A composition change causes the action to be refused.
+Rotation added to every card (3D: **X**, **Y**, **Z Rotation**; 2D:
+**Rotation**), and **Auto-Orient**:
 
-If the controller contains user-added effects or shape content, lifecycle cleanup detaches it as an ordinary layer instead of deleting it. User comments outside AutoCarousel's metadata token are preserved.
+- **Off:** cards face the carousel's front and turn with Carousel Transform.
+- **Towards Camera** (3D): cards face the active camera, or the viewer when
+  the composition has no camera, and stay upright.
+- **Along Path:** cards line up with the shape's direction (a ring's cards
+  face outward, a 2D arc's cards fan out).
+- **Towards Center** (3D): cards face the carousel's center.
+
+Cards never appear mirrored: when a card's front would face away from the
+viewer, it turns around while it is edge-on.
+
+### Other Cards
+
+Cards away from the front card blend toward these values over **Range** card
+steps; the front card itself is never changed.
+
+- **Scale** and **Opacity**, in percent of the front card.
+- **Y Rotation** (3D) or **Rotation** (2D): cards on the left and right turn
+  opposite ways. Positive values turn them toward the front card, as in
+  Cover Flow.
+- **Z Position** (3D): pushes other cards back.
+- **Range:** how many card steps the blend takes. 1 means the neighbors are
+  already fully blended.
+
+### Random
+
+A stable random offset per card: **X Position**, **Y Position**,
+**Z Position** (3D), and **Rotation** set the largest offset. **Random Seed**
+picks another arrangement; the same seed always gives the same arrangement.
+
+## Manage a carousel
+
+Choose a carousel in the **Carousel** menu. This also selects its controller.
+
+- **Card list:** cards in carousel order. The number is the Front Card value
+  that brings that card to the front. Drag ≡ to change the carousel order
+  (the Timeline order stays as it is), or focus ≡ and press the up or down
+  arrow. Click a name to select that layer. Click × to release a card: it
+  gets its original state back and stays in the composition. A carousel keeps
+  at least four cards.
+- **Add Selected Layers** adds the selected layers at the end of the list.
+- **Order** (2D only) restacks the cards in the Timeline so the card nearest
+  the front card is on top, as a snapshot at the playhead.
+- **Bake** asks **Frame** or **Work area**. Frame keeps the current frame as
+  plain values; Work area writes keyframes for the work area (static values
+  stay plain values). Bake refuses to overwrite keyframes you set on the
+  same properties. The live rig is then removed.
+- **Remove** asks first, then removes the live rig and gives every card its
+  original state back.
+
+Card list edits keep every setting and keyframe on the controller, and each
+action is one undo step. Bake and Remove act on the carousel and composition
+you chose when you clicked them; if the composition changed in the meantime,
+they refuse.
+
+If you added your own effects, content, keyframes, or markers to the
+controller, Bake and Remove leave the controller as an ordinary layer and
+remove only AutoCarousel's effect.
+
+The message line under the menu explains what happened or why an action was
+refused. When a newer version of AutoCarousel exists, a quiet note with a
+download link appears below it.
 
 ## Limitations
 
-Old v2-v8 rigs are neither migrated nor managed. Damaged or ambiguous v9 ownership is shown as unsafe and is not repaired by guessing.
-
-Live expression timing may not follow an outer precomposition's offset or stretch like native keyframes. Bake before retiming an already-rigged precomposition.
-
-A Work area Bake should be checked visually before deleting the project backup.
+- Carousels from older AutoCarousel versions are not listed, changed, or
+  migrated.
+- A carousel whose ownership was damaged (for example by duplicating the
+  controller or editing the generated expressions) is listed but cannot be
+  changed safely. Bake or Remove it before editing it by hand, or recreate
+  it.
+- Live expressions do not follow an outer precomposition's time stretch the
+  way keyframes do. Bake before retiming a precomposed carousel.
+- Point controls reset to the center of a 1920×1080 composition; in other
+  sizes, set **Position** by hand after a reset.
