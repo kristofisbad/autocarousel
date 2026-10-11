@@ -1,0 +1,43 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="brand.css">
+<style>
+  .title { position: absolute; left: 7%; top: 50%; transform: translateY(-50%); width: 40%; }
+  h1 { font-size: calc(var(--w) * 0.068px); font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  h1 span { color: var(--accent); }
+  p { margin-top: calc(var(--w) * 0.018px); font-size: calc(var(--w) * 0.022px); font-weight: 300; color: var(--muted); line-height: 1.35; }
+  .tag { display: inline-block; margin-top: calc(var(--w) * 0.026px); padding: .35em .8em; border: 1px solid var(--line); border-radius: 999px; font-size: calc(var(--w) * 0.015px); color: var(--text); background: rgba(41,43,47,.8); }
+  .stage { left: 56%; right: 0; top: 0; bottom: 0; }
+  body.square .title { left: 0; right: 0; top: 7%; transform: none; width: 100%; text-align: center; }
+  body.square .stage { left: 0; top: 36%; }
+</style></head>
+<body>
+  <div class="title">
+    <h1>Auto<span>Carousel</span></h1>
+    <p>Every carousel look, one live rig.<br>Sliders, Cover Flow, rings, stacks, and clouds.</p>
+    <div class="tag">Free for After Effects</div>
+  </div>
+  <div class="stage"><div class="ring" id="ring"></div></div>
+  <script>
+    // A Cover Flow row, drawn with CSS 3D like the rig's Cover Flow preset.
+    var params = new URLSearchParams(location.search);
+    var w = Number(params.get("w")) || 1280;
+    document.documentElement.style.setProperty("--w", w);
+    if (params.get("square")) document.body.classList.add("square");
+    var ring = document.getElementById("ring");
+    var cardW = w * (params.get("square") ? 0.34 : 0.19), cardH = cardW * 0.64;
+    var colors = ["#e46c4c", "#d6d9de", "#8e949c", "#5b9fe6", "#8ccb7a", "#ecc653", "#a97fdc"];
+    for (var s = -3; s <= 3; s++) {
+      var side = s < 0 ? -1 : 1, d = Math.abs(s);
+      var card = document.createElement("div");
+      card.className = "card";
+      card.style.width = cardW + "px"; card.style.height = cardH + "px";
+      card.style.left = -cardW / 2 + "px"; card.style.top = -cardH / 2 + "px";
+      var x = d === 0 ? 0 : side * (cardW * 0.62 + (d - 1) * cardW * 0.3);
+      card.style.transform = "translateX(" + x + "px) translateZ(" + (-Math.min(d, 1) * cardW * 0.9) + "px) rotateY(" + (-side * Math.min(d, 1) * 58) + "deg)";
+      card.style.background = colors[(s + 7) % 7];
+      card.style.zIndex = 10 - d;
+      card.style.opacity = 1 - d * 0.12;
+      ring.appendChild(card);
+    }
+  </script>
+</body></html>

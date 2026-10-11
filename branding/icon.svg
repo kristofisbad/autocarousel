@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Three cards in a carousel arc: side cards turned away, front card in the panel accent. -->
+  <polygon points="4,22 22,18 22,46 4,42" fill="#8e949c"/>
+  <polygon points="60,22 42,18 42,46 60,42" fill="#8e949c"/>
+  <rect x="17" y="14" width="30" height="36" rx="4" fill="#e46c4c"/>
+</svg>

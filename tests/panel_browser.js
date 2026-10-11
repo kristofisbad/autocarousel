@@ -4,33 +4,17 @@
 // sizes. Prints one line per failure and the screenshot folder.
 //
 // Usage: node tests/panel_browser.js [screenshot-dir]
-// Chrome: $AC_CHROME, else Playwright's cached headless shell, else a system
-// Chromium (Linux; it needs libnss3).
-// No dependencies: it speaks the DevTools Protocol over Node's WebSocket.
+// Chrome: see tools/chrome.js.
 "use strict";
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { spawn } = require("child_process");
+const { launch } = require("../tools/chrome.js");
 
 const root = path.join(__dirname, "..");
 const shotDir = path.resolve(process.argv[2] || path.join(os.tmpdir(), "autocarousel-panel"));
 const failures = [];
 function check(condition, message) { if (!condition) failures.push(message); }
-
-function findChrome() {
-    if (process.env.AC_CHROME) return process.env.AC_CHROME;
-    const cache = path.join(os.homedir(), ".cache", "ms-playwright");
-    if (fs.existsSync(cache)) {
-        const shells = fs.readdirSync(cache).filter((name) => /^chromium_headless_shell-\d+$/.test(name)).sort().reverse();
-        for (const name of shells) {
-            const candidate = path.join(cache, name, "chrome-headless-shell-linux64", "chrome-headless-shell");
-            if (fs.existsSync(candidate)) return candidate;
-        }
-    }
-    for (const candidate of ["/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"]) if (fs.existsSync(candidate)) return candidate;
-    throw new Error("No headless Chrome found; set AC_CHROME (a Linux Chrome; it needs libnss3).");
-}
 
 const FAKE_CSINTERFACE = `
 function CSInterface() {}
@@ -83,42 +67,11 @@ window.__acHost = {
 `;
 
 async function main() {
-    const chrome = findChrome();
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), "ac-chrome-"));
     const pageUrl = "file://" + path.join(root, "AutoCarousel-CEP", "index.html");
-    const port = 9400 + Math.floor(Math.random() * 400);
-    const browser = spawn(chrome, ["--headless=new", "--remote-debugging-port=" + port, "--user-data-dir=" + profile, "--no-first-run", "--allow-file-access-from-files", "about:blank"], { stdio: ["ignore", "ignore", "pipe"], detached: true, cwd: root });
-    let chromeErrors = "";
-    browser.stderr.on("data", (chunk) => { chromeErrors += chunk; });
-    browser.unref();
-    let version = null;
-    for (let i = 0; i < 120 && !version; i++) {
-        try { version = await (await fetch("http://127.0.0.1:" + port + "/json/version")).json(); } catch (error) { await new Promise((r) => setTimeout(r, 250)); }
-    }
-    if (!version) throw new Error("Chrome did not start. " + chromeErrors.slice(0, 400));
-    browser.stderr.destroy();
-    const target = await (await fetch("http://127.0.0.1:" + port + "/json/new?about:blank", { method: "PUT" })).json();
-    const ws = new WebSocket(target.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
-    let id = 0;
-    const pending = new Map();
-    const listeners = [];
-    ws.onmessage = (event) => {
-        const message = JSON.parse(event.data);
-        if (message.id && pending.has(message.id)) {
-            const { resolve, reject } = pending.get(message.id);
-            pending.delete(message.id);
-            if (message.error) reject(new Error(message.error.message)); else resolve(message.result);
-        } else listeners.forEach((listener) => listener(message));
-    };
-    function send(method, params) {
-        return new Promise((resolve, reject) => { id++; pending.set(id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params: params || {} })); });
-    }
-    async function evaluate(expression) {
-        const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-        if (result.exceptionDetails) throw new Error("Page error: " + (result.exceptionDetails.exception && result.exceptionDetails.exception.description || result.exceptionDetails.text));
-        return result.result.value;
-    }
+    const page = await launch();
+    const send = page.send;
+    const evaluate = page.evaluate;
+    const listeners = { push: page.on };
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     async function settle() { await wait(120); }
     async function click(selector) {
@@ -194,6 +147,8 @@ async function main() {
             await select("#shapeSelect", shape);
             await select("#presetSelect", preset);
             await wait(80);
+            // Create screenshots double as store images; hide the test's update note.
+            await evaluate("document.getElementById('updateNote').hidden = true");
             await shot(name + "-300");
         }
 
@@ -294,9 +249,7 @@ async function main() {
         await shot("create-3d-260");
         check(errors.length === 0, "Page errors: " + errors.join(" | "));
     } finally {
-        try { await send("Browser.close"); } catch (error) {}
-        ws.close();
-        setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch (error) {} }, 1500);
+        await page.close();
     }
 }
 

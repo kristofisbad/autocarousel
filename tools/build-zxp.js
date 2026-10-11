@@ -124,7 +124,7 @@ function build() {
 
     // Check the package holds the whole extension.
     const listing = execFileSync("unzip", ["-Z1", zxp], { encoding: "utf8" }).split("\n");
-    ["CSXS/manifest.xml", "index.html", "jsx/hostscript.jsx", "js/carouselMath.js", "ffx/Carousel 3D Sphere.ffx", "mimetype"].forEach(function (needle) {
+    ["CSXS/manifest.xml", "index.html", "jsx/hostscript.jsx", "js/carouselMath.js", "ffx/Carousel 3D Sphere.ffx", "icons/icon-dark.png", "mimetype"].forEach(function (needle) {
         if (listing.indexOf(needle) === -1) fail("The package is missing " + needle);
     });
 

@@ -169,6 +169,11 @@ var activeHost = shared + threeD + twoD + host;
 check(host.indexOf('//@include "../js/carouselMath.js"') !== -1 && host.indexOf('//@include "../js/carouselSchema.js"') !== -1, "Host does not include the shared math and schema");
 check(shared.indexOf("app.endUndoGroup()") !== -1 && (shared.match(/beginUndoGroup/g) || []).length === (shared.match(/endUndoGroup/g) || []).length, "Undo groups are unbalanced");
 check(/<Host Name="AEFT" Version="\[22\.0,/.test(manifest), "Manifest host range is not 22.0+");
+(manifest.match(/<Icon Type="\w+">\.\/([^<]+)<\/Icon>/g) || []).forEach(function (entry) {
+    var file = /\.\/([^<]+)</.exec(entry)[1];
+    check(fs.existsSync(path.join(root, "AutoCarousel-CEP", file)), "Manifest icon missing: " + file);
+});
+check((manifest.match(/<Icon Type=/g) || []).length === 4, "Manifest does not list the four panel icons");
 var bundleVersion = (/ExtensionBundleVersion="([\d.]+)"/.exec(manifest) || [])[1];
 check(read("AutoCarousel-CEP/js/app.js").indexOf('var CURRENT_VERSION = "' + bundleVersion + '";') !== -1, "app.js CURRENT_VERSION differs from the manifest version " + bundleVersion);
 ["LICENSE.txt", "INSTALL.txt"].forEach(function (name) {

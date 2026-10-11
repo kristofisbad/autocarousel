@@ -28,6 +28,12 @@
                 <UI>
                     <Type>Panel</Type>
                     <Menu>AutoCarousel</Menu>
+                    <Icons>
+                        <Icon Type="Normal">./icons/icon-normal.png</Icon>
+                        <Icon Type="RollOver">./icons/icon-rollover.png</Icon>
+                        <Icon Type="DarkNormal">./icons/icon-dark.png</Icon>
+                        <Icon Type="DarkRollOver">./icons/icon-dark-rollover.png</Icon>
+                    </Icons>
                     <Geometry>
                         <Size>
                             <Height>600</Height>
