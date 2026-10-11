@@ -37,7 +37,7 @@ every value stays editable in Effect Controls.
 | Shape | 2D presets | 3D presets |
 |---|---|---|
 | Linear | Default, Slider | Default, Slider, Cover Flow, Stack, Cloud |
-| Ellipse | Default, Oval Collage, Arc | Default, Ring, Arc |
+| Ellipse | Default, Oval Collage, Arc, Hand of Cards | Default, Ring, Arc |
 | Path | Default | Default |
 | Sphere | — | Default, Focus Cloud |
 

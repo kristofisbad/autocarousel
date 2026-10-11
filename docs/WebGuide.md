@@ -31,7 +31,7 @@ Collage, Focus Cloud]
 | Shape | 2D | 3D |
 |---|---|---|
 | Linear | Default, Slider | Default, Slider, Cover Flow, Stack, Cloud |
-| Ellipse | Default, Oval Collage, Arc | Default, Ring, Arc |
+| Ellipse | Default, Oval Collage, Arc, Hand of Cards | Default, Ring, Arc |
 | Path | Default | Default |
 | Sphere | | Default, Focus Cloud |
 
@@ -81,7 +81,7 @@ what to do if the panel opens empty.
 
 The user manual lists step-by-step recipes for a testimonial slider, a
 diagonal strip, a vertical scroller, an angled row, a tilted billboard
-ring, a wheel, and a hand of cards.
+ring, and a wheel.
 
 ## Managing a carousel
 

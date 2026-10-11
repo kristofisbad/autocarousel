@@ -35,7 +35,7 @@ Create is one undo step. It adds one controller layer named **Carousel 1**,
 | Shape | 2D presets | 3D presets |
 |---|---|---|
 | Linear | Default, Slider | Default, Slider, Cover Flow, Stack, Cloud |
-| Ellipse | Default, Oval Collage, Arc | Default, Ring, Arc |
+| Ellipse | Default, Oval Collage, Arc, Hand of Cards | Default, Ring, Arc |
 | Path | Default | Default |
 | Sphere | | Default, Focus Cloud |
 
@@ -134,7 +134,6 @@ bigger or smaller cards, scale Spacing, Width, Height, and Depth with them.
 | Angled row | 3D, Linear, Default | Linear: Spacing 440. Carousel Transform: Y Rotation −35. Other Cards: Opacity 80 |
 | Tilted billboard ring | 3D, Ellipse, Default | Ellipse: Width 1300, Depth 1300. Carousel Transform: Scale 85, X Rotation 22. Card Transform: Auto-Orient Towards Camera |
 | Wheel | 2D, Ellipse, Default | Ellipse: Width 760, Height 760. Carousel Transform: Scale 80. Card Transform: Auto-Orient Along Path |
-| Hand of cards | 2D, Ellipse, Arc | Ellipse: Width 1700, Height 1700, Arc 60. Carousel Transform: Position 700 px above the comp center (960, −160 in a 1920×1080 comp). Other Cards: Scale 90 |
 
 In a 2D Ellipse the front card sits at the bottom, Height ÷ 2 below the
 Position crosshair; move Position up by that much to bring a big ellipse's
