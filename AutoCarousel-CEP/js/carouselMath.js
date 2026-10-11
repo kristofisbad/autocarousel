@@ -67,12 +67,13 @@ function acmShape(cfg, cardIndex, count, motion) {
         }
         if (result.t[0] === 0 && result.t[1] === 0 && result.t[2] === 0) result.t = [1, 0, 0];
     } else if (cfg.shape === "sphere") {
-        // Cards keep fixed spots on a Fibonacci sphere; motion spins it
+        // Cards keep fixed spots on a Fibonacci sphere, shifted so card 0
+        // sits on the equator facing the viewer; motion spins the sphere
         // around Y by one card share of a turn per card step.
-        var k = ((cardIndex % count) + count) % count;
+        var k = (((cardIndex % count) + count) % count + Math.floor(count / 2)) % count;
         var y = 1 - 2 * (k + 0.5) / count;
         var ring = Math.sqrt(Math.max(0, 1 - y * y));
-        var theta = k * Math.PI * (3 - Math.sqrt(5)) - motion * Math.PI * 2 / count;
+        var theta = (k - Math.floor(count / 2)) * Math.PI * (3 - Math.sqrt(5)) - motion * Math.PI * 2 / count;
         result.p = [Math.sin(theta) * ring * cfg.radius, y * cfg.radius, -Math.cos(theta) * ring * cfg.radius];
         result.t = [Math.cos(theta), 0, Math.sin(theta)];
         var front = Math.acos(Math.max(-1, Math.min(1, -result.p[2] / Math.max(1e-9, cfg.radius))));

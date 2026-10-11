@@ -338,11 +338,17 @@
         var comp = addComp("order");
         var cards = addCards(comp, 5, "Order");
         var result = create(comp, cards, "2D", "ellipse", {frontCard: 2});
+        var created = rig(comp, result.id);
+        var first = null;
+        for (var c = 0; c < created.cards.length; c++) if (first === null || created.cards[c].index < first.index) first = created.cards[c];
+        assert(first === cards[2], "2D Create did not stack the front card on top.");
+        setting(comp, result.id, "frontCard", 4);
         acOrderCarousel(result.id);
+        cards = [cards[4], cards[3], cards[2], cards[1], cards[0]];
         var info = rig(comp, result.id);
         var top = null;
         for (var i = 0; i < info.cards.length; i++) if (top === null || info.cards[i].index < top.index) top = info.cards[i];
-        assert(top === cards[2], "Order did not put the front card on top.");
+        assert(top === cards[0], "Order did not put the front card on top.");
     });
 
     test("Parented cards land on the rig", function () {

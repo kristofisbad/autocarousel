@@ -26,7 +26,9 @@ Create refuses, with one message and without changing anything, when:
   **File > Project Settings > Expressions** to JavaScript.
 
 Create is one undo step. It adds one controller layer named **Carousel 1**,
-**Carousel 2**, and so on, and selects it. You can rename the controller.
+**Carousel 2**, and so on, and selects it. You can rename the controller. In
+2D, Create also stacks the cards in the Timeline so the front card is on top
+(see **Order**).
 
 ### Shapes and presets
 
@@ -62,14 +64,16 @@ shape.
   it is the controller itself), cards sit on a straight line. Use a drawn
   path (Pen tool, or a shape converted to Bezier); group transforms inside
   the path layer are ignored.
-- **Sphere (3D): Radius.** Cards spread evenly over a sphere.
+- **Sphere (3D): Radius.** Cards spread evenly over a sphere, with card 0 in
+  front.
 
 ### Animation
 
 - **Front Card:** which card is in front, counted from 0. Fractional values
   move between cards, and the cards wrap around forever, so you can keyframe
   Front Card freely (add `loopOut()` for endless loops). On a Sphere, Front
-  Card spins the sphere by one card's share of a turn per step.
+  Card spins the sphere by one card's share of a turn per step; at 0, card 0
+  is in front.
 - **Speed:** card steps per second added on top of Front Card. 0 keeps the
   carousel still; negative values move the other way. New carousels start
   at 0.
@@ -127,7 +131,8 @@ Choose a carousel in the **Carousel** menu. This also selects its controller.
   at least four cards.
 - **Add Selected Layers** adds the selected layers at the end of the list.
 - **Order** (2D only) restacks the cards in the Timeline so the card nearest
-  the front card is on top, as a snapshot at the playhead.
+  the front card is on top, as a snapshot at the playhead. Use it after
+  changing Front Card or the card order.
 - **Bake** asks **Frame** or **Work area**. Frame keeps the current frame as
   plain values; Work area writes keyframes for the work area (static values
   stay plain values). Bake refuses to overwrite keyframes you set on the

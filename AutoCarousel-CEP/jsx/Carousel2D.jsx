@@ -43,20 +43,26 @@ function ac2DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
 }
 
 // Stacks 2D cards so the card nearest the front card is on top, as a
-// snapshot at the playhead.
+// snapshot at a time. Create runs it once; Order runs it at the playhead.
+function acStackCards(info, time) {
+    var distances = acCardDistances(info, time);
+    var sortable = [];
+    for (var i = 0; i < info.cards.length; i++) sortable.push({layer: info.cards[i], distance: distances[i], slot: i});
+    sortable.sort(function (a, b) { return a.distance - b.distance || a.slot - b.slot; });
+    for (var j = 1; j < sortable.length; j++) sortable[j].layer.moveAfter(sortable[j - 1].layer);
+    return sortable.length;
+}
+
 function acOrderCarousel(instanceId) {
     var comp = acActiveComp();
     var info = acResolveInstance(comp, instanceId);
     if (info.mode !== "2D") throw new Error("Order is available only for 2D carousels.");
-    var distances = acCardDistances(info, comp.time);
-    var sortable = [];
-    for (var i = 0; i < info.cards.length; i++) sortable.push({layer: info.cards[i], distance: distances[i], slot: i});
-    sortable.sort(function (a, b) { return a.distance - b.distance || a.slot - b.slot; });
+    var count;
     app.beginUndoGroup("AutoCarousel Order");
     try {
-        for (var j = 1; j < sortable.length; j++) sortable[j].layer.moveAfter(sortable[j - 1].layer);
+        count = acStackCards(info, comp.time);
     } finally {
         app.endUndoGroup();
     }
-    return {cards: sortable.length};
+    return {cards: count};
 }

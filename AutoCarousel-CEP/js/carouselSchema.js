@@ -26,7 +26,7 @@ function acSchema(mode, shape) {
     if (!acContains(AC_SHAPES[mode] || [], shape)) throw new Error("Unknown carousel shape.");
     var is3D = mode === "3D";
     var p = [acGroup(AC_SHAPE_NAMES[shape])];
-    if (shape === "linear") p.push(acSlider("spacing", "Spacing", 320, -100000, 100000, 0, 2000, 1));
+    if (shape === "linear") p.push(acSlider("spacing", "Spacing", 470, -100000, 100000, 0, 2000, 1));
     if (shape === "ellipse") {
         p.push(acSlider("width", "Width", 900, 0, 100000, 0, 4000, 1));
         p.push(is3D ? acSlider("depth", "Depth", 900, 0, 100000, 0, 4000, 1) : acSlider("height", "Height", 400, 0, 100000, 0, 4000, 1));
@@ -34,7 +34,7 @@ function acSchema(mode, shape) {
     }
     if (shape === "path") {
         p.push({key: "pathLayer", type: "layer", name: "Path Layer"});
-        p.push(acSlider("spacing", "Spacing", 250, -100000, 100000, 0, 2000, 1));
+        p.push(acSlider("spacing", "Spacing", 460, -100000, 100000, 0, 2000, 1));
     }
     if (shape === "sphere") p.push(acSlider("radius", "Radius", 260, 0, 100000, 0, 2000, 1));
     p.push(acGroupEnd());

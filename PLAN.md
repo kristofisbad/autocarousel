@@ -4,8 +4,8 @@ Current plan. Git history holds how it got here.
 
 **Status:** v10 (one shapeable rig per dimension: Linear, Ellipse, Path,
 Sphere) is on `main`; its rig, panel, and docs pass every check below.
-Still open before the free release: preset values tuned from rendered frames
-(and the rendered-frame check itself), release prep, and branding.
+Presets are tuned from rendered frames. Still open before the free release:
+release prep and branding.
 
 ## Goal
 
@@ -39,8 +39,11 @@ every value stays editable in Effect Controls.
 | Sphere | — | Default, Focus Cloud |
 
 Preset values are defined once in the panel (`js/presets.js`), sent to the
-host with Create, and validated and clamped by the host. Tune their values
-last, from rendered frames.
+host with Create, and validated and clamped by the host. They are tuned from
+rendered frames of seven 420×260 cards in a 1920×1080 comp. Cards turned
+along a curve (Along Path, Towards Center) intersect when neighbors sit
+closer than a card's width, so presets with many overlapping cards keep
+them parallel (Off).
 
 ### Controller and effect
 
@@ -94,7 +97,8 @@ last, from rendered frames.
   content: read only, never modified. With no valid layer (none, deleted, or
   the Layer control pointing at the controller itself), cards fall back to
   Linear.
-- **Sphere:** cards spread evenly over a sphere of `Radius` (Fibonacci points);
+- **Sphere:** cards spread evenly over a sphere of `Radius` (Fibonacci points,
+  shifted so card 0 is on the equator facing the viewer at Front Card 0);
   Front Card spins the sphere around Y by one card share of a turn per
   step, so on a sphere it is a spin amount, not a guarantee that that card
   is nearest the viewer.
@@ -145,7 +149,8 @@ last, from rendered frames.
   validates first, is atomic, uses one undo group, and selects the
   controller. Card order is the selection order.
 - **Order** (2D only) restacks cards so the one nearest the front card is
-  on top, as a snapshot at the playhead. **Bake** (`Frame` / `Work area`)
+  on top, as a snapshot at the playhead. 2D Create runs the same stacking
+  once. **Bake** (`Frame` / `Work area`)
   writes the evaluated values (static values stay one value, keys are
   reduced) and refuses user keys in the range. **Remove** clears owned
   expressions and restores each card's original 2D/3D state. Both touch
@@ -207,6 +212,7 @@ is expected to work and is marked untested.
 | `AutoCarousel-CEP/js/carouselMath.js` | The one source of the carousel math (ES3): the panel preview loads it, the host includes it, and the host copies each function's source into the card expressions |
 | `AutoCarousel-CEP/js/app.js`, `panelState.js`, `index.html`, `css/style.css` | Panel (renders rebuild only when their data changed, so a refresh never replaces a control under the pointer) |
 | `tools/build-zxp.js` | Builds and signs the release `.zxp` (milestone 7, not written yet) |
+| `tools/render-presets.mjs`, `tools/ae-window-shot.ps1` | Preset frames for inspection (see Verification) |
 | `tests/` | See Verification |
 
 Host code stays ES3. Keep the rig code independent of the panel so the panel
@@ -249,10 +255,12 @@ plus a one-line summary.
    self-test) sample card corners on screen and in world space: mirrored,
    turned away, not upright, sudden flip (ignored while a card is
    edge-on), wrong front card, out of frame.
-5. **Rendered frames** (not built yet): render one frame per preset to PNG
-   and inspect them before tuning presets. `renderQueue.render()` and
-   `saveFrameToPng` were unreliable from the runner in AE 26.5; a window
-   screenshot of the comp viewer is the likely route.
+5. **Rendered frames:** `node tools/render-presets.mjs <out-dir> [filter]`
+   builds each preset in AE (`tests/AutoCarousel-RenderPreset.jsx`, seven
+   colored cards, viewer maximized) and screenshots the AE window
+   (`tools/ae-window-shot.ps1`; `renderQueue.render()` and `saveFrameToPng`
+   were unreliable from the runner in AE 26.5). Inspect every frame after
+   changing presets or shape math.
 6. **Package:** verify the `.zxp` signature (milestone 7).
 
 Last full run: AE 2026, 2026-10-11, AE self-test 20 passed, 0 failed; all
@@ -264,9 +272,7 @@ installed one, and taste in preset values.
 
 ## Remaining work
 
-1. **Presets from rendered frames.** Build the rendered-frame check, then
-   tune every preset against the acceptance looks below.
-2. **Release prep (free).**
+1. **Release prep (free).**
    - `tools/build-zxp.js` with a signed `.zxp` and version number;
    - an install text file in the download;
    - the web guide content;
@@ -277,7 +283,7 @@ installed one, and taste in preset values.
 
    Publish on Gumroad (pay what you want, minimum 0), then submit to
    aescripts.
-3. **Branding (last).** Icon, cover image, and store screenshots, in the
+2. **Branding (last).** Icon, cover image, and store screenshots, in the
    panel's colors. The demo video and preset previews are made by the user
    with the finished tool.
 
@@ -298,6 +304,5 @@ made from presets plus setting changes:
 
 - Support email address and the public URL for the version file (needs a
   public host because the repository is private).
-- Final preset values, tuned from rendered frames.
 - CEP is disabled by default in December 2028 and removed in December 2029.
   Plan the panel's move to UXP once After Effects UXP support is stable.

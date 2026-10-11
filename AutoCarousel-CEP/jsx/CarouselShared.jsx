@@ -608,6 +608,7 @@ function acCreateCarousel(options) {
             if (mode === "3D") cards[i].threeDLayer = true;
         }
         for (var c = 0; c < cards.length; c++) acWriteCard(cards[c], mode, shape, instanceId, c, cards.length, acCardSeed(cards[c]), controller.index);
+        if (mode === "2D") acStackCards(acResolveInstance(comp, instanceId), comp.time);
         acSelectOnly(comp, controller);
     } catch (error) {
         for (var r = 0; r < applied.length; r++) {
