@@ -21,8 +21,6 @@ const args = process.argv.slice(2);
 function option(name) { const at = args.indexOf(name); return at === -1 ? "" : path.resolve(args[at + 1]); }
 const framesDir = option("--frames");
 const panelDir = option("--panel");
-// The comp area inside a tools/render-presets.mjs window capture.
-const CROP = "480,322,960,540";
 // The top of a 300 px wide tests/panel_browser.js screenshot, down to Create.
 const PANEL_CROP = "0,0,300,500";
 
@@ -66,7 +64,7 @@ async function main() {
                 const panel = panelDir && shot.panel ? path.join(panelDir, shot.panel + ".png") : "";
                 if (render && !fs.existsSync(render)) throw new Error("Missing render " + render + "; run tools/render-presets.mjs");
                 if (panel && !fs.existsSync(panel)) throw new Error("Missing panel screenshot " + panel + "; run tests/panel_browser.js");
-                await shoot(path.join(out, "screenshot-" + shot.name + ".png"), 1280, 720, fileUrl("screenshot.html", { title: shot.title, caption: shot.caption, render: render ? "file://" + render : "", panel: panel ? "file://" + panel : "", crop: CROP, panelCrop: PANEL_CROP }));
+                await shoot(path.join(out, "screenshot-" + shot.name + ".png"), 1280, 720, fileUrl("screenshot.html", { title: shot.title, caption: shot.caption, render: render ? "file://" + render : "", panel: panel ? "file://" + panel : "", panelCrop: PANEL_CROP }));
             }
         }
     } finally {

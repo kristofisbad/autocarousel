@@ -21,7 +21,7 @@
     document.getElementById("title").innerHTML = params.get("title");
     document.getElementById("caption").textContent = params.get("caption") || "";
     var row = document.getElementById("row");
-    // crop = "x,y,w,h": the comp area inside an After Effects window capture.
+    // crop = "x,y,w,h": an optional region of the image (panel screenshots).
     function add(src, cls, crop) {
       if (!src) return;
       var frame = document.createElement("div");

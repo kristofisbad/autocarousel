@@ -119,6 +119,26 @@ A stable random offset per card: **X Position**, **Y Position**,
 **Z Position** (3D), and **Rotation** set the largest offset. **Random Seed**
 picks another arrangement; the same seed always gives the same arrangement.
 
+## Recipes
+
+Looks built from a preset plus a few settings, checked in After Effects with
+seven 420×260 cards in a 1920×1080 comp. Pick the shape and preset in the
+panel, click **Create**, then change these settings in Effect Controls. For
+bigger or smaller cards, scale Spacing, Width, Height, and Depth with them.
+
+| Look | Create with | Then set |
+|---|---|---|
+| Testimonial slider | 2D, Linear, Default | Linear: Spacing 560. Other Cards: Scale 80, Opacity 35 |
+| Diagonal strip | 3D, Linear, Default | Linear: Spacing 380. Carousel Transform: Z Rotation −25. Card Transform: Z Rotation 25. Other Cards: Opacity 70 |
+| Vertical scroller | 3D, Linear, Default | Linear: Spacing 300. Carousel Transform: Z Rotation 90. Card Transform: Z Rotation −90. Other Cards: Scale 85, Opacity 45, Z Position 150 |
+| Angled row | 3D, Linear, Default | Linear: Spacing 440. Carousel Transform: Y Rotation −35. Other Cards: Opacity 80 |
+| Tilted billboard ring | 3D, Ellipse, Default | Ellipse: Width 1300, Depth 1300. Carousel Transform: Scale 85, X Rotation 22. Card Transform: Auto-Orient Towards Camera |
+| Wheel | 2D, Ellipse, Default | Ellipse: Width 760, Height 760. Carousel Transform: Scale 80. Card Transform: Auto-Orient Along Path |
+| Hand of cards | 2D, Ellipse, Arc | Ellipse: Width 1700, Height 1700, Arc 60. Other Cards: Scale 90 |
+
+To animate any of them, keyframe **Animation > Front Card** (for example 0
+at one second and 3 at three seconds) or set **Speed**.
+
 ## Manage a carousel
 
 Choose a carousel in the **Carousel** menu. This also selects its controller.

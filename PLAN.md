@@ -276,10 +276,12 @@ plus a one-line summary.
    self-test) sample card corners on screen and in world space: mirrored,
    turned away, not upright, sudden flip (ignored while a card is
    edge-on), wrong front card, out of frame.
-5. **Rendered frames:** `node tools/render-presets.mjs <out-dir> [filter]`
+5. **Rendered frames:** `node tools/render-presets.mjs <out-dir> [filter] [--looks looks.json]`
    builds each preset in AE (`tests/AutoCarousel-RenderPreset.jsx`, seven
-   colored cards, viewer maximized) and screenshots the AE window
-   (`tools/ae-window-shot.ps1`; `renderQueue.render()` and `saveFrameToPng`
+   colored cards, viewer maximized) and screenshots the AE window cropped to
+   the comp by its background color (`tools/ae-window-shot.ps1`, so frames
+   match whatever the window size or DPI; `--looks` renders custom setting
+   lists, as for the user manual's recipes; `renderQueue.render()` and `saveFrameToPng`
    were unreliable from the runner in AE 26.5). Inspect every frame after
    changing presets or shape math.
 6. **Package:** `node tools/build-zxp.js` signs with a timestamp, runs

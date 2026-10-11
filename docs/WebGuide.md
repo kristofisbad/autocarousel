@@ -77,6 +77,12 @@ what to do if the panel opens empty.
   Cover Flow, focus, and depth looks are made.
 - **Random:** per-card position and rotation offsets with a Random Seed.
 
+## Recipes
+
+The user manual lists step-by-step recipes for a testimonial slider, a
+diagonal strip, a vertical scroller, an angled row, a tilted billboard
+ring, a wheel, and a hand of cards.
+
 ## Managing a carousel
 
 Choose the carousel in the panel's **Carousel** menu to reorder cards by

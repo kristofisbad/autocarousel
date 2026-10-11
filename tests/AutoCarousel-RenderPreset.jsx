@@ -1,6 +1,7 @@
 //@target aftereffects
 // AutoCarousel preset render step, driven by tools/render-presets.mjs.
-// ACRP = {action: "setup", index: n} builds one 1920x1080 comp ("ACRP ...")
+// ACRP = {action: "setup", index: n} (or preset: {mode, shape, name, values})
+// builds one 1920x1080 comp ("ACRP ...")
 // with seven colored cards, creates preset n, and shows it maximized in the
 // viewer for a window screenshot. ACRP = {action: "cleanup"} removes every
 // ACRP comp and restores the viewer.
@@ -21,7 +22,7 @@
             lines.push("cleaned");
         } else {
             removeOwnComps();
-            var preset = AC_PRESETS[ACRP.index];
+            var preset = ACRP.preset || AC_PRESETS[ACRP.index];
             var comp = app.project.items.addComp("ACRP " + preset.mode + " " + preset.shape + " " + preset.name, 1920, 1080, 1, 5, 30);
             comp.bgColor = [0.12, 0.13, 0.15];
             var colors = [[0.89, 0.42, 0.30], [0.84, 0.85, 0.87], [0.36, 0.62, 0.90], [0.55, 0.80, 0.48], [0.93, 0.78, 0.33], [0.67, 0.50, 0.86], [0.40, 0.80, 0.78]];

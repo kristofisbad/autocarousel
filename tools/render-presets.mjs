@@ -4,7 +4,9 @@
 // tests/AutoCarousel-RenderPreset.jsx, then screenshots the AE window.
 // Uses the skill's AE runner, so it shares the AE session lease.
 //
-// Usage: node tools/render-presets.mjs <out-dir> [filter] [--zoom 0.5]
+// Usage: node tools/render-presets.mjs <out-dir> [filter] [--zoom 0.5] [--looks looks.json]
+// --looks renders a JSON list of {mode, shape, name, values} instead of the
+// presets, to try setting combinations.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -13,13 +15,15 @@ import vm from "node:vm";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const skill = join(root, ".claude", "skills", "ae-extendscript-wsl", "scripts");
-// tools/ae-window-shot.ps1 captures the AE main window.
+// tools/ae-window-shot.ps1 captures the AE main window, cropped to the comp.
 const args = process.argv.slice(2);
 const zoomAt = args.indexOf("--zoom");
 const zoom = zoomAt === -1 ? 0.5 : Number(args.splice(zoomAt, 2)[1]);
+const looksAt = args.indexOf("--looks");
+const looksFile = looksAt === -1 ? "" : resolve(args.splice(looksAt, 2)[1]);
 const outDir = resolve(args[0] || "");
 const filter = (args[1] || "").toLowerCase();
-if (!args[0]) { console.error("Usage: node tools/render-presets.mjs <out-dir> [filter] [--zoom 0.5]"); process.exit(2); }
+if (!args[0]) { console.error("Usage: node tools/render-presets.mjs <out-dir> [filter] [--zoom 0.5] [--looks looks.json]"); process.exit(2); }
 mkdirSync(outDir, { recursive: true });
 
 const cep = join(root, "AutoCarousel-CEP");
@@ -29,7 +33,7 @@ const sources = ["js/carouselMath.js", "js/carouselSchema.js", "js/presets.js", 
     .map((source) => source.replace(/^\/\/@(?:target|include).*$/gm, ""))
     .join("\n\n");
 const ffxRoot = execFileSync("wslpath", ["-w", join(cep, "ffx")], { encoding: "utf8" }).trim();
-const presets = (() => { const box = {}; vm.runInNewContext(readFileSync(join(cep, "js", "presets.js"), "utf8"), box); return box.AC_PRESETS; })();
+const presets = looksFile ? JSON.parse(readFileSync(looksFile, "utf8")) : (() => { const box = {}; vm.runInNewContext(readFileSync(join(cep, "js", "presets.js"), "utf8"), box); return box.AC_PRESETS; })();
 const bundlePath = join(outDir, "render-step.jsx");
 
 function slug(text) { return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
@@ -44,7 +48,8 @@ function step(acrp) {
 function screenshot(name) {
     const out = execFileSync("wslpath", ["-w", join(outDir, name + ".png")], { encoding: "utf8" }).trim();
     const script = execFileSync("wslpath", ["-w", join(root, "tools", "ae-window-shot.ps1")], { encoding: "utf8" }).trim();
-    const shot = spawnSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Out", out], { encoding: "utf8" });
+    // The comp background, comp.bgColor [0.12, 0.13, 0.15] in the render step.
+    const shot = spawnSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Out", out, "-CropColor", "31,33,38"], { encoding: "utf8", cwd: "/mnt/c" });
     if (shot.status !== 0) throw new Error("Screenshot failed: " + shot.stdout + shot.stderr);
 }
 
@@ -53,7 +58,7 @@ try {
     presets.forEach((preset, index) => {
         const label = preset.mode + " " + preset.shape + " " + preset.name;
         if (filter && !label.toLowerCase().includes(filter)) return;
-        step({ action: "setup", index, zoom });
+        step(looksFile ? { action: "setup", preset, zoom } : { action: "setup", index, zoom });
         screenshot(slug(label));
         console.log("rendered " + label);
     });
