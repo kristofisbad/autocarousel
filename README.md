@@ -15,14 +15,13 @@ paths, and card clouds, in 2D or 3D.
 
 ## Install
 
-1. Copy the `AutoCarousel-CEP` folder to:
-   - Windows: `C:\Program Files (x86)\Common Files\Adobe\CEP\extensions\`
-     (all users; needs write access) or `%APPDATA%\Adobe\CEP\extensions\`
-     (current user only). Install it in only one of them.
-   - macOS: `~/Library/Application Support/Adobe/CEP/extensions/`
-2. The extension is not signed yet, so enable `PlayerDebugMode` for the CEP
-   version your After Effects uses.
-3. Restart After Effects and open **Window > Extensions > AutoCarousel**.
+1. Download and unzip **AutoCarousel**.
+2. Quit After Effects and install `AutoCarousel-<version>.zxp` with the free
+   [ZXP Installer](https://aescripts.com/learn/zxp-installer/).
+3. Start After Effects and open **Window > Extensions > AutoCarousel**.
+
+`INSTALL.txt` in the download explains installing without ZXP Installer and
+what to do if the panel opens empty.
 
 ## Quick start
 
@@ -53,3 +52,9 @@ add, or release cards, or use **Order**, **Bake**, and **Remove**. The
 - Carousels made with older AutoCarousel versions are left untouched and are
   not listed in the panel.
 - A shape cannot be changed after Create; make a new carousel instead.
+
+## License and support
+
+AutoCarousel is free, including client work; it may not be resold or
+re-uploaded. See `LICENSE.txt` in the download. Support and bug reports: the
+address in `INSTALL.txt`.

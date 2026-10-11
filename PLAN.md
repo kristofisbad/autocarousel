@@ -4,8 +4,9 @@ Current plan. Git history holds how it got here.
 
 **Status:** v10 (one shapeable rig per dimension: Linear, Ellipse, Path,
 Sphere) is on `main`; its rig, panel, and docs pass every check below.
-Presets are tuned from rendered frames. Still open before the free release:
-release prep and branding.
+Presets are tuned from rendered frames, and `tools/build-zxp.js` builds a
+signed, verified download. Still open before the free release: the support
+email, a public home for the version file, publishing, and branding.
 
 ## Goal
 
@@ -211,7 +212,9 @@ is expected to work and is marked untested.
 | `AutoCarousel-CEP/js/preview.js` | Static preview; places cards with the same math and order of operations as the expressions |
 | `AutoCarousel-CEP/js/carouselMath.js` | The one source of the carousel math (ES3): the panel preview loads it, the host includes it, and the host copies each function's source into the card expressions |
 | `AutoCarousel-CEP/js/app.js`, `panelState.js`, `index.html`, `css/style.css` | Panel (renders rebuild only when their data changed, so a refresh never replaces a control under the pointer) |
-| `tools/build-zxp.js` | Builds and signs the release `.zxp` (milestone 7, not written yet) |
+| `tools/build-zxp.js` | Builds, signs (Adobe ZXPSignCmd, self-signed certificate), verifies, and packages the download into `dist/` |
+| `release/` | `release.json` (author, support email, download page, version-file URL; empty until known), `LICENSE.txt` and `INSTALL.txt` templates |
+| `docs/WebGuide.md` | Content for the public download page and guide |
 | `tools/render-presets.mjs`, `tools/ae-window-shot.ps1` | Preset frames for inspection (see Verification) |
 | `tests/` | See Verification |
 
@@ -261,7 +264,10 @@ plus a one-line summary.
    (`tools/ae-window-shot.ps1`; `renderQueue.render()` and `saveFrameToPng`
    were unreliable from the runner in AE 26.5). Inspect every frame after
    changing presets or shape math.
-6. **Package:** verify the `.zxp` signature (milestone 7).
+6. **Package:** `node tools/build-zxp.js` signs with a timestamp, runs
+   `ZXPSignCmd -verify`, checks the package lists the whole extension, and
+   stamps the manifest version into the staged `app.js`. The smoke test
+   checks that `app.js`, the manifest, and the release templates agree.
 
 Last full run: AE 2026, 2026-10-11, AE self-test 20 passed, 0 failed; all
 Node and panel checks passed.
@@ -272,17 +278,20 @@ installed one, and taste in preset values.
 
 ## Remaining work
 
-1. **Release prep (free).**
-   - `tools/build-zxp.js` with a signed `.zxp` and version number;
-   - an install text file in the download;
-   - the web guide content;
-   - a freeware license: free, including client work, no resale or
-     re-upload, no warranty;
-   - a support email in the docs;
-   - the public version file for the update note.
+1. **Release (free).** Done: signed `.zxp` build, install text, freeware
+   license, web guide content. Open, needing the user:
+   - a support email (shared by all of the user's scripts) in
+     `release/release.json` and `docs/WebGuide.md`;
+   - a public home for the version file (for example a small public GitHub
+     repository holding only `version.json`), then `versionUrl` and
+     `productUrl` in `release/release.json`;
+   - publish on Gumroad (pay what you want, minimum 0), then submit to
+     aescripts.
 
-   Publish on Gumroad (pay what you want, minimum 0), then submit to
-   aescripts.
+   Signing uses a self-signed certificate in `~/.config/autocarousel-signing`
+   (outside Git; back it up so updates keep the same signer). macOS users
+   may need the Debug Mode fallback in `INSTALL.txt` (Adobe's 2024 known
+   issue: sign on the platform users run; this build signs on Windows).
 2. **Branding (last).** Icon, cover image, and store screenshots, in the
    panel's colors. The demo video and preset previews are made by the user
    with the finished tool.
@@ -302,7 +311,7 @@ made from presets plus setting changes:
 
 ## Open items
 
-- Support email address and the public URL for the version file (needs a
-  public host because the repository is private).
+- Support email address and the public URL for the version file (see
+  Remaining work).
 - CEP is disabled by default in December 2028 and removed in December 2029.
   Plan the panel's move to UXP once After Effects UXP support is stable.

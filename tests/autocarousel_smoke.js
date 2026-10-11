@@ -169,6 +169,14 @@ var activeHost = shared + threeD + twoD + host;
 check(host.indexOf('//@include "../js/carouselMath.js"') !== -1 && host.indexOf('//@include "../js/carouselSchema.js"') !== -1, "Host does not include the shared math and schema");
 check(shared.indexOf("app.endUndoGroup()") !== -1 && (shared.match(/beginUndoGroup/g) || []).length === (shared.match(/endUndoGroup/g) || []).length, "Undo groups are unbalanced");
 check(/<Host Name="AEFT" Version="\[22\.0,/.test(manifest), "Manifest host range is not 22.0+");
+var bundleVersion = (/ExtensionBundleVersion="([\d.]+)"/.exec(manifest) || [])[1];
+check(read("AutoCarousel-CEP/js/app.js").indexOf('var CURRENT_VERSION = "' + bundleVersion + '";') !== -1, "app.js CURRENT_VERSION differs from the manifest version " + bundleVersion);
+["LICENSE.txt", "INSTALL.txt"].forEach(function (name) {
+    var template = read("release/" + name);
+    (template.match(/\{\{\w+\}\}/g) || []).forEach(function (token) { check(/^\{\{(VERSION|YEAR|AUTHOR|SUPPORT_EMAIL|PRODUCT_URL)\}\}$/.test(token), name + " has an unknown placeholder " + token); });
+});
+var releaseInfo = JSON.parse(read("release/release.json"));
+check(["author", "supportEmail", "productUrl", "versionUrl"].every(function (key) { return typeof releaseInfo[key] === "string"; }), "release.json is missing a field");
 
 if (failures.length) {
     failures.forEach(function (line) { console.log("FAIL " + line); });

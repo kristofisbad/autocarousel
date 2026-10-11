@@ -1,0 +1,45 @@
+AutoCarousel {{VERSION}} - Installation
+
+Requirements
+- Adobe After Effects 2022 or newer.
+- Tested on Windows. macOS is expected to work but is untested.
+
+Install (recommended)
+1. Download the free "ZXP Installer" from aescripts:
+   https://aescripts.com/learn/zxp-installer/
+2. Quit After Effects.
+3. Drag AutoCarousel-{{VERSION}}.zxp onto ZXP Installer.
+4. Start After Effects and open Window > Extensions > AutoCarousel.
+
+Install without an installer (Windows, Adobe's own tool)
+1. Quit After Effects.
+2. Open Command Prompt and run (one line):
+   "C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install "C:\path\to\AutoCarousel-{{VERSION}}.zxp"
+3. Start After Effects and open Window > Extensions > AutoCarousel.
+
+If the panel opens empty
+Some Creative Cloud versions fail to check the signature of installed
+panels. Either start After Effects once with "Run as administrator", or turn
+on Debug Mode:
+- Windows: in the Registry Editor, under HKEY_CURRENT_USER\Software\Adobe\
+  add a string value PlayerDebugMode = 1 to every CSXS.<number> key
+  (CSXS.11 and CSXS.12 for current versions).
+- macOS: in Terminal run
+  defaults write com.adobe.CSXS.11 PlayerDebugMode 1
+  defaults write com.adobe.CSXS.12 PlayerDebugMode 1
+Then restart After Effects.
+
+First steps
+1. Set File > Project Settings > Expressions to JavaScript (the default for
+   new projects).
+2. Select four or more layers, choose a Shape and a Preset in the panel, and
+   click Create.
+3. Adjust the "Carousel 2D" or "Carousel 3D" effect on the new controller
+   layer in Effect Controls.
+
+Uninstall
+Remove it in ZXP Installer, or delete the folder
+"com.kristof.autocarousel" from the CEP extensions folder.
+
+Guide: {{PRODUCT_URL}}
+Support and bug reports: {{SUPPORT_EMAIL}}
