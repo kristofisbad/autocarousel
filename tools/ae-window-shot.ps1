@@ -18,14 +18,23 @@ public static class AcShot {
 }
 "@
 [void][AcShot]::SetProcessDPIAware()
-$ae = Get-Process AfterFX -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
-if (-not $ae) { [Console]::Error.WriteLine("After Effects has no main window."); exit 1 }
-$h = $ae.MainWindowHandle
-if ([AcShot]::IsIconic($h)) { [void][AcShot]::ShowWindow($h, 4); Start-Sleep -Milliseconds 2500 } else { Start-Sleep -Milliseconds 800 }
-$r = New-Object AcShot+RECT
-[void][AcShot]::GetWindowRect($h, [ref]$r)
-$w = $r.Right - $r.Left; $ht = $r.Bottom - $r.Top
+# Right after start-up AE's main window can be minimized or still tiny;
+# restore it without activating and wait until it has a real size.
+$h = [IntPtr]::Zero; $w = 0; $ht = 0
+for ($try = 0; $try -lt 15; $try++) {
+    $ae = Get-Process AfterFX -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+    if ($ae) {
+        $h = $ae.MainWindowHandle
+        if ([AcShot]::IsIconic($h)) { [void][AcShot]::ShowWindow($h, 4) }
+        $r = New-Object AcShot+RECT
+        [void][AcShot]::GetWindowRect($h, [ref]$r)
+        $w = $r.Right - $r.Left; $ht = $r.Bottom - $r.Top
+        if ($w -ge 400 -and $ht -ge 300) { break }
+    }
+    Start-Sleep -Milliseconds 1000
+}
 if ($w -lt 400 -or $ht -lt 300) { [Console]::Error.WriteLine("After Effects window is too small: $w x $ht"); exit 1 }
+Start-Sleep -Milliseconds 1200
 $bmp = New-Object System.Drawing.Bitmap $w, $ht
 $g = [System.Drawing.Graphics]::FromImage($bmp)
 $dc = $g.GetHdc()
