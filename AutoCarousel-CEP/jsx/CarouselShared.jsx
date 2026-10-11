@@ -213,16 +213,38 @@ function acBuildControllerLookup(instanceId, indexHint) {
         "if (ctrl === null) throw new Error(\"AutoCarousel controller missing\");\n";
 }
 
-// Source of the shared math, copied into every card expression.
-var AC_MATH_SOURCE = null;
-function acMathSource() {
-    if (AC_MATH_SOURCE === null) {
-        var functions = [acmSlot, acmWeight, acmRandom, acmAdd, acmSub, acmMul, acmDot, acmCross, acmNorm, acmRotate, acmShape, acmPathTable, acmPathAt, acmFrame, acmCameraFrame, acmFaceEye, acmToParent, acmEuler, acmBlend];
-        var parts = [];
-        for (var i = 0; i < functions.length; i++) parts.push(functions[i].toString());
-        AC_MATH_SOURCE = parts.join("\n");
+// Source of the shared math. Each card expression embeds only the functions
+// it uses (and what they call), which keeps expressions small: AE stores,
+// compiles, and rereads every expression's text.
+var AC_MATH_DEPENDENCIES = {
+    acmSlot: [], acmWeight: [], acmRandom: [], acmAdd: [], acmSub: [], acmMul: [], acmDot: [], acmCross: [],
+    acmNorm: [], acmRotate: [], acmEuler: [], acmBlend: [],
+    acmShape: ["acmSlot", "acmNorm"],
+    acmPathTable: ["acmAdd", "acmMul", "acmSub", "acmDot"],
+    acmPathAt: ["acmAdd", "acmSub", "acmMul", "acmNorm"],
+    acmFrame: ["acmNorm", "acmDot", "acmSub", "acmMul", "acmCross"],
+    acmCameraFrame: ["acmNorm", "acmSub", "acmDot", "acmCross"],
+    acmFaceEye: ["acmDot", "acmMul", "acmSub"],
+    acmToParent: ["acmNorm", "acmSub", "acmMul", "acmDot", "acmCross"]
+};
+function acMathFunction(name) {
+    var functions = {acmSlot: acmSlot, acmWeight: acmWeight, acmRandom: acmRandom, acmAdd: acmAdd, acmSub: acmSub, acmMul: acmMul, acmDot: acmDot, acmCross: acmCross, acmNorm: acmNorm, acmRotate: acmRotate, acmShape: acmShape, acmPathTable: acmPathTable, acmPathAt: acmPathAt, acmFrame: acmFrame, acmCameraFrame: acmCameraFrame, acmFaceEye: acmFaceEye, acmToParent: acmToParent, acmEuler: acmEuler, acmBlend: acmBlend};
+    if (typeof functions[name] !== "function") throw new Error("Carousel math is missing " + name + ".");
+    return functions[name];
+}
+function acMathSource(names) {
+    var included = {};
+    var order = [];
+    function include(name) {
+        if (included[name]) return;
+        included[name] = true;
+        var deps = AC_MATH_DEPENDENCIES[name];
+        if (!deps) throw new Error("Unknown carousel math function " + name + ".");
+        for (var i = 0; i < deps.length; i++) include(deps[i]);
+        order.push(acMathFunction(name).toString());
     }
-    return AC_MATH_SOURCE;
+    for (var n = 0; n < names.length; n++) include(names[n]);
+    return order.join("\n");
 }
 
 function acLayerTransformProperty(layer, matchName) {
@@ -294,9 +316,11 @@ function acControllerIdentityCounts(comp, instanceId) {
     return {metadata: metadataCount, markers: markerCount};
 }
 
+// 3D cards keep their own X/Y/Z Rotation; the rig's card rotation is folded
+// into Orientation.
 function acControlledProperties(layer, mode) {
     var names = mode === "3D" ?
-        ["ADBE Position", "ADBE Orientation", "ADBE Rotate X", "ADBE Rotate Y", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"] :
+        ["ADBE Position", "ADBE Orientation", "ADBE Scale", "ADBE Opacity"] :
         ["ADBE Position", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"];
     var result = [];
     for (var i = 0; i < names.length; i++) {
@@ -313,7 +337,7 @@ function acCardsAreLive(cards, instanceId, mode, shape) {
         if (!metadata.valid || metadata.data.mode !== mode || metadata.data.shape !== shape || Number(metadata.data.slot) !== i) return false;
         if (mode === "3D" && !cards[i].threeDLayer) return false;
         var properties = acControlledProperties(cards[i], mode);
-        if (properties.length !== (mode === "3D" ? 7 : 4)) return false;
+        if (properties.length !== 4) return false;
         for (var p = 0; p < properties.length; p++) {
             if (!acIsOwnedExpression(properties[p].expression, instanceId) || properties[p].expressionEnabled === false) return false;
         }
@@ -329,18 +353,43 @@ function acRigIsHealthy(comp, controller, data, cards) {
         acCardsAreLive(cards, data.id, data.mode, data.shape);
 }
 
-// Every v10 rig in the comp, for the panel.
+// Every v10 rig in the comp, for the panel. One pass over the layers (the
+// panel asks on every click); mutations still run the full acRigIsHealthy.
 function acFindManagedCarousels(comp) {
     var result = [];
     if (!comp) return result;
+    var controllers = [];
+    var cardsById = {};
+    var controllerCount = {};
     for (var i = 1; i <= comp.numLayers; i++) {
-        var controller = comp.layer(i);
-        var info = acReadMetadata(controller.comment);
-        if (!info.valid || info.data.role !== "Controller") continue;
-        var cards = acOwnedCards(comp, info.data.id);
+        var layer = comp.layer(i);
+        var info = acReadMetadata(layer.comment);
+        if (!info.valid) continue;
+        var id = info.data.id;
+        if (info.data.role === "Controller") {
+            controllers.push({layer: layer, data: info.data});
+            controllerCount[id] = (controllerCount[id] || 0) + 1;
+        } else {
+            if (!cardsById[id]) cardsById[id] = [];
+            cardsById[id].push({layer: layer, slot: Number(info.data.slot)});
+        }
+    }
+    for (var c = 0; c < controllers.length; c++) {
+        var controller = controllers[c].layer;
+        var data = controllers[c].data;
+        var entries = cardsById[data.id] || [];
+        entries.sort(function (x, y) { return x.slot - y.slot; });
+        var cards = [];
         var list = [];
-        for (var c = 0; c < cards.length; c++) list.push({layerId: cards[c].id, name: cards[c].name});
-        result.push({id: info.data.id, name: controller.name, mode: info.data.mode, shape: info.data.shape, healthy: acRigIsHealthy(comp, controller, info.data, cards), cardCount: cards.length, cards: list, index: controller.index});
+        for (var e = 0; e < entries.length; e++) {
+            cards.push(entries[e].layer);
+            list.push({layerId: entries[e].layer.id, name: entries[e].layer.name});
+        }
+        var effect = acRigEffect(controller, data.mode, data.shape);
+        var healthy = controllerCount[data.id] === 1 && acHasControllerMarker(controller, data.id) &&
+            effect !== null && effect.numProperties === acSchema(data.mode, data.shape).length + 1 &&
+            acCardsAreLive(cards, data.id, data.mode, data.shape);
+        result.push({id: data.id, name: controller.name, mode: data.mode, shape: data.shape, healthy: healthy, cardCount: cards.length, cards: list, index: controller.index});
     }
     return result;
 }
@@ -429,8 +478,8 @@ function acUniqueControllerName(comp) {
 // Checks that the transform properties a card needs can take expressions.
 function acValidateCardsForExpressions(cards, mode) {
     for (var i = 0; i < cards.length; i++) {
-        var names = ["ADBE Position", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"];
-        if (mode === "3D" && cards[i].threeDLayer) names = names.concat(["ADBE Orientation", "ADBE Rotate X", "ADBE Rotate Y"]);
+        var names = mode === "3D" ? ["ADBE Position", "ADBE Scale", "ADBE Opacity"] : ["ADBE Position", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"];
+        if (mode === "3D" && cards[i].threeDLayer) names.push("ADBE Orientation");
         for (var p = 0; p < names.length; p++) {
             var property = acLayerTransformProperty(cards[i], names[p]);
             if (!property) throw new Error("Layer \"" + cards[i].name + "\" lacks a required transform property.");
@@ -904,19 +953,43 @@ function acCardDistances(info, time) {
 }
 
 // ---------------------------------------------------------------------------
-// Card expression prelude. Every expression starts with the ownership tag,
-// then the shared math, then reads the effect by parameter index. With
-// geometry, it also computes g = {p, t, distance, side} (carousel space)
-// and w (Other Cards weight).
-
-function acCardPrelude(mode, shape, instanceId, slot, count, seed, controllerIndex, geometry) {
+// The shape settings as an expression object literal for acmShape.
+function acShapeConfig(mode, shape) {
     var index = acSchemaIndex(mode, shape);
-    var text = acExpressionTag(instanceId) + "\n" + acMathSource() + "\n";
-    if (geometry && shape === "path") {
+    var cfg = ["shape: \"" + (shape === "path" ? "linear" : shape) + "\"", "dim: \"" + mode + "\""];
+    var keys = ["spacing", "width", "height", "depth", "arc", "radius"];
+    for (var k = 0; k < keys.length; k++) if (index[keys[k]]) cfg.push(keys[k] + ": acv(" + index[keys[k]] + ")");
+    return "{" + cfg.join(", ") + "}";
+}
+
+// Card expression prelude. Every expression starts with the ownership tag,
+// then the math it uses, then reads the effect by parameter index (each
+// distinct read costs time, so an expression reads only what it needs).
+// geometry "slot": acSlot() returns {distance, side} from the card's slot
+// (Sphere: from its spot on the sphere), read only when an expression needs
+// it; "full": g = {p, t, distance, side} in carousel space (Path reads its
+// layer here). acWeight(info) reads Range and returns the Other Cards weight.
+
+function acCardPrelude(mode, shape, instanceId, slot, count, seed, controllerIndex, geometry, functions) {
+    var index = acSchemaIndex(mode, shape);
+    var wantsGeometry = false;
+    var requested = [];
+    for (var r = 0; r < (functions || []).length; r++) {
+        if (functions[r] === "acGeometry") wantsGeometry = true;
+        else requested.push(functions[r]);
+    }
+    var full = geometry === "full" || wantsGeometry;
+    var names = requested.concat(["acmSlot", "acmWeight"]);
+    if (full || (geometry === "slot" && shape === "sphere")) names.push("acmShape");
+    if (full && shape === "path") names = names.concat(["acmPathTable", "acmPathAt"]);
+    var text = acExpressionTag(instanceId) + "\n" + acMathSource(names) + "\n";
+    if (full && shape === "path") {
+        // matchName is undefined in expressions, so items are probed by
+        // match-name lookups (a miss throws; exceptions are cheap here).
         text += "function acFindPath(group, depth) {\n" +
             "    for (var i = 1; i <= group.numProperties; i++) {\n" +
             "        var item = group(i);\n" +
-            "        try { var candidate = item(\"ADBE Vector Shape\"); if (candidate.points().length > 1) return candidate; } catch (e) {}\n" +
+            "        try { var path = item(\"ADBE Vector Shape\"); if (path.points().length > 1) return path; } catch (e) {}\n" +
             "        if (depth < 4) { try { var inner = acFindPath(item(\"ADBE Vectors Group\"), depth + 1); if (inner !== null) return inner; } catch (e2) {} }\n" +
             "    }\n" +
             "    return null;\n" +
@@ -926,31 +999,37 @@ function acCardPrelude(mode, shape, instanceId, slot, count, seed, controllerInd
     text += "try {\n" + acBuildControllerLookup(instanceId, controllerIndex) +
         "var fx = ctrl.effect(\"" + acEffectName(mode) + "\");\n" +
         "function acv(i) { return fx(i).value; }\n" +
-        "var n = " + count + "; var ci = " + slot + "; var cs = " + seed + ";\n" +
-        "var rs = acv(" + index.seed + ");\n";
-    if (!geometry) return text;
-    text += "var m = acv(" + index.frontCard + ") + time * acv(" + index.speed + ");\n";
-    var cfg = ["shape: \"" + (shape === "path" ? "linear" : shape) + "\"", "dim: \"" + mode + "\""];
-    var keys = ["spacing", "width", "height", "depth", "arc", "radius"];
-    for (var k = 0; k < keys.length; k++) if (index[keys[k]]) cfg.push(keys[k] + ": acv(" + index[keys[k]] + ")");
-    text += "var cfg = {" + cfg.join(", ") + "};\n" + "var g = null;\n";
+        "var n = " + count + "; var ci = " + slot + "; var cs = " + seed + ";\n";
+    if (!geometry || geometry === "none") return text;
+    text += "function acWeight(info) { return acmWeight(info.distance, acv(" + index.range + ")); }\n";
+    if (geometry === "slot") {
+        text += "function acMotion() { return acv(" + index.frontCard + ") + time * acv(" + index.speed + "); }\n";
+        if (shape === "sphere") text += "function acSlot() { return acmShape(" + acShapeConfig(mode, shape) + ", ci, n, acMotion()); }\n";
+        else text += "function acSlot() { var s = acmSlot(ci, acMotion(), n); return {distance: Math.abs(s), side: s < 0 ? -1 : 1}; }\n";
+        if (!wantsGeometry) return text;
+    }
+    // acGeometry(): g = {p, t, distance, side} in carousel space.
+    text += "function acGeometry() {\n" +
+        "var m = acv(" + index.frontCard + ") + time * acv(" + index.speed + ");\n" +
+        "var cfg = " + acShapeConfig(mode, shape) + ";\n" + "var g = null;\n";
     if (shape === "path") {
-        var toCtrl = mode === "3D" ?
-            ["acTo3(ctrl.fromWorld(acTo3(acPL.toWorld([q[0], q[1], 0]))))", "acTo3(ctrl.fromWorldVec(acTo3(acPL.toWorldVec([q[0], q[1], 0]))))"] :
-            ["acTo3(ctrl.fromWorld(acPL.toWorld([q[0], q[1]])))", "acTo3(ctrl.fromWorldVec(acPL.toWorldVec([q[0], q[1], 0])))"];
+        // Path vertices go path layer -> world -> controller through two
+        // affine maps built from 7 transform calls (not 6 per vertex).
         text += "var acPL = null;\n" +
             "try { acPL = fx(" + index.pathLayer + "); } catch (acPathError) { acPL = null; }\n" +
             "if (acPL && acPL.index !== ctrl.index) {\n" +
             "    var acPath = null;\n" +
             "    try { acPath = acFindPath(acPL(\"ADBE Root Vectors Group\"), 0); } catch (acFindError) { acPath = null; }\n" +
             "    if (acPath !== null) {\n" +
+            "        var aO = acTo3(acPL.toWorld([0, 0, 0])), aX = acTo3(acPL.toWorldVec([1, 0, 0])), aY = acTo3(acPL.toWorldVec([0, 1, 0]));\n" +
+            "        var bO = acTo3(ctrl.fromWorld([0, 0, 0])), bX = acTo3(ctrl.fromWorldVec([1, 0, 0])), bY = acTo3(ctrl.fromWorldVec([0, 1, 0])), bZ = acTo3(ctrl.fromWorldVec([0, 0, 1]));\n" +
+            "        function acMap(q, point) {\n" +
+            "            var wx = aX[0] * q[0] + aY[0] * q[1] + (point ? aO[0] : 0), wy = aX[1] * q[0] + aY[1] * q[1] + (point ? aO[1] : 0), wz = aX[2] * q[0] + aY[2] * q[1] + (point ? aO[2] : 0);\n" +
+            "            return [bX[0] * wx + bY[0] * wy + bZ[0] * wz + (point ? bO[0] : 0), bX[1] * wx + bY[1] * wy + bZ[1] * wz + (point ? bO[1] : 0), bX[2] * wx + bY[2] * wy + bZ[2] * wz + (point ? bO[2] : 0)];\n" +
+            "        }\n" +
             "        var acPts = acPath.points(), acIn = acPath.inTangents(), acOut = acPath.outTangents();\n" +
             "        var cPts = [], cIn = [], cOut = [];\n" +
-            "        for (var pi = 0; pi < acPts.length; pi++) {\n" +
-            "            var q = acPts[pi]; cPts.push(" + toCtrl[0] + ");\n" +
-            "            q = acIn[pi]; cIn.push(" + toCtrl[1] + ");\n" +
-            "            q = acOut[pi]; cOut.push(" + toCtrl[1] + ");\n" +
-            "        }\n" +
+            "        for (var pi = 0; pi < acPts.length; pi++) { cPts.push(acMap(acPts[pi], true)); cIn.push(acMap(acIn[pi], false)); cOut.push(acMap(acOut[pi], false)); }\n" +
             "        var acTable = acmPathTable(cPts, cIn, cOut, acPath.isClosed());\n" +
             "        if (acTable.total > 0) {\n" +
             "            var acS = acmSlot(ci, m, n);\n" +
@@ -961,7 +1040,8 @@ function acCardPrelude(mode, shape, instanceId, slot, count, seed, controllerInd
             "}\n";
     }
     text += "if (g === null) g = acmShape(cfg, ci, n, m);\n" +
-        "var w = acmWeight(g.distance, acv(" + index.range + "));\n";
+        "return g;\n}\n";
+    if (geometry === "full") text += "var g = acGeometry();\n";
     return text;
 }
 

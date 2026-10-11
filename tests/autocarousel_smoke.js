@@ -114,11 +114,13 @@ check(threw, "2D Sphere schema exists");
             var expression = expressions[matchName];
             check(expression.indexOf("// AutoCarousel:v10:id=ac_expr\n") === 0, "Expression lacks v10 ownership");
             check(expression.indexOf("marker.key") !== -1, "Expression does not find the controller by marker");
-            check(expression.indexOf(s.acmShape.toString()) !== -1, "Expression does not embed the shared math");
+            check(expression.indexOf(s.acmSlot.toString()) !== -1, "Expression does not embed the shared math");
+            check(expression.length < 12 * 1024, mode + " " + shapeName + " " + matchName + " expression is too large: " + expression.length);
             check(!/effect\("(Spacing|Speed|Front Card)"\)/.test(expression), "Expression reads a parameter by name");
             try { new vm.Script("(function () { var value = 0;\n" + expression + "\n})"); } catch (error) { failures.push(mode + " " + shapeName + " " + matchName + " does not parse: " + error.message); }
         });
-        check(Object.keys(expressions).length === (mode === "3D" ? 7 : 4), "Wrong number of owned expressions for " + mode);
+        check(Object.keys(expressions).length === 4, "Wrong number of owned expressions for " + mode);
+        check(expressions["ADBE Position"].indexOf(s.acmShape.toString()) !== -1, "Position does not embed the shape math");
     });
 });
 

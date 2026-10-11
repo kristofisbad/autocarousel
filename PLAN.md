@@ -137,9 +137,10 @@ them parallel (Off).
 ### Generated resources and safety
 
 - Generated: the controller (shape layer), its one effect, owned
-  expressions on card transforms (3D: Position, Orientation, X/Y/Z Rotation,
-  Scale, Opacity; 2D: Position, Rotation, Scale, Opacity), and ownership
-  metadata. Never a camera, solid, null, path helper, project item, or card
+  expressions on card transforms (3D: Position, Orientation, Scale,
+  Opacity, with the rig's card rotation folded into Orientation so the
+  card's own X/Y/Z Rotation stay free; 2D: Position, Rotation, Scale,
+  Opacity), and ownership metadata. Never a camera, solid, null, path helper, project item, or card
   effect.
 - **Ownership:** v10 comment metadata, controller marker, and expression
   prefix (`// AutoCarousel:v10:id=…`). A renamed controller keeps working.
@@ -164,6 +165,19 @@ them parallel (Off).
   expressions, keep every setting and keyframe, and use one undo group. A rig
   never drops below 4 cards. Releasing a card restores it; it never deletes a
   layer.
+
+### Expression cost
+
+Measured in AE 2026 (script-side `valueAtTime`, which overstates cross-
+property reads): each distinct effect read costs about 0.05 ms and each
+`toWorld`-family call about 0.07 ms; embedded math and the marker lookup
+are nearly free. So each expression embeds only the math functions it uses
+(`AC_MATH_DEPENDENCIES`), reads only what it needs, reads often-neutral
+settings first (Other Cards, Random) and skips the rest while they are
+neutral, and Path maps vertices through two affine maps (7 transform
+calls). `matchName` is undefined in expressions, so the path search probes
+by match-name lookups. 12 cards: 3D about 27 ms per frame, 2D 19 ms, Path
+52 ms; Create 1.1–1.8 s; the panel's context scan 64 ms for 24 cards.
 
 ### Panel
 

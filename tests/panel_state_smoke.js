@@ -67,10 +67,12 @@ function evaluateExpression(expression, mode, shape, values, layerValue) {
     var context = {
         time: 0, value: layerValue,
         thisComp: {numLayers: 1, layer: function () { return ctrl; }, activeCamera: {toWorld: function () { return [0, 0, -2666.67]; }, toWorldVec: function (v) { return v.slice(); }}},
-        thisLayer: {hasParent: false}, Math: Math, Error: Error
+        thisLayer: {hasParent: false}, transform: {position: {value: positionValue}}, Math: Math, Error: Error
     };
     return vm.runInNewContext(expression, context);
 }
+// Orientation reads the card's own Position (already evaluated).
+var positionValue = [0, 0, 0];
 function frameFromEuler(e) {
     return [sandbox.acmRotate([1, 0, 0], e[0], e[1], e[2]), sandbox.acmRotate([0, 1, 0], e[0], e[1], e[2]), sandbox.acmRotate([0, 0, 1], e[0], e[1], e[2])];
 }
@@ -88,10 +90,15 @@ sandbox.AC_PRESETS.forEach(function (preset) {
         close(scale[0] / 100, cards[i].scale, label + " scale");
         if (preset.mode === "3D") {
             close(position[2], cards[i].center[2], label + " Z");
+            // Orientation carries the card rotation: frame * Rx * Ry * Rz.
+            positionValue = position;
             var frame = frameFromEuler(evaluateExpression(expressions["ADBE Orientation"], preset.mode, preset.shape, preset.values, [0, 0, 0]));
-            for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) close(frame[a][b], cards[i].frame[a][b], label + " orientation", 1e-6);
-            close(evaluateExpression(expressions["ADBE Rotate Y"], preset.mode, preset.shape, preset.values, 0), cards[i].rotation[1], label + " Y Rotation");
-            close(evaluateExpression(expressions["ADBE Rotate Z"], preset.mode, preset.shape, preset.values, 0), cards[i].rotation[2], label + " Z Rotation");
+            var rot = cards[i].rotation;
+            var expected = [0, 1, 2].map(function (c) {
+                var local = sandbox.acmRotate([c === 0 ? 1 : 0, c === 1 ? 1 : 0, c === 2 ? 1 : 0], rot[0], rot[1], rot[2]);
+                return [0, 1, 2].map(function (r) { return cards[i].frame[0][r] * local[0] + cards[i].frame[1][r] * local[1] + cards[i].frame[2][r] * local[2]; });
+            });
+            for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) close(frame[a][b], expected[a][b], label + " orientation", 1e-6);
         } else {
             close(evaluateExpression(expressions["ADBE Rotate Z"], preset.mode, preset.shape, preset.values, 0), cards[i].angle, label + " rotation", 1e-6);
         }
