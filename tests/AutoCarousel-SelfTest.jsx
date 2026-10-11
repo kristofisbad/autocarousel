@@ -2,21 +2,29 @@
 //@include "../AutoCarousel-CEP/jsx/CarouselShared.jsx"
 //@include "../AutoCarousel-CEP/jsx/Carousel3D.jsx"
 //@include "../AutoCarousel-CEP/jsx/PathCarousel.jsx"
+//@include "AutoCarousel-LookChecks.jsx"
 
 (function autoCarouselV9SelfTest() {
     var scope = typeof ACST_SCOPE === "string" ? ACST_SCOPE : "COMBINED";
     var passed = 0;
     var failed = 0;
-    var results = [];
+    var failures = [];
+    var notes = [];
+    var unattended = !!($.global.AE_SELFTEST && $.global.AE_SELFTEST.unattended);
+    var testComps = [];
 
     function test(name, callback) {
         try {
             callback();
             passed++;
-            results.push("PASS " + name);
         } catch (error) {
             failed++;
-            results.push("FAIL " + name + ": " + error.toString());
+            failures.push("FAIL " + name + ": " + (error && error.description ? error.description : String(error)));
+        } finally {
+            for (var i = 0; i < testComps.length; i++) {
+                try { testComps[i].remove(); } catch (removeError) {}
+            }
+            testComps = [];
         }
     }
     function assert(condition, message) {
@@ -26,6 +34,7 @@
         var cards = [];
         for (var i = 0; i < count; i++) {
             var layer = comp.layers.addShape();
+            acstAddCardShape(layer);
             layer.name = prefix + " " + (i + 1);
             layer.label = (i % 8) + 1;
             acLayerTransformProperty(layer, "ADBE Position").setValue([
@@ -41,7 +50,8 @@
         for (var j = 0; j < layers.length; j++) layers[j].selected = true;
     }
     function addComp(name) {
-        var comp = app.project.items.addComp(name, 1280, 720, 1, 4, 30);
+        var comp = app.project.items.addComp("ACST " + name, 1280, 720, 1, 4, 30);
+        testComps.push(comp);
         comp.openInViewer();
         return comp;
     }
@@ -62,7 +72,8 @@
         return count;
     }
 
-    if (!app.project) app.newProject();
+    if (!app.project) throw new Error("Open a project before running the AutoCarousel self-test.");
+    var userActiveItem = app.project.activeItem;
 
     if (scope !== "2D") {
         var layouts = ["ring", "globe", "depth"];
@@ -101,7 +112,6 @@
                         assert(!acReadMetadata(cards[j].comment).present, "Remove left card metadata.");
                         assert(cards[j].threeDLayer === false, "Remove did not restore 2D state.");
                     }
-                    comp.remove();
                 });
             }(layouts[li]));
         }
@@ -143,7 +153,6 @@
             var bakedProps = acControlledProperties(cards[j], "2D");
             for (var q = 0; q < bakedProps.length; q++) assert(!bakedProps[q].expression, "Frame Bake left a live expression.");
         }
-        comp.remove();
     });
 
     test("Multiple instances remain isolated after rename and Remove", function () {
@@ -161,7 +170,6 @@
         assert(acFindControllerById(comp, second.id) !== null, "Removing one instance changed another.");
         assert(acOwnedCards(comp, second.id).length === 4, "Second membership changed.");
         acRemoveCarouselInstance(second.id);
-        comp.remove();
     });
 
     test("Old and unrelated resources are ignored", function () {
@@ -173,7 +181,6 @@
         unrelated.comment = "User note AC9-lookalike";
         assert(acFindManagedCarousels(comp).length === 0, "Old or lookalike resources were adopted.");
         assert(old.comment.indexOf("AC_META:v8") === 0, "Old metadata was changed.");
-        comp.remove();
     });
 
     test("Existing transform expressions refuse Create without mutation", function () {
@@ -186,10 +193,67 @@
         assert(threw, "Create overwrote a user expression.");
         assert(acFindManagedCarousels(comp).length === 0, "Refused Create left a controller.");
         assert(acLayerTransformProperty(cards[0], "ADBE Position").expression === "value;", "User expression changed.");
-        comp.remove();
     });
 
-    var summary = "AutoCarousel v9 self-test: " + passed + " passed, " + failed + " failed.\n\n" + results.join("\n");
-    alert(summary);
-    if (failed > 0) throw new Error(summary);
+    test("Look checks flag a mirrored card and pass a plain one", function () {
+        var comp = addComp("look check sanity");
+        var cards = addCards(comp, 2, "Sanity");
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].threeDLayer = true;
+            acLayerTransformProperty(cards[i], "ADBE Position").setValue([400 + i * 400, 360, 0]);
+        }
+        acLayerTransformProperty(cards[1], "ADBE Scale").setValue([-100, 100, 100]);
+        var frames = acstSampleCards(comp, cards, [0, 1]);
+        var issues = acstLookIssues(comp, frames, {maxRoll: 10, inFrame: true}).join("\n");
+        assert(issues.indexOf("card 1") === -1, "A plain card was flagged: " + issues);
+        assert(issues.indexOf("card 2 mirrored") !== -1, "A mirrored card was not flagged.");
+        assert(issues.indexOf("card 2 not upright") !== -1, "A mirrored card read as upright.");
+    });
+
+    if (scope !== "2D") {
+        // The reported v9 case: Ring, Radius 622, Tilt X -38, Tilt Y 150,
+        // Speed -0.3, no camera. v9 is not changed, so this records what the
+        // look checks see instead of failing.
+        test("v9 reported Ring case look diagnostics", function () {
+            var comp = addComp("v9 reported ring");
+            comp.duration = 10;
+            var cards = addCards(comp, 8, "Reported");
+            selectOnly(comp, cards);
+            var result = build3DCarousel({layout: "ring", radius: 622, arc: 360, tiltX: -38, tiltY: 150, speed: -0.3});
+            var frames = acstSampleCards(comp, cards, acstSampleTimes(comp, 21));
+            var issues = acstLookIssues(comp, frames, {
+                minFacing: 0.5,
+                maxRoll: 10,
+                inFrame: true,
+                frontCard: function (time) {
+                    var slot = (Math.round(-0.3 * time) % cards.length + cards.length) % cards.length;
+                    return slot;
+                }
+            });
+            var camProbe = comp.layers.addShape();
+            var camPoint = camProbe.property("ADBE Effect Parade").addProperty("ADBE Point3D Control").property(1);
+            camPoint.expression = "thisComp.activeCamera === null ? [-1, -1, -1] : thisComp.activeCamera.toWorld([0, 0, 0]);";
+            var camValue = camPoint.valueAtTime(0, false);
+            var orientation = acLayerTransformProperty(cards[0], "ADBE Orientation").valueAtTime(0, false);
+            notes.push("v9 reported Ring case: expression activeCamera " + (camValue[0] === -1 ? "is null" : "at [" + camValue.join(", ") + "]") +
+                "; card 1 Orientation [" + orientation.join(", ") + "]");
+            camProbe.remove();
+            notes.push("v9 reported Ring case (" + result.cards + " cards, no camera): " + (issues.length ? issues.length + " issues" : "no issues"));
+            for (var i = 0; i < issues.length; i++) notes.push("  " + issues[i]);
+        });
+    }
+
+    try { if (userActiveItem) userActiveItem.openInViewer(); } catch (restoreError) {}
+    var summary = "AutoCarousel self-test: " + passed + " passed, " + failed + " failed.";
+    var notesFile = new File(Folder.temp.fsName + "/AutoCarousel-SelfTest-notes.txt");
+    if (notesFile.open("w")) {
+        notesFile.encoding = "UTF-8";
+        notesFile.write(summary + "\n" + failures.concat(notes).join("\n") + "\n");
+        notesFile.close();
+    }
+    if (unattended) {
+        $.global.AE_SELFTEST.report(failed === 0, summary, failures.concat(notes));
+    } else {
+        alert(summary + "\n\n" + failures.concat(notes).join("\n"));
+    }
 }());

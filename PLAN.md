@@ -3,8 +3,8 @@
 Current plan. Git history holds how it got here.
 
 **Status:** v9 (Ring, Globe, Depth Flow, 2D ellipse) is on `main` and passes
-the Node checks and the AE self-tests. **v10 is planned, not started.** v10
-replaces the fixed layouts with one shapeable rig per dimension, then
+the Node checks and the AE self-tests. **v10 is in progress:** milestone 1
+(harness) is done; milestone 2 (effect spike) is next. v10 replaces the fixed layouts with one shapeable rig per dimension, then
 prepares the tool for free public release.
 
 ## Goal
@@ -91,7 +91,12 @@ last, from rendered frames.
   After Effects' own wording: 3D `Off` / `Towards Camera` / `Along Path` /
   `Towards Center`; 2D `Off` / `Along Path`. `Towards Camera` uses the
   active camera, or faces the viewer when the comp has none. Cards must
-  never appear mirrored or flipped.
+  never appear mirrored or flipped. Two measured AE facts (AE 2026,
+  2026-10-11): in expressions `thisComp.activeCamera` is never `null`; with
+  no camera it is AE's default camera at `[w/2, h/2, -1777.78]` (1280 wide).
+  And `lookAt` aims the layer's +Z at the target while a layer's front faces
+  −Z, so v9's Orientation shows every card's back, upside down (the reported
+  Ring case: all 8 cards mirrored, facing −1).
 - **Other Cards:** cards away from the front card blend toward these values
   over `Range` card steps (default 1). Rotation is signed by side (left and
   right cards turn opposite ways) for Cover Flow. The front card is never
@@ -211,9 +216,14 @@ installed one, and taste in preset values.
 
 ## Milestones
 
-1. **Harness.** Make the AE self-test follow the unattended `AE_SELFTEST`
-   contract (no `alert`, no `app.newProject`, report once). Add the look
-   checks and run them on v9 to reproduce the reported rotation issue.
+1. **Harness** (done). The self-test follows the unattended `AE_SELFTEST`
+   contract, cleans up its `ACST` comps, and writes its notes to
+   `%TEMP%/AutoCarousel-SelfTest-notes.txt`. `tests/AutoCarousel-LookChecks.jsx`
+   samples card corners through probe expressions and reports mirrored,
+   turned away, not upright, sudden flip, wrong front card, and out of
+   frame; a sanity case proves it flags a mirrored card. The reported v9
+   Ring case runs as a diagnostic (v9 is not changed). Last run: AE 2026,
+   2026-10-11, 9 passed, 0 failed.
 2. **Effect spike.** In real AE, prove: creating the pseudo-effect `.ffx`
    files, applying them by script, reading parameters by index from
    expressions, a Layer control inside the pseudo effect, and section

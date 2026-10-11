@@ -16,6 +16,7 @@ const sources = [
     path.join(jsxRoot, "Carousel3D.jsx"),
     path.join(jsxRoot, "PathCarousel.jsx"),
     path.join(jsxRoot, "hostscript.jsx"),
+    path.join(__dirname, "AutoCarousel-LookChecks.jsx"),
     path.join(__dirname, "AutoCarousel-SelfTest.jsx")
 ];
 
@@ -25,7 +26,6 @@ function withoutDirectives(source) {
 
 const prelude = [
     "//@target aftereffects",
-    "var ACST_AUTOMATED = true;",
     scope === "2d" ? 'var ACST_SCOPE = "2D";' : "",
     ""
 ].join("\n");
