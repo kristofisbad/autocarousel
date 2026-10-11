@@ -604,9 +604,19 @@ function acWriteCard(layer, mode, shape, instanceId, slot, count, seed, controll
     }
 }
 
+// Clears this rig's owned expressions from every transform property (also
+// the X/Y/Z Rotation an earlier build used), leaving any other expression.
 function acClearOwnedExpressions(layer, mode, instanceId) {
-    var properties = acControlledProperties(layer, mode);
-    for (var p = 0; p < properties.length; p++) if (acIsOwnedExpression(properties[p].expression, instanceId)) properties[p].expression = "";
+    var names = ["ADBE Position", "ADBE Orientation", "ADBE Rotate X", "ADBE Rotate Y", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"];
+    var cleared = 0;
+    for (var i = 0; i < names.length; i++) {
+        var property = acLayerTransformProperty(layer, names[i]);
+        if (property && acIsOwnedExpression(property.expression, instanceId)) {
+            property.expression = "";
+            cleared++;
+        }
+    }
+    return cleared;
 }
 
 // Rewrites every card for its slot; the effect, settings, and keys stay.
@@ -907,20 +917,42 @@ function acRemoveOrDetachController(controller, instanceId) {
     } else controller.remove();
 }
 
+// Remove works on incomplete rigs too (a deleted card, an edited
+// expression, a duplicated controller): it only touches resources tagged
+// with this rig's ID, so cleaning them up is always safe.
 function acRemoveCarouselInstance(instanceId) {
+    var id = acValidateInstanceId(instanceId);
     var comp = acActiveComp();
-    var info = acResolveInstance(comp, instanceId);
+    var controllers = [];
+    var cards = [];
+    var tagged = [];
+    for (var i = 1; i <= comp.numLayers; i++) {
+        var layer = comp.layer(i);
+        var info = acReadMetadata(layer.comment);
+        if (info.valid && info.data.id === id) {
+            if (info.data.role === "Controller") controllers.push(layer);
+            else cards.push(layer);
+        } else tagged.push(layer);
+    }
+    var strays = [];
+    for (var t = 0; t < tagged.length; t++) {
+        var props = acControlledProperties(tagged[t], tagged[t].threeDLayer ? "3D" : "2D");
+        for (var p = 0; p < props.length; p++) if (acIsOwnedExpression(props[p].expression, id)) { strays.push(tagged[t]); break; }
+    }
+    if (!controllers.length && !cards.length && !strays.length) throw new Error("The carousel no longer exists in this composition.");
     app.beginUndoGroup("AutoCarousel Remove");
     try {
-        for (var i = 0; i < info.cards.length; i++) {
-            acClearOwnedExpressions(info.cards[i], info.mode, instanceId);
-            acRestoreCardMetadata(info.cards[i], instanceId, info.mode === "3D");
+        for (var c = 0; c < cards.length; c++) {
+            var mode = acReadMetadata(cards[c].comment).data.mode;
+            acClearOwnedExpressions(cards[c], mode, id);
+            acRestoreCardMetadata(cards[c], id, mode === "3D");
         }
-        acRemoveOrDetachController(info.controller, instanceId);
+        for (var s = 0; s < strays.length; s++) acClearOwnedExpressions(strays[s], strays[s].threeDLayer ? "3D" : "2D", id);
+        for (var k = 0; k < controllers.length; k++) acRemoveOrDetachController(controllers[k], id);
     } finally {
         app.endUndoGroup();
     }
-    return {cards: info.cards.length};
+    return {cards: cards.length};
 }
 
 function acSelectController(instanceId) {

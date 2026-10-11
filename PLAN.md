@@ -157,7 +157,9 @@ them parallel (Off).
   once. **Bake** (`Frame` / `Work area`)
   writes the evaluated values (static values stay one value, keys are
   reduced) and refuses user keys in the range. **Remove** clears owned
-  expressions and restores each card's original 2D/3D state. Both touch
+  expressions and restores each card's original 2D/3D state; it also works
+  on a rig changed by hand (it only touches resources tagged with the rig's
+  ID), so a damaged rig always has a way out. Both touch
   owned resources only; a controller with user additions (effects,
   content, markers, keys, expressions, comment text) is detached rather than
   deleted.

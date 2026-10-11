@@ -251,6 +251,26 @@
         assertRestored(cards, "detach");
     });
 
+    test("Remove cleans up a rig changed by hand", function () {
+        var comp = addComp("damaged remove");
+        var cards = addCards(comp, 5, "Damaged");
+        var result = create(comp, cards, "2D", "ellipse");
+        var gone = cards[4];
+        cards = cards.slice(0, 4);
+        gone.remove();
+        acLayerTransformProperty(cards[1], "ADBE Opacity").expressionEnabled = false;
+        var threw = false;
+        try { acResolveInstance(comp, result.id); } catch (e) { threw = true; }
+        assert(threw, "A damaged rig still resolved as healthy.");
+        var removed = acRemoveCarouselInstance(result.id);
+        assert(removed.cards === 4, "Remove did not find the remaining cards.");
+        assertRestored(cards, "damaged remove");
+        assert(acFindControllerById(comp, result.id) === null, "Remove left the controller.");
+        var again = false;
+        try { acRemoveCarouselInstance(result.id); } catch (e2) { again = e2.description.indexOf("no longer exists") !== -1; }
+        assert(again, "A second Remove did not report the rig is gone.");
+    });
+
     test("Add, release, and reorder keep settings and keys", function () {
         var comp = addComp("card list");
         var cards = addCards(comp, 5, "List");

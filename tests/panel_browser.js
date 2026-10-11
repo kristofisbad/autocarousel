@@ -243,7 +243,7 @@ async function main() {
         await select("#carouselSelect", "ac_9");
         await wait(150);
         check(((await lastCall("cepSelectController")) || {}).id === "ac_9", "Choosing a rig did not select its controller");
-        check((await text("#statusLine")) === "This carousel is incomplete and cannot be changed safely.", "Unhealthy rig not explained");
+        check((await text("#statusLine")) === "This carousel was changed by hand. Remove still works; other actions are off.", "Unhealthy rig not explained");
         await select("#carouselSelect", "");
         await size(260, 600);
         await shot("create-3d-260");

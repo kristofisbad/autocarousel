@@ -310,7 +310,7 @@
         render();
         var carousel = selectedCarousel();
         if (carousel) mutate("cepSelectController", {id: selectedId}, false, function () {
-            if (!carousel.healthy) setStatus("This carousel is incomplete and cannot be changed safely.");
+            if (!carousel.healthy) setStatus("This carousel was changed by hand. Remove still works; other actions are off.");
         });
     });
     byId("mode3dBtn").addEventListener("click", function () { mode = "3D"; if (State.shapesFor("3D").every(function (s) { return s.key !== shape; })) shape = "linear"; presetIndex = 0; render(); });

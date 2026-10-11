@@ -134,9 +134,11 @@ bigger or smaller cards, scale Spacing, Width, Height, and Depth with them.
 | Angled row | 3D, Linear, Default | Linear: Spacing 440. Carousel Transform: Y Rotation −35. Other Cards: Opacity 80 |
 | Tilted billboard ring | 3D, Ellipse, Default | Ellipse: Width 1300, Depth 1300. Carousel Transform: Scale 85, X Rotation 22. Card Transform: Auto-Orient Towards Camera |
 | Wheel | 2D, Ellipse, Default | Ellipse: Width 760, Height 760. Carousel Transform: Scale 80. Card Transform: Auto-Orient Along Path |
-| Hand of cards | 2D, Ellipse, Arc | Ellipse: Width 1700, Height 1700, Arc 60. Other Cards: Scale 90 |
+| Hand of cards | 2D, Ellipse, Arc | Ellipse: Width 1700, Height 1700, Arc 60. Carousel Transform: Position 700 px above the comp center (960, −160 in a 1920×1080 comp). Other Cards: Scale 90 |
 
-To animate any of them, keyframe **Animation > Front Card** (for example 0
+In a 2D Ellipse the front card sits at the bottom, Height ÷ 2 below the
+Position crosshair; move Position up by that much to bring a big ellipse's
+front card back into frame. To animate any of them, keyframe **Animation > Front Card** (for example 0
 at one second and 3 at three seconds) or set **Speed**.
 
 ## Manage a carousel
@@ -177,10 +179,10 @@ download link appears below it.
 
 - Carousels from older AutoCarousel versions are not listed, changed, or
   migrated.
-- A carousel whose ownership was damaged (for example by duplicating the
-  controller or editing the generated expressions) is listed but cannot be
-  changed safely. Bake or Remove it before editing it by hand, or recreate
-  it.
+- A carousel changed by hand (for example a card layer deleted, the
+  controller duplicated, or a generated expression edited) is listed with a
+  note; only **Remove** works on it, and it cleans up everything AutoCarousel
+  added.
 - Live expressions do not follow an outer precomposition's time stretch the
   way keyframes do. Bake before retiming a precomposed carousel.
 - Point controls reset to the center of a 1920×1080 composition; in other
