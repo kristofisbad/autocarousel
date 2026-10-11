@@ -218,7 +218,7 @@ function acBuildControllerLookup(instanceId, indexHint) {
 // compiles, and rereads every expression's text.
 var AC_MATH_DEPENDENCIES = {
     acmSlot: [], acmWeight: [], acmRandom: [], acmAdd: [], acmSub: [], acmMul: [], acmDot: [], acmCross: [],
-    acmNorm: [], acmRotate: [], acmEuler: [], acmBlend: [],
+    acmNorm: [], acmRotate: [], acmEuler: [], acmBlend: [], acmEdgeFade: [],
     acmShape: ["acmSlot", "acmNorm"],
     acmPathTable: ["acmAdd", "acmMul", "acmSub", "acmDot"],
     acmPathAt: ["acmAdd", "acmSub", "acmMul", "acmNorm"],
@@ -228,7 +228,7 @@ var AC_MATH_DEPENDENCIES = {
     acmToParent: ["acmNorm", "acmSub", "acmMul", "acmDot", "acmCross"]
 };
 function acMathFunction(name) {
-    var functions = {acmSlot: acmSlot, acmWeight: acmWeight, acmRandom: acmRandom, acmAdd: acmAdd, acmSub: acmSub, acmMul: acmMul, acmDot: acmDot, acmCross: acmCross, acmNorm: acmNorm, acmRotate: acmRotate, acmShape: acmShape, acmPathTable: acmPathTable, acmPathAt: acmPathAt, acmFrame: acmFrame, acmCameraFrame: acmCameraFrame, acmFaceEye: acmFaceEye, acmToParent: acmToParent, acmEuler: acmEuler, acmBlend: acmBlend};
+    var functions = {acmSlot: acmSlot, acmWeight: acmWeight, acmRandom: acmRandom, acmAdd: acmAdd, acmSub: acmSub, acmMul: acmMul, acmDot: acmDot, acmCross: acmCross, acmNorm: acmNorm, acmRotate: acmRotate, acmShape: acmShape, acmPathTable: acmPathTable, acmPathAt: acmPathAt, acmFrame: acmFrame, acmCameraFrame: acmCameraFrame, acmFaceEye: acmFaceEye, acmToParent: acmToParent, acmEuler: acmEuler, acmBlend: acmBlend, acmEdgeFade: acmEdgeFade};
     if (typeof functions[name] !== "function") throw new Error("Carousel math is missing " + name + ".");
     return functions[name];
 }
@@ -1075,6 +1075,17 @@ function acCardPrelude(mode, shape, instanceId, slot, count, seed, controllerInd
         "return g;\n}\n";
     if (geometry === "full") text += "var g = acGeometry();\n";
     return text;
+}
+
+// The Opacity expression body shared by both dimensions. Open shapes
+// (Linear, Path, Ellipse with Arc under 360) fade cards at the wrap.
+function acOpacityBody(mode, shape) {
+    var index = acSchemaIndex(mode, shape);
+    var open = shape === "linear" || shape === "path" ? "true" : (shape === "ellipse" ? "acv(" + index.arc + ") < 359.999" : "false");
+    return "var acOO = acv(" + index.otherOpacity + ");\n" +
+        "var acOpen = " + open + ";\n" +
+        "var acI = acOO !== 100 || acOpen ? acSlot() : null;\n" +
+        "value * acv(" + index.opacity + ") / 100 * (acOO === 100 ? 1 : acmBlend(1, acOO / 100, acWeight(acI))) * (acOpen ? acmEdgeFade(acI.distance, n, true) : 1);";
 }
 
 var AC_EXPRESSION_END = "\n} catch (acError) { value; }";

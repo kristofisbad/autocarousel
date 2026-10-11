@@ -68,6 +68,10 @@ close(s.acmPathAt(open, 150).p[0], 150, "Open path continues straight past its e
 var curve = s.acmPathTable([[0, 0], [100, 0]], [[0, 0], [0, -60]], [[0, 60], [0, 0]], false);
 check(curve.total > 100, "Bezier tangents bend the path");
 close(s.acmWeight(0.5, 1), 0.5, "Other Cards weight");
+close(s.acmEdgeFade(3.5, 7, true), 0, "An open shape hides the card at the wrap");
+close(s.acmEdgeFade(3.25, 7, true), 0.5, "An open shape fades the card before the wrap");
+close(s.acmEdgeFade(3, 7, true), 1, "An open shape keeps the other cards");
+close(s.acmEdgeFade(3.5, 7, false), 1, "A closed shape never fades");
 close(s.acmWeight(3, 1), 1, "Other Cards weight clamps");
 check(s.acmRandom(1, 12345, 1) === s.acmRandom(1, 12345, 1) && s.acmRandom(1, 12345, 1) !== s.acmRandom(2, 12345, 1), "Random is not repeatable per seed");
 

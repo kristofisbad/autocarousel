@@ -86,6 +86,8 @@ sandbox.AC_PRESETS.forEach(function (preset) {
         var position = evaluateExpression(expressions["ADBE Position"], preset.mode, preset.shape, preset.values, [0, 0, 0]);
         close(position[0], cards[i].center[0], label + " X");
         close(position[1], cards[i].center[1], label + " Y");
+        var opacity = evaluateExpression(expressions["ADBE Opacity"], preset.mode, preset.shape, preset.values, 100);
+        close(opacity / 100, cards[i].opacity, label + " opacity");
         var scale = evaluateExpression(expressions["ADBE Scale"], preset.mode, preset.shape, preset.values, [100, 100, 100]);
         close(scale[0] / 100, cards[i].scale, label + " scale");
         if (preset.mode === "3D") {

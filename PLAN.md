@@ -84,7 +84,9 @@ them parallel (Off).
 
 - **Front Card:** which card is in front, in card steps. Fractional values
   move between cards. Cards wrap around forever, so keyframing Front Card
-  (with `loopOut` if wanted) never runs out of cards. **Speed** adds card
+  (with `loopOut` if wanted) never runs out of cards. On open shapes
+  (Linear, Path, Ellipse with Arc under 360) a card fades out over the last
+  half card step before the wrap and back in after it (`acmEdgeFade`). **Speed** adds card
   steps per second (0 = still, sign = direction). New rigs start at 0.
 - **Linear:** cards on a straight line through the controller, `Spacing` px
   apart, the front card at the center.

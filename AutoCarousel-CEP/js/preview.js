@@ -65,7 +65,7 @@
             var q = acmRotate([signs[c][0] * CARD[0] / 2 * size, signs[c][1] * CARD[1] / 2 * size, 0], rx, ry, rz);
             corners.push(project(acmAdd(world, acmAdd(acmAdd(acmMul(frame[0], q[0]), acmMul(frame[1], q[1])), acmMul(frame[2], q[2])))));
         }
-        return {index: index, center: world, frame: frame, rotation: [rx, ry, rz], scale: size, corners: corners, depth: world[2], opacity: v.opacity / 100 * acmBlend(1, v.otherOpacity / 100, w)};
+        return {index: index, center: world, frame: frame, rotation: [rx, ry, rz], scale: size, corners: corners, depth: world[2], opacity: v.opacity / 100 * acmBlend(1, v.otherOpacity / 100, w) * edgeFade(shape, v, g.distance, count)};
     }
 
     function card2D(shape, v, index, count) {
@@ -83,7 +83,13 @@
             corners.push([world[0] + q[0], world[1] + q[1]]);
         }
         // 2D stacking follows Order: the card nearest the front is on top.
-        return {index: index, center: world, corners: corners, depth: g.distance, angle: angle, scale: size, opacity: v.opacity / 100 * acmBlend(1, v.otherOpacity / 100, w)};
+        return {index: index, center: world, corners: corners, depth: g.distance, angle: angle, scale: size, opacity: v.opacity / 100 * acmBlend(1, v.otherOpacity / 100, w) * edgeFade(shape, v, g.distance, count)};
+    }
+
+    // Matches the Opacity expression: open shapes fade at the wrap.
+    function edgeFade(shape, v, distance, count) {
+        var open = shape === "linear" || shape === "path" || (shape === "ellipse" && v.arc < 359.999);
+        return acmEdgeFade(distance, count, open);
     }
 
     function project(point) {

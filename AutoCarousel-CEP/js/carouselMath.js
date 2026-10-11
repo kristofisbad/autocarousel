@@ -199,6 +199,13 @@ function acmEuler(frame) {
     return [a * k, b * k, c * k];
 }
 
+// Opacity factor that hides the wrap of open shapes: a card fades out over
+// the last half card step before it jumps to the other end, and back in.
+function acmEdgeFade(distance, count, open) {
+    if (!open) return 1;
+    return Math.max(0, Math.min(1, (count / 2 - distance) / 0.5));
+}
+
 // Blends the front card's value toward the Other Cards value.
 function acmBlend(front, other, weight) {
     return front + (other - front) * weight;

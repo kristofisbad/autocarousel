@@ -43,9 +43,8 @@ function ac2DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
         "var acOS = acv(" + index.otherScale + ");\n" +
         "var acK = acv(" + index.scale + ") / 100 * (acOS === 100 ? 1 : acmBlend(1, acOS / 100, acWeight(acSlot()))) * Math.sqrt(acX[0] * acX[0] + acX[1] * acX[1]);\n" +
         "[value[0] * acK, value[1] * acK];" + AC_EXPRESSION_END;
-    expressions["ADBE Opacity"] = acCardPrelude("2D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend"]) +
-        "var acOO = acv(" + index.otherOpacity + ");\n" +
-        "value * acv(" + index.opacity + ") / 100 * (acOO === 100 ? 1 : acmBlend(1, acOO / 100, acWeight(acSlot())));" + AC_EXPRESSION_END;
+    expressions["ADBE Opacity"] = acCardPrelude("2D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend", "acmEdgeFade"]) +
+        acOpacityBody("2D", shape) + AC_EXPRESSION_END;
     return expressions;
 }
 

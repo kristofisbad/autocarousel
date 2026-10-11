@@ -53,8 +53,7 @@ function ac3DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
         "var acX = ctrl.toWorldVec([1, 0, 0]);\n" +
         "var acK = acv(" + index.scale + ") / 100 * (acOS === 100 ? 1 : acmBlend(1, acOS / 100, acWeight(acSlot()))) * Math.sqrt(acmDot(acX, acX));\n" +
         "[value[0] * acK, value[1] * acK, value[2] * acK];" + AC_EXPRESSION_END;
-    expressions["ADBE Opacity"] = acCardPrelude("3D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend"]) +
-        "var acOO = acv(" + index.otherOpacity + ");\n" +
-        "value * acv(" + index.opacity + ") / 100 * (acOO === 100 ? 1 : acmBlend(1, acOO / 100, acWeight(acSlot())));" + AC_EXPRESSION_END;
+    expressions["ADBE Opacity"] = acCardPrelude("3D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend", "acmEdgeFade"]) +
+        acOpacityBody("3D", shape) + AC_EXPRESSION_END;
     return expressions;
 }

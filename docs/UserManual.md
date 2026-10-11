@@ -74,6 +74,9 @@ shape.
   Front Card freely (add `loopOut()` for endless loops). On a Sphere, Front
   Card spins the sphere by one card's share of a turn per step; at 0, card 0
   is in front.
+- On open shapes (Linear, Path, and Ellipse with Arc under 360) a card fades
+  out just before it wraps to the other end and fades back in, so the wrap
+  never pops on screen.
 - **Speed:** card steps per second added on top of Front Card. 0 keeps the
   carousel still; negative values move the other way. New carousels start
   at 0.

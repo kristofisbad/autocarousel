@@ -140,6 +140,9 @@
                     inFrame: shape === "ellipse" || shape === "sphere",
                     samples: 31
                 }, mode + " " + shape);
+                // Open shapes hide the card at the wrap (slot -3 of 6 at time 0).
+                if (shape === "linear" || shape === "path") near(acLayerTransformProperty(cards[3], "ADBE Opacity").valueAtTime(0, false), 0, 0.01, "Card at the wrap opacity");
+                if (shape === "ellipse") near(acLayerTransformProperty(cards[3], "ADBE Opacity").valueAtTime(0, false), 100, 0.01, "Closed ellipse card opacity");
                 // The front card sits on the controller at defaults (not Sphere).
                 if (shape !== "sphere") {
                     var center = screenPosition(comp, cards[0], 0);
