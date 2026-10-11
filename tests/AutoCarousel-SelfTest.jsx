@@ -1,9 +1,6 @@
 //@target aftereffects
-//@include "../AutoCarousel-CEP/js/carouselMath.js"
 //@include "../AutoCarousel-CEP/js/presets.js"
-//@include "../AutoCarousel-CEP/jsx/CarouselShared.jsx"
-//@include "../AutoCarousel-CEP/jsx/Carousel3D.jsx"
-//@include "../AutoCarousel-CEP/jsx/Carousel2D.jsx"
+//@include "../AutoCarousel-CEP/jsx/hostscript.jsx"
 //@include "AutoCarousel-LookChecks.jsx"
 
 // AutoCarousel v10 self-test. Runs unattended through the skill's
@@ -372,6 +369,46 @@
         var result3D = create(comp, cards3D, "3D", "ellipse");
         assertLive(comp, result3D.id, cards3D, "3D parented");
         lookCheck(comp, cards3D, {maxRoll: 2, minFacing: 0.2, samples: 3}, "3D parented");
+    });
+
+    // The panel bridge, called with JSON text exactly as the panel sends it.
+    test("Bridge endpoints answer the panel", function () {
+        var comp = addComp("bridge");
+        function call(fn, payload) {
+            var text = fn(payload === undefined ? undefined : acHostJsonValue(payload, 0));
+            return eval("(" + text + ")");
+        }
+        var empty = call(cepGetContext);
+        assert(empty.ok && empty.data.compId === String(comp.id) && empty.data.carousels.length === 0, "Context is wrong for an empty comp.");
+        var cards = addCards(comp, 5, "Bridge");
+        selectOnly(comp, cards);
+        var context = call(cepGetContext);
+        assert(context.data.usable2D === 5 && context.data.usable3D === 5, "Usable counts are wrong.");
+        var stale = call(cepCreateCarousel, {expectedCompId: "999999", mode: "2D", shape: "linear", values: {}});
+        assert(!stale.ok && stale.summary.indexOf("active composition changed") !== -1, "A stale comp was not refused.");
+        var bad = call(cepCreateCarousel, {expectedCompId: String(comp.id), mode: "2D", shape: "linear", values: {pathLayer: 1}});
+        assert(!bad.ok && bad.summary.indexOf("Unknown setting") !== -1, "An invalid setting was not refused.");
+        var created = call(cepCreateCarousel, {expectedCompId: String(comp.id), mode: "2D", shape: "ellipse", values: AC_PRESETS[3].values});
+        assert(created.ok && created.code === "CREATED" && created.summary === "Created Carousel 1 with 5 cards.", "Create answered " + created.summary);
+        var id = created.data.id;
+        var listed = call(cepGetContext).data.carousels[0];
+        assert(listed.id === id && listed.healthy && listed.cards.length === 5 && listed.cards[0].layerId === cards[0].id, "The rig is not listed with its cards.");
+        var target = {expectedCompId: String(comp.id), id: id};
+        assert(call(cepSelectController, target).ok && comp.selectedLayers.length === 1 && comp.selectedLayers[0] === rig(comp, id).controller, "Choosing the rig did not select its controller.");
+        var ids = [];
+        for (var i = listed.cards.length - 1; i >= 0; i--) ids.push(listed.cards[i].layerId);
+        assert(call(cepReorderCards, {expectedCompId: String(comp.id), id: id, layerIds: ids}).ok, "Reorder failed.");
+        assert(rig(comp, id).cards[0] === cards[4], "Reorder did not apply.");
+        assert(call(cepSelectCard, {expectedCompId: String(comp.id), id: id, layerId: cards[2].id}).ok && comp.selectedLayers[0] === cards[2], "Card select failed.");
+        var released = call(cepReleaseCard, {expectedCompId: String(comp.id), id: id, layerId: cards[2].id});
+        assert(released.ok && released.summary === "Released Bridge 3.", "Release answered " + released.summary);
+        selectOnly(comp, [cards[2]]);
+        assert(call(cepAddCards, target).summary === "Added 1 card.", "Add did not report one card.");
+        assert(call(cepOrderCarousel, target).ok, "Order failed.");
+        var baked = call(cepBakeCarousel, {expectedCompId: String(comp.id), id: id, kind: "frame"});
+        assert(baked.ok && baked.summary === "Baked the current frame." && call(cepGetContext).data.carousels.length === 0, "Bake through the bridge failed.");
+        var gone = call(cepRemoveCarousel, target);
+        assert(!gone.ok && gone.summary.indexOf("no longer exists") !== -1, "A baked rig was still removable.");
     });
 
     if (scope !== "2D") {

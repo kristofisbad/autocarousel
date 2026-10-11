@@ -3,9 +3,9 @@
 Current plan. Git history holds how it got here.
 
 **Status:** v9 (Ring, Globe, Depth Flow, 2D ellipse) is on `main` and passes
-the Node checks and the AE self-tests. **v10 is in progress:** milestones 1–4
-(harness, effect, core rig, Path and Sphere) are done on the host; the
-panel (milestone 5) is next and still speaks v9. v10 replaces the fixed layouts with one shapeable rig per dimension, then
+the Node checks and the AE self-tests. **v10 is in progress:** milestones 1–5
+(harness, effect, core rig, Path and Sphere, panel) are done; docs
+(milestone 6) are next. README and the user manual still describe v9. v10 replaces the fixed layouts with one shapeable rig per dimension, then
 prepares the tool for free public release.
 
 ## Goal
@@ -186,9 +186,11 @@ is expected to work and is marked untested.
 | `AutoCarousel-CEP/jsx/hostscript.jsx` | Bridge endpoints; validates every payload value |
 | `AutoCarousel-CEP/ffx/` | One generated pseudo-effect `.ffx` per dimension and shape |
 | `tools/ffx.js`, `tools/build-ffx.js` | `.ffx` writer and generator (`--check` reports stale files) |
+| `AutoCarousel-CEP/js/carouselSchema.js` | The effect schema (ES3, single source): host, `.ffx` generator, and panel preview |
 | `AutoCarousel-CEP/js/presets.js` | Preset values (single source) |
+| `AutoCarousel-CEP/js/preview.js` | Static preview; places cards with the same math and order of operations as the expressions |
 | `AutoCarousel-CEP/js/carouselMath.js` | The one source of the carousel math (ES3): the panel preview loads it, the host includes it, and the host copies each function's source into the card expressions |
-| `AutoCarousel-CEP/js/app.js`, `panelState.js`, `index.html`, `css/style.css` | Panel |
+| `AutoCarousel-CEP/js/app.js`, `panelState.js`, `index.html`, `css/style.css` | Panel (renders rebuild only when their data changed, so a refresh never replaces a control under the pointer) |
 | `tools/build-zxp.js` | Builds and signs the release `.zxp` |
 
 Host code stays ES3. Keep the rig code independent of the panel so the panel
@@ -249,8 +251,15 @@ installed one, and taste in preset values.
    in both dimensions, all sections, v10 ownership, Create, Order, Bake,
    Remove, card list edits, the JavaScript-engine check, and first preset
    values. AE self-test: 19 passed, 0 failed (AE 2026, 2026-10-11).
-5. **Panel.** Shape and Preset create view, preview, Manage cleanup, card
-   list, update note.
+5. **Panel** (done). Create (2D/3D, Shape, Preset, preview, count), Manage
+   (Order for 2D, Bake, Remove, card list with drag and keyboard reorder,
+   select, release, Add Selected Layers), one message line, and the update
+   note (inactive until the version file URL exists). Checks:
+   `tests/panel_state_smoke.js` (state, presets, card moves, update note,
+   and the preview matching the generated expressions) and
+   `tests/panel_browser.js` (headless Chrome with a scripted host, narrow
+   and wide screenshots). AE self-test: 20 passed, 0 failed (AE 2026,
+   2026-10-11), including the bridge endpoints.
 6. **Docs.** Rewrite `README.md` and `docs/UserManual.md` for v10. Update
    `AGENTS.md` (v10 tags, file names, commands). Trim this plan to the
    shipped contract.

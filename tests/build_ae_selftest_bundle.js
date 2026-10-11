@@ -14,10 +14,13 @@ const toolRoot = path.join(__dirname, "..");
 const cepRoot = path.join(toolRoot, "AutoCarousel-CEP");
 const sources = [
     path.join(cepRoot, "js", "carouselMath.js"),
+    path.join(cepRoot, "js", "carouselSchema.js"),
     path.join(cepRoot, "js", "presets.js"),
     path.join(cepRoot, "jsx", "CarouselShared.jsx"),
     path.join(cepRoot, "jsx", "Carousel3D.jsx"),
     path.join(cepRoot, "jsx", "Carousel2D.jsx"),
+    path.join(cepRoot, "jsx", "hostscript.jsx"),
+    path.join(cepRoot, "jsx", "hostscript.jsx"),
     path.join(__dirname, "AutoCarousel-LookChecks.jsx"),
     path.join(__dirname, "AutoCarousel-SelfTest.jsx")
 ];

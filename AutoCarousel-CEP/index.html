@@ -4,85 +4,60 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>AutoCarousel</title>
-    <link rel="stylesheet" href="css/style.css?v=9">
+    <link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
     <div class="app-shell">
         <header class="topbar">
-            <div class="brand-row">
-                <div>
-                    <h1>AutoCarousel</h1>
-                    <p>Live carousel rigs for After Effects</p>
-                </div>
-            </div>
             <label for="carouselSelect">Carousel</label>
             <div class="select-wrap">
                 <select id="carouselSelect">
                     <option value="">New</option>
                 </select>
             </div>
-            <p id="statusLine" class="status" aria-live="polite">Open a composition and select at least four cards.</p>
+            <p id="statusLine" class="status" aria-live="polite" hidden></p>
+            <p id="updateNote" class="update-note" hidden>A new version is available. <a id="updateLink" href="#">Download</a></p>
         </header>
 
         <main>
             <section id="createState">
-                <div class="mode-switch" aria-label="Mode">
-                    <button id="mode3dBtn" class="mode active" type="button" aria-pressed="true">3D</button>
+                <div class="mode-switch" role="group" aria-label="Dimension">
                     <button id="mode2dBtn" class="mode" type="button" aria-pressed="false">2D</button>
+                    <button id="mode3dBtn" class="mode active" type="button" aria-pressed="true">3D</button>
                 </div>
 
-                <div id="layoutGroup" class="field">
-                    <label for="layoutSelect">Layout</label>
-                    <div class="select-wrap">
-                        <select id="layoutSelect">
-                            <option value="ring">Ring</option>
-                            <option value="globe">Globe</option>
-                            <option value="depth">Depth Flow</option>
-                        </select>
-                    </div>
+                <div class="field">
+                    <label for="shapeSelect">Shape</label>
+                    <div class="select-wrap"><select id="shapeSelect"></select></div>
+                </div>
+
+                <div class="field">
+                    <label for="presetSelect">Preset</label>
+                    <div class="select-wrap"><select id="presetSelect"></select></div>
                 </div>
 
                 <div class="preview-frame">
-                    <canvas id="previewCanvas" width="720" height="360" aria-label="Carousel preview"></canvas>
+                    <canvas id="previewCanvas" aria-label="Preset preview"></canvas>
                     <span id="selectedCount">0 usable cards</span>
                 </div>
 
-                <div class="fields">
-                    <div class="field scrub-field" data-field="radius"><label for="radiusInput" title="Drag to adjust; double-click to reset">Radius</label><input class="scrub-input" id="radiusInput" type="number" min="1" max="5000" step="10" value="500" data-default="500" data-scrub-step="2" title="Composition pixels"></div>
-                    <div class="field scrub-field" data-field="arc"><label for="arcInput" title="Drag to adjust; double-click to reset">Arc</label><input class="scrub-input" id="arcInput" type="number" min="1" max="360" step="1" value="360" data-default="360" data-scrub-step="0.5" title="Degrees; 360 closes the ring"></div>
-                    <div class="field scrub-field" data-field="tiltX"><label for="tiltXInput" title="Drag to adjust; double-click to reset">Tilt X</label><input class="scrub-input" id="tiltXInput" type="number" min="-180" max="180" step="1" value="0" data-default="0" data-scrub-step="0.25" title="Degrees"></div>
-                    <div class="field scrub-field" data-field="tiltY"><label for="tiltYInput" title="Drag to adjust; double-click to reset">Tilt Y</label><input class="scrub-input" id="tiltYInput" type="number" min="-180" max="180" step="1" value="0" data-default="0" data-scrub-step="0.25" title="Degrees"></div>
-                    <div class="field scrub-field" data-field="length"><label for="lengthInput" title="Drag to adjust; double-click to reset">Length</label><input class="scrub-input" id="lengthInput" type="number" min="1" max="10000" step="10" value="1400" data-default="1400" data-scrub-step="4" title="Composition pixels"></div>
-                    <div class="field scrub-field" data-field="width"><label for="widthInput" title="Drag to adjust; double-click to reset">Width</label><input class="scrub-input" id="widthInput" type="number" min="1" max="10000" step="10" value="800" data-default="800" data-scrub-step="4" title="Composition pixels"></div>
-                    <div class="field scrub-field" data-field="height"><label for="heightInput" title="Drag to adjust; double-click to reset">Height</label><input class="scrub-input" id="heightInput" type="number" min="1" max="10000" step="10" value="400" data-default="400" data-scrub-step="4" title="Use the same value as Width for a circle"></div>
-                    <div class="field scrub-field" data-field="depth"><label for="depthInput" title="Drag to adjust; double-click to reset">Depth</label><input class="scrub-input" id="depthInput" type="number" min="0" max="100" step="1" value="50" data-default="50" data-scrub-step="0.25" title="0 to 100"></div>
-                    <label class="check-field" data-field="align"><input id="alignInput" type="checkbox"><span>Align</span></label>
-                    <div class="field scrub-field" data-field="offset"><label for="offsetInput" title="Drag to adjust; double-click to reset">Offset</label><input class="scrub-input" id="offsetInput" type="number" min="-360" max="360" step="1" value="0" data-default="0" data-scrub-step="0.5" title="Degrees"></div>
-                    <div class="field scrub-field" data-field="focus"><label for="focusInput" title="Drag to adjust; double-click to reset">Focus</label><input class="scrub-input" id="focusInput" type="number" min="0" max="100" step="1" value="35" data-default="35" data-scrub-step="0.25" title="0 to 100"></div>
-                </div>
-
-                <button id="mainActionBtn" class="primary" type="button">Create</button>
+                <button id="createBtn" class="primary" type="button">Create</button>
             </section>
 
             <section id="manageState" hidden>
-                <div class="manage-card">
-                    <p class="eyebrow">Selected carousel</p>
-                    <h2 id="manageName">Carousel</h2>
-                    <p id="manageStatus" class="manage-status">Ready</p>
-                </div>
                 <div class="action-grid">
-                    <button id="selectBtn" type="button">Select</button>
                     <button id="orderBtn" type="button">Order</button>
                     <button id="bakeBtn" type="button">Bake</button>
                     <button id="removeBtn" class="danger" type="button">Remove</button>
                 </div>
+                <ol id="cardList" class="card-list" aria-label="Cards in carousel order"></ol>
+                <button id="addCardsBtn" type="button" class="wide">Add Selected Layers</button>
             </section>
         </main>
     </div>
 
     <div id="dialogOverlay" class="dialog-overlay" hidden>
         <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
-            <p class="eyebrow">Captured target</p>
             <h2 id="dialogTitle">Bake</h2>
             <p id="dialogTarget"></p>
             <div id="bakeChoices" class="dialog-actions">
@@ -97,9 +72,11 @@
     </div>
 
     <script src="js/CSInterface.js"></script>
-    <script src="js/carousel3d.js?v=9"></script>
-    <script src="js/pathCarousel.js?v=9"></script>
-    <script src="js/panelState.js?v=9"></script>
-    <script src="js/app.js?v=9"></script>
+    <script src="js/carouselMath.js?v=10"></script>
+    <script src="js/carouselSchema.js?v=10"></script>
+    <script src="js/presets.js?v=10"></script>
+    <script src="js/preview.js?v=10"></script>
+    <script src="js/panelState.js?v=10"></script>
+    <script src="js/app.js?v=10"></script>
 </body>
 </html>

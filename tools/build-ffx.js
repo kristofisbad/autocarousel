@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds AutoCarousel-CEP/ffx/*.ffx from the effect schema in
-// CarouselShared.jsx. `--check` exits 1 when a committed file is stale.
+// AutoCarousel-CEP/js/carouselSchema.js. `--check` exits 1 when a committed file is stale.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -11,8 +11,8 @@ const root = path.join(__dirname, "..");
 const outDir = path.join(root, "AutoCarousel-CEP", "ffx");
 
 function loadHost() {
-    const sandbox = { $: { global: {} }, app: {}, CompItem: function () {}, MarkerValue: function () {} };
-    vm.runInNewContext(fs.readFileSync(path.join(root, "AutoCarousel-CEP", "jsx", "CarouselShared.jsx"), "utf8"), sandbox);
+    const sandbox = {};
+    vm.runInNewContext(fs.readFileSync(path.join(root, "AutoCarousel-CEP", "js", "carouselSchema.js"), "utf8"), sandbox);
     return sandbox;
 }
 

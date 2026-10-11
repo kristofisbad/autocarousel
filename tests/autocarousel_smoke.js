@@ -12,6 +12,7 @@ function check(condition, message) { if (!condition) failures.push(message); }
 function close(a, b, message, tolerance) { check(Math.abs(a - b) < (tolerance || 1e-6), message + ": " + a + " != " + b); }
 
 var math = read("AutoCarousel-CEP/js/carouselMath.js");
+var schemaSource = read("AutoCarousel-CEP/js/carouselSchema.js");
 var presetsSource = read("AutoCarousel-CEP/js/presets.js");
 var shared = read("AutoCarousel-CEP/jsx/CarouselShared.jsx");
 var threeD = read("AutoCarousel-CEP/jsx/Carousel3D.jsx");
@@ -23,7 +24,7 @@ function Folder() { this.exists = false; }
 function File() { this.exists = false; }
 var sandbox = {app: {project: null, beginUndoGroup: function () {}, endUndoGroup: function () {}}, CompItem: function () {}, MarkerValue: function (comment) { this.comment = comment; }, File: File, Folder: Folder};
 sandbox.$ = {global: sandbox, fileName: ""};
-vm.runInNewContext([math, presetsSource, shared, threeD, twoD, host].join("\n"), sandbox);
+vm.runInNewContext([math, schemaSource, presetsSource, shared, threeD, twoD, host].join("\n"), sandbox);
 var s = sandbox;
 
 // Ownership is v10 only.
@@ -160,12 +161,12 @@ s.AC_PRESETS.forEach(function (preset) {
 
 // Host stays ES3; generated resources stay within the contract.
 var prohibited = [/\blet\b/, /\bconst\b/, /=>/, /`/, /\.forEach\(/, /\.map\(/];
-[["carouselMath.js", math], ["presets.js", presetsSource], ["CarouselShared.jsx", shared], ["Carousel3D.jsx", threeD], ["Carousel2D.jsx", twoD], ["hostscript.jsx", host]].forEach(function (entry) {
+[["carouselMath.js", math], ["carouselSchema.js", schemaSource], ["presets.js", presetsSource], ["CarouselShared.jsx", shared], ["Carousel3D.jsx", threeD], ["Carousel2D.jsx", twoD], ["hostscript.jsx", host]].forEach(function (entry) {
     prohibited.forEach(function (pattern) { check(!pattern.test(entry[1]), "Prohibited ExtendScript syntax in " + entry[0] + ": " + pattern); });
 });
 var activeHost = shared + threeD + twoD + host;
 ["addCamera(", "addSolid(", "addNull(", "addLight(", "PathCarousel", "AC9|"].forEach(function (needle) { check(activeHost.indexOf(needle) === -1, "Host contains " + needle); });
-check(host.indexOf('//@include "../js/carouselMath.js"') !== -1, "Host does not include the shared math");
+check(host.indexOf('//@include "../js/carouselMath.js"') !== -1 && host.indexOf('//@include "../js/carouselSchema.js"') !== -1, "Host does not include the shared math and schema");
 check(shared.indexOf("app.endUndoGroup()") !== -1 && (shared.match(/beginUndoGroup/g) || []).length === (shared.match(/endUndoGroup/g) || []).length, "Undo groups are unbalanced");
 check(/<Host Name="AEFT" Version="\[22\.0,/.test(manifest), "Manifest host range is not 22.0+");
 

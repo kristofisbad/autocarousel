@@ -15,7 +15,7 @@ var AC_PRESETS = [
     {mode: "3D", shape: "linear", name: "Stack", values: {spacing: 0, otherZ: 400, otherScale: 95, range: 4, randRot: 4}},
     {mode: "3D", shape: "linear", name: "Cloud", values: {spacing: 250, randX: 300, randY: 200, randZ: 600, randRot: 10}},
     {mode: "3D", shape: "ellipse", name: "Default", values: {}},
-    {mode: "3D", shape: "ellipse", name: "Ring", values: {width: 1100, depth: 1100, rotX: -10, autoOrient: 3}},
+    {mode: "3D", shape: "ellipse", name: "Ring", values: {width: 1100, depth: 1100, rotX: 12, autoOrient: 3}},
     {mode: "3D", shape: "ellipse", name: "Arc", values: {width: 1600, depth: 1600, arc: 120, autoOrient: 3}},
     {mode: "3D", shape: "path", name: "Default", values: {}},
     {mode: "3D", shape: "sphere", name: "Default", values: {}},

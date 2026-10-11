@@ -1,285 +1,267 @@
 (function () {
     "use strict";
+    // The public version file for the update note. Empty until the public
+    // host exists (see PLAN.md open items); then nothing is fetched. Tests
+    // point it elsewhere through window.AutoCarouselVersionUrl.
+    var VERSION_URL = window.AutoCarouselVersionUrl || "";
+    var CURRENT_VERSION = "10.0.0";
+    var COLORS = {front: "#e46c4c", odd: "#d6d9de", even: "#8e949c", stroke: "rgba(255,255,255,.45)"};
+
     var cs = typeof CSInterface !== "undefined" ? new CSInterface() : null;
+    var State = window.AutoCarouselPanelState;
     var context = {compId: "", usable3D: 0, usable2D: 0, carousels: []};
     var mode = "3D";
+    var shape = "linear";
+    var presetIndex = 0;
     var selectedId = "";
     var requestSerial = 0;
     var pendingAction = null;
     var dialogOpener = null;
     var lastRefresh = 0;
+    var drag = null;
+    // Signatures of what each part of the DOM shows: a refresh rebuilds a
+    // part only when its data changed, so a click or an open dropdown is
+    // never replaced under the pointer.
+    var shown = {context: "", carousels: "", shapes: "", presets: "", cards: ""};
 
     function byId(id) { return document.getElementById(id); }
-    function number(id, fallback) {
-        var value = Number(byId(id).value);
-        return isFinite(value) ? value : fallback;
+
+    function setStatus(message) {
+        var line = byId("statusLine");
+        line.textContent = message || "";
+        line.hidden = !message;
     }
-    function clampInputValue(input, value) {
-        var minimum = input.min === "" ? -Infinity : Number(input.min);
-        var maximum = input.max === "" ? Infinity : Number(input.max);
-        return Math.max(minimum, Math.min(maximum, value));
-    }
-    function inputPrecision(input) {
-        var values = [input.step, input.getAttribute("data-scrub-step")];
-        var precision = 0;
-        for (var i = 0; i < values.length; i++) {
-            var text = String(values[i] || "");
-            var dot = text.indexOf(".");
-            var places = dot === -1 ? 0 : text.length - dot - 1;
-            if (i === 1) places += 1;
-            precision = Math.max(precision, places);
-        }
-        return precision;
-    }
-    function setInputValue(input, value) {
-        var precision = inputPrecision(input);
-        var formatted = clampInputValue(input, value).toFixed(precision);
-        if (precision) formatted = formatted.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
-        input.value = formatted;
-        renderPreview();
-    }
-    function adjustmentMultiplier(event) {
-        if (event.altKey) return 0.1;
-        if (event.shiftKey) return 10;
-        return 1;
-    }
-    function primaryMouseButton(event) {
-        if (typeof event.which === "number" && event.which !== 0) return event.which === 1;
-        return typeof event.button !== "number" || event.button === 0;
-    }
-    function mouseX(event) {
-        return typeof event.screenX === "number" ? event.screenX : event.clientX;
-    }
-    function beginScrub(event, input) {
-        if (!primaryMouseButton(event)) return;
-        event.preventDefault();
-        var lastX = mouseX(event);
-        var startX = lastX;
-        var currentValue = Number(input.value);
-        if (!isFinite(currentValue)) currentValue = Number(input.getAttribute("data-default")) || 0;
-        var moved = false;
-        input.classList.add("scrubbing");
-        document.body.classList.add("is-scrubbing");
-        function move(moveEvent) {
-            var nextX = mouseX(moveEvent);
-            if (!moved && Math.abs(nextX - startX) < 2) return;
-            var delta = nextX - lastX;
-            if (delta === 0) return;
-            moved = true;
-            lastX = nextX;
-            currentValue = clampInputValue(input, currentValue + delta * Number(input.getAttribute("data-scrub-step")) * adjustmentMultiplier(moveEvent));
-            setInputValue(input, currentValue);
-        }
-        function finish() {
-            document.removeEventListener("mousemove", move);
-            document.removeEventListener("mouseup", finish);
-            window.removeEventListener("blur", finish);
-            input.classList.remove("scrubbing");
-            document.body.classList.remove("is-scrubbing");
-            if (!moved) {
-                input.focus();
-                try { input.select(); } catch (selectionError) {}
-            }
-        }
-        document.addEventListener("mousemove", move);
-        document.addEventListener("mouseup", finish);
-        window.addEventListener("blur", finish);
-    }
-    function setupScrubbableFields() {
-        var scrubbers = document.querySelectorAll("input[data-scrub-step]");
-        for (var i = 0; i < scrubbers.length; i++) {
-            (function (input) {
-                var label = input.parentNode.querySelector("label");
-                label.addEventListener("mousedown", function (event) {
-                    beginScrub(event, input);
-                });
-                input.addEventListener("mousedown", function (event) { beginScrub(event, input); });
-                label.addEventListener("dblclick", function (event) {
-                    event.preventDefault();
-                    setInputValue(input, Number(input.getAttribute("data-default")) || 0);
-                });
-                input.addEventListener("keydown", function (event) {
-                    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-                    event.preventDefault();
-                    var value = Number(input.value);
-                    if (!isFinite(value)) value = Number(input.getAttribute("data-default")) || 0;
-                    var direction = event.key === "ArrowUp" ? 1 : -1;
-                    setInputValue(input, value + direction * Number(input.step || 1) * adjustmentMultiplier(event));
-                });
-            }(scrubbers[i]));
-        }
-    }
-    function selectedCarousel() {
-        for (var i = 0; i < context.carousels.length; i++) if (context.carousels[i].id === selectedId) return context.carousels[i];
-        return null;
-    }
+
     function hostCall(name, data, callback) {
         if (!cs) {
-            callback({ok: false, summary: "The CEP bridge is unavailable."});
+            callback({ok: false, summary: "The After Effects connection is unavailable. Reopen the panel."});
             return;
         }
-        var payload = JSON.stringify(data || {});
-        cs.evalScript(name + "(" + JSON.stringify(payload) + ")", function (raw) {
+        cs.evalScript(name + "(" + JSON.stringify(JSON.stringify(data || {})) + ")", function (raw) {
             var result;
-            try { result = JSON.parse(raw); }
-            catch (error) { result = {ok: false, summary: "After Effects returned an unreadable response."}; }
+            if (!raw || raw === "EvalScript error.") result = {ok: false, summary: "After Effects did not answer. Reopen the panel."};
+            else {
+                try { result = JSON.parse(raw); }
+                catch (error) { result = {ok: false, summary: "After Effects returned an unreadable response."}; }
+            }
             callback(result);
         });
     }
-    function setStatus(message) { byId("statusLine").textContent = message; }
-    function createFields() {
-        var layout = byId("layoutSelect").value;
-        return window.AutoCarouselPanelState.derive({
-            selectedId: selectedId,
-            mode: mode,
-            layout: layout,
-            usableCount: mode === "2D" ? context.usable2D : context.usable3D
-        }).fields;
+
+    function extensionRoot() {
+        try { return cs ? cs.getSystemPath("extension") : ""; } catch (error) { return ""; }
     }
-    function renderFields() {
-        var visible = createFields();
-        var fields = document.querySelectorAll("[data-field]");
-        for (var i = 0; i < fields.length; i++) fields[i].hidden = visible.indexOf(fields[i].getAttribute("data-field")) === -1;
+
+    function presets() {
+        return State.presetsFor(window.AutoCarouselPresets, mode, shape);
     }
-    function renderPreview() {
-        var canvas = byId("previewCanvas");
-        var bounds = canvas.getBoundingClientRect();
-        var scale = window.devicePixelRatio || 1;
-        canvas.width = Math.max(1, Math.round(bounds.width * scale));
-        canvas.height = Math.max(1, Math.round(bounds.height * scale));
-        var draw = canvas.getContext("2d");
-        draw.setTransform(scale, 0, 0, scale, 0, 0);
-        var width = bounds.width;
-        var height = bounds.height;
-        draw.clearRect(0, 0, width, height);
-        var count = Math.max(4, Math.min(12, mode === "2D" ? context.usable2D : context.usable3D));
-        var cards = [];
-        var i;
-        if (mode === "2D") {
-            var twoD = {width: number("widthInput", 800), height: number("heightInput", 400), depth: number("depthInput", 50), focus: number("focusInput", 35), align: byId("alignInput").checked, offset: number("offsetInput", 0)};
-            for (i = 0; i < count; i++) {
-                var ellipseCard = window.PathCarouselPreview.cardFor(i, count, 0, twoD);
-                cards.push({sourceIndex: i, x: ellipseCard.x, y: ellipseCard.y, z: ellipseCard.y, scale: ellipseCard.scale, opacity: ellipseCard.opacity, angle: (twoD.align ? ellipseCard.angle : 0) + twoD.offset * Math.PI / 180});
-            }
-        } else {
-            var layout = byId("layoutSelect").value;
-            var threeD = {radius: number("radiusInput", 500), arc: number("arcInput", 360), tiltX: number("tiltXInput", 0), tiltY: number("tiltYInput", 0), length: number("lengthInput", 1400), width: number("widthInput", 600)};
-            for (i = 0; i < count; i++) {
-                var point = window.Carousel3DPreview.pointFor(layout, i, count, 0, threeD);
-                cards.push({sourceIndex: i, x: point.x, y: point.y, z: point.z, scale: 1, opacity: 1, angle: 0});
-            }
-        }
-        cards.sort(function (a, b) { return a.z - b.z; });
-        var maxX = 1;
-        var maxY = 1;
-        for (i = 0; i < cards.length; i++) {
-            maxX = Math.max(maxX, Math.abs(cards[i].x));
-            maxY = Math.max(maxY, Math.abs(cards[i].y));
-        }
-        var fit = Math.min(width * .37 / maxX, height * .32 / maxY);
-        if (mode === "3D" && layout !== "depth") fit *= window.Carousel3DPreview.displayScaleForRadius(threeD.radius);
-        for (i = 0; i < cards.length; i++) {
-            var perspective = mode === "3D" ? Math.max(.58, Math.min(1.15, 1 - cards[i].z / Math.max(1, maxX) * .22)) : cards[i].scale;
-            var cardW = 38 * perspective;
-            var cardH = 50 * perspective;
-            var x = width / 2 + cards[i].x * fit;
-            var y = height / 2 + cards[i].y * fit;
-            draw.globalAlpha = cards[i].opacity;
-            draw.fillStyle = cards[i].sourceIndex % 2 ? "#e46c4c" : "#d6d9de";
-            draw.strokeStyle = "rgba(255,255,255,.45)";
-            draw.lineWidth = 1;
-            draw.save();
-            draw.translate(x, y);
-            draw.rotate(cards[i].angle || 0);
-            draw.beginPath();
-            if (draw.roundRect) draw.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 4);
-            else draw.rect(-cardW / 2, -cardH / 2, cardW, cardH);
-            draw.fill();
-            draw.stroke();
-            draw.restore();
-        }
-        draw.globalAlpha = 1;
+
+    function selectedCarousel() {
+        return State.derive({carousels: context.carousels, selectedId: selectedId}).carousel || null;
     }
+
+    // ---- Create view ----
+
+    function renderCreate() {
+        var view = State.derive({carousels: [], mode: mode, shape: shape, usable: mode === "2D" ? context.usable2D : context.usable3D});
+        byId("mode3dBtn").classList.toggle("active", mode === "3D");
+        byId("mode2dBtn").classList.toggle("active", mode === "2D");
+        byId("mode3dBtn").setAttribute("aria-pressed", String(mode === "3D"));
+        byId("mode2dBtn").setAttribute("aria-pressed", String(mode === "2D"));
+        var shapeSelect = byId("shapeSelect");
+        if (shown.shapes !== mode) {
+            shown.shapes = mode;
+            shapeSelect.innerHTML = "";
+            State.shapesFor(mode).forEach(function (item) {
+                var option = document.createElement("option");
+                option.value = item.key;
+                option.textContent = item.name;
+                shapeSelect.appendChild(option);
+            });
+        }
+        shapeSelect.value = shape;
+        var presetSelect = byId("presetSelect");
+        if (shown.presets !== mode + " " + shape) {
+            shown.presets = mode + " " + shape;
+            presetSelect.innerHTML = "";
+            presets().forEach(function (preset, index) {
+                var option = document.createElement("option");
+                option.value = String(index);
+                option.textContent = preset.name;
+                presetSelect.appendChild(option);
+            });
+        }
+        presetIndex = Math.min(presetIndex, presets().length - 1);
+        presetSelect.value = String(presetIndex);
+        byId("selectedCount").textContent = view.countText;
+        window.requestAnimationFrame(function () { renderPreview(view.previewCount); });
+    }
+
+    function renderPreview(count) {
+        var preset = presets()[presetIndex];
+        if (!preset || byId("createState").hidden) return;
+        window.AutoCarouselPreview.draw(byId("previewCanvas"), window.AutoCarouselPreview.cards(mode, shape, preset.values, count), COLORS);
+    }
+
+    // ---- Manage view ----
+
+    function renderManage(carousel) {
+        byId("orderBtn").hidden = carousel.mode !== "2D";
+        var signature = JSON.stringify([carousel.id, carousel.cards]);
+        if (shown.cards === signature) return;
+        shown.cards = signature;
+        var list = byId("cardList");
+        list.innerHTML = "";
+        carousel.cards.forEach(function (card, index) {
+            var item = document.createElement("li");
+            item.className = "card-row";
+            item.setAttribute("data-index", String(index));
+            var handle = document.createElement("button");
+            handle.type = "button";
+            handle.className = "handle";
+            handle.textContent = "≡";
+            handle.title = "Drag to change the carousel order";
+            handle.setAttribute("aria-label", "Move " + card.name);
+            var number = document.createElement("span");
+            number.className = "card-number";
+            number.textContent = String(index);
+            number.title = "Front Card value that brings this card to the front";
+            var name = document.createElement("button");
+            name.type = "button";
+            name.className = "card-name";
+            name.textContent = card.name;
+            name.title = "Select this layer";
+            var release = document.createElement("button");
+            release.type = "button";
+            release.className = "release";
+            release.textContent = "×";
+            release.title = "Release this card";
+            release.setAttribute("aria-label", "Release " + card.name);
+            handle.addEventListener("mousedown", function (event) { beginDrag(event, index); });
+            handle.addEventListener("keydown", function (event) {
+                if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+                event.preventDefault();
+                commitOrder(index, index + (event.key === "ArrowUp" ? -1 : 1), true);
+            });
+            name.addEventListener("click", function () {
+                mutate("cepSelectCard", {id: carousel.id, layerId: card.layerId}, false);
+            });
+            release.addEventListener("click", function () {
+                mutate("cepReleaseCard", {id: carousel.id, layerId: card.layerId}, true);
+            });
+            item.appendChild(handle);
+            item.appendChild(number);
+            item.appendChild(name);
+            item.appendChild(release);
+            list.appendChild(item);
+        });
+    }
+
+    function beginDrag(event, index) {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        var rows = byId("cardList").children;
+        drag = {from: index, to: index, rows: rows};
+        rows[index].classList.add("dragging");
+        document.body.classList.add("is-dragging");
+        document.addEventListener("mousemove", moveDrag);
+        document.addEventListener("mouseup", endDrag);
+    }
+
+    function moveDrag(event) {
+        if (!drag) return;
+        var target = drag.rows.length - 1;
+        for (var i = 0; i < drag.rows.length; i++) {
+            var box = drag.rows[i].getBoundingClientRect();
+            if (event.clientY < box.top + box.height / 2) { target = i; break; }
+        }
+        if (target > drag.from) target--;
+        drag.to = target;
+        for (var j = 0; j < drag.rows.length; j++) drag.rows[j].classList.toggle("drop-before", j === (target >= drag.from ? target + 1 : target) && target !== drag.from);
+    }
+
+    function endDrag() {
+        document.removeEventListener("mousemove", moveDrag);
+        document.removeEventListener("mouseup", endDrag);
+        document.body.classList.remove("is-dragging");
+        var finished = drag;
+        drag = null;
+        for (var i = 0; i < finished.rows.length; i++) finished.rows[i].classList.remove("dragging", "drop-before");
+        if (finished.to !== finished.from) commitOrder(finished.from, finished.to, false);
+    }
+
+    function commitOrder(from, to, keepFocus) {
+        var carousel = selectedCarousel();
+        if (!carousel || to < 0 || to >= carousel.cards.length || to === from) return;
+        var ordered = State.moveItem(carousel.cards, from, to);
+        mutate("cepReorderCards", {id: carousel.id, layerIds: ordered.map(function (card) { return card.layerId; })}, true, function () {
+            if (!keepFocus) return;
+            var handles = byId("cardList").querySelectorAll(".handle");
+            if (handles[to]) handles[to].focus();
+        });
+    }
+
+    // ---- Shared ----
+
     function render() {
         var carousel = selectedCarousel();
-        var manage = !!carousel;
-        byId("createState").hidden = manage;
-        byId("manageState").hidden = !manage;
-        if (manage) {
-            byId("manageName").textContent = carousel.name;
-            byId("manageStatus").textContent = carousel.healthy ? "Ready" : "This rig cannot be changed safely.";
-            byId("orderBtn").hidden = carousel.mode !== "2D" || !carousel.healthy;
-            byId("selectBtn").disabled = false;
-            byId("bakeBtn").disabled = !carousel.healthy;
-            byId("removeBtn").disabled = !carousel.healthy;
-        } else {
-            byId("layoutGroup").hidden = mode === "2D";
-            byId("mode3dBtn").classList.toggle("active", mode === "3D");
-            byId("mode2dBtn").classList.toggle("active", mode === "2D");
-            byId("mode3dBtn").setAttribute("aria-pressed", mode === "3D" ? "true" : "false");
-            byId("mode2dBtn").setAttribute("aria-pressed", mode === "2D" ? "true" : "false");
-            var usable = mode === "2D" ? context.usable2D : context.usable3D;
-            byId("selectedCount").textContent = usable + " usable card" + (usable === 1 ? "" : "s");
-            byId("mainActionBtn").disabled = usable < 4 || !context.compId;
-            renderFields();
-            window.requestAnimationFrame(renderPreview);
-        }
+        byId("createState").hidden = !!carousel;
+        byId("manageState").hidden = !carousel;
+        if (carousel) renderManage(carousel);
+        else renderCreate();
     }
-    function populateCarousels(preferredId) {
+
+    function populateCarousels() {
         var select = byId("carouselSelect");
-        var nextId = preferredId !== undefined ? preferredId : selectedId;
-        while (select.options.length > 1) select.remove(1);
-        for (var i = 0; i < context.carousels.length; i++) {
-            var carousel = context.carousels[i];
-            var option = document.createElement("option");
-            option.value = carousel.id;
-            option.textContent = carousel.name;
-            select.appendChild(option);
+        var found = false;
+        context.carousels.forEach(function (carousel) { if (carousel.id === selectedId) found = true; });
+        if (!found) selectedId = "";
+        var signature = JSON.stringify(context.carousels.map(function (carousel) { return [carousel.id, carousel.name]; }));
+        if (shown.carousels !== signature) {
+            shown.carousels = signature;
+            while (select.options.length > 1) select.remove(1);
+            context.carousels.forEach(function (carousel) {
+                var option = document.createElement("option");
+                option.value = carousel.id;
+                option.textContent = carousel.name;
+                select.appendChild(option);
+            });
         }
-        selectedId = "";
-        for (var j = 0; j < context.carousels.length; j++) if (context.carousels[j].id === nextId) selectedId = nextId;
-        select.value = selectedId;
+        if (select.value !== selectedId) select.value = selectedId;
     }
-    function refresh(preferredId) {
+
+    // keepMessage: the refresh follows an action whose message stays.
+    function refresh(done, keepMessage) {
         var serial = ++requestSerial;
         hostCall("cepGetContext", {}, function (result) {
             if (serial !== requestSerial) return;
             if (!result.ok) { setStatus(result.summary); return; }
+            // A message describes the context it was made in; it clears when
+            // the comp, the usable selection, or the rigs change.
+            var signature = JSON.stringify([result.data.compId, result.data.usable2D, result.data.usable3D, result.data.carousels.length]);
+            if (!keepMessage && (result.summary || signature !== shown.context)) setStatus(result.summary);
+            shown.context = signature;
             context = result.data;
-            populateCarousels(preferredId);
-            setStatus(result.summary);
-            render();
+            populateCarousels();
+            if (!drag) render();
+            if (done) done();
         });
     }
-    function createOptions() {
-        var layout = byId("layoutSelect").value;
-        return {
-            expectedCompId: context.compId,
-            mode: mode,
-            layout: layout,
-            radius: number("radiusInput", 500),
-            arc: number("arcInput", 360),
-            tiltX: number("tiltXInput", 0),
-            tiltY: number("tiltYInput", 0),
-            length: number("lengthInput", 1400),
-            width: number("widthInput", 800),
-            height: number("heightInput", 400),
-            depth: number("depthInput", 50),
-            align: byId("alignInput").checked,
-            offset: number("offsetInput", 0),
-            focus: number("focusInput", 35)
-        };
-    }
-    function mutate(endpoint, payload, done) {
-        setStatus("Working…");
+
+    // Runs a host action; the host revalidates everything and reports.
+    function mutate(endpoint, payload, refreshAfter, done) {
+        payload.expectedCompId = context.compId;
         hostCall(endpoint, payload, function (result) {
             setStatus(result.summary);
-            if (result.ok) refresh(done ? done(result) : selectedId);
+            if (result.ok && result.data && result.data.id && endpoint === "cepCreateCarousel") selectedId = result.data.id;
+            if (refreshAfter || endpoint === "cepCreateCarousel") refresh(done, true);
+            else if (done) done();
         });
     }
+
     function openDialog(kind, opener) {
         var carousel = selectedCarousel();
-        if (!carousel || !carousel.healthy) return;
+        if (!carousel) return;
         pendingAction = {kind: kind, id: carousel.id, name: carousel.name, compId: context.compId};
         dialogOpener = opener;
         byId("dialogTitle").textContent = kind === "bake" ? "Bake" : "Remove";
@@ -289,47 +271,80 @@
         byId("dialogOverlay").hidden = false;
         byId("cancelBtn").focus();
     }
+
     function closeDialog() {
         byId("dialogOverlay").hidden = true;
         pendingAction = null;
         if (dialogOpener) dialogOpener.focus();
         dialogOpener = null;
     }
+
     function runPending(endpoint, extra) {
         if (!pendingAction) return;
         var captured = pendingAction;
         closeDialog();
         var payload = {id: captured.id, expectedCompId: captured.compId};
-        if (extra) for (var key in extra) payload[key] = extra[key];
-        mutate(endpoint, payload, function () { return ""; });
+        for (var key in extra || {}) payload[key] = extra[key];
+        hostCall(endpoint, payload, function (result) {
+            setStatus(result.summary);
+            if (result.ok) selectedId = "";
+            refresh(null, true);
+        });
     }
 
-    byId("carouselSelect").addEventListener("change", function () { selectedId = this.value; render(); });
-    byId("mode3dBtn").addEventListener("click", function () { mode = "3D"; render(); });
-    byId("mode2dBtn").addEventListener("click", function () { mode = "2D"; render(); });
-    byId("layoutSelect").addEventListener("change", render);
-    var inputs = document.querySelectorAll(".fields input");
-    for (var i = 0; i < inputs.length; i++) {
-        inputs[i].addEventListener("input", renderPreview);
-        inputs[i].addEventListener("change", renderPreview);
+    function checkForUpdate() {
+        if (!VERSION_URL || typeof fetch !== "function") return;
+        fetch(VERSION_URL, {cache: "no-store", credentials: "omit"}).then(function (response) {
+            return response.ok ? response.json() : null;
+        }).then(function (file) {
+            var link = State.updateLink(CURRENT_VERSION, file);
+            if (!link) return;
+            byId("updateLink").setAttribute("data-url", link);
+            byId("updateNote").hidden = false;
+        }).catch(function () {});
     }
-    byId("mainActionBtn").addEventListener("click", function () {
-        mutate("cepCreateCarousel", createOptions(), function (result) { return result.data.id; });
+
+    byId("carouselSelect").addEventListener("change", function () {
+        selectedId = this.value;
+        setStatus("");
+        render();
+        var carousel = selectedCarousel();
+        if (carousel) mutate("cepSelectController", {id: selectedId}, false, function () {
+            if (!carousel.healthy) setStatus("This carousel is incomplete and cannot be changed safely.");
+        });
     });
-    byId("selectBtn").addEventListener("click", function () { mutate("cepSelectController", {id: selectedId, expectedCompId: context.compId}); });
-    byId("orderBtn").addEventListener("click", function () { mutate("cepOrderCarousel", {id: selectedId, expectedCompId: context.compId}); });
+    byId("mode3dBtn").addEventListener("click", function () { mode = "3D"; if (State.shapesFor("3D").every(function (s) { return s.key !== shape; })) shape = "linear"; presetIndex = 0; render(); });
+    byId("mode2dBtn").addEventListener("click", function () { mode = "2D"; if (shape === "sphere") shape = "linear"; presetIndex = 0; render(); });
+    byId("shapeSelect").addEventListener("change", function () { shape = this.value; presetIndex = 0; render(); });
+    byId("presetSelect").addEventListener("change", function () { presetIndex = Number(this.value) || 0; render(); });
+    byId("createBtn").addEventListener("click", function () {
+        var preset = presets()[presetIndex];
+        mutate("cepCreateCarousel", {mode: mode, shape: shape, values: preset ? preset.values : {}, extensionRoot: extensionRoot()}, true);
+    });
+    byId("orderBtn").addEventListener("click", function () { mutate("cepOrderCarousel", {id: selectedId}, true); });
     byId("bakeBtn").addEventListener("click", function () { openDialog("bake", this); });
     byId("removeBtn").addEventListener("click", function () { openDialog("remove", this); });
+    byId("addCardsBtn").addEventListener("click", function () { mutate("cepAddCards", {id: selectedId}, true); });
     byId("frameBtn").addEventListener("click", function () { runPending("cepBakeCarousel", {kind: "frame"}); });
     byId("workAreaBtn").addEventListener("click", function () { runPending("cepBakeCarousel", {kind: "workArea"}); });
     byId("confirmRemoveBtn").addEventListener("click", function () { runPending("cepRemoveCarousel"); });
     byId("cancelBtn").addEventListener("click", closeDialog);
+    byId("updateLink").addEventListener("click", function (event) {
+        event.preventDefault();
+        var url = this.getAttribute("data-url");
+        if (!url) return;
+        if (cs && cs.openURLInDefaultBrowser) cs.openURLInDefaultBrowser(url);
+        else window.open(url, "_blank", "noopener");
+    });
     document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !byId("dialogOverlay").hidden) closeDialog(); });
+    // Refresh on any click (capture phase, at most once a second), never
+    // while a dialog is open or a card is being dragged.
     document.addEventListener("mousedown", function () {
         var now = Date.now();
-        if (byId("dialogOverlay").hidden && now - lastRefresh > 1000) { lastRefresh = now; refresh(); }
+        if (byId("dialogOverlay").hidden && !drag && now - lastRefresh > 1000) { lastRefresh = now; refresh(); }
     }, true);
-    window.addEventListener("resize", function () { if (!selectedId) renderPreview(); });
-    setupScrubbableFields();
+    window.addEventListener("resize", function () { if (!selectedCarousel()) renderCreate(); });
+    render();
     refresh();
+    checkForUpdate();
 }());
