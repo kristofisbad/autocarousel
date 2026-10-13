@@ -38,8 +38,8 @@ function ac3DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
         "var acCR = [acv(" + index.cardRotX + "), acv(" + index.cardRotY + "), acv(" + index.cardRotZ + ")];\n" +
         "var acOR = acv(" + index.otherRot + ");\n" +
         "if (acOR !== 0) { var acI = acSlot(); acCR[1] += acI.side * acWeight(acI) * acOR; }\n" +
-        "var acRR = acv(" + index.randRot + ");\n" +
-        "if (acRR !== 0) acCR[2] += (acmRandom(acv(" + index.seed + "), cs, 4) * 2 - 1) * acRR;\n" +
+        "var acRR = [acv(" + index.randRotX + "), acv(" + index.randRotY + "), acv(" + index.randRot + ")];\n" +
+        "if (acRR[0] !== 0 || acRR[1] !== 0 || acRR[2] !== 0) { var acRS = acv(" + index.seed + "); for (var r = 0; r < 3; r++) acCR[r] += (acmRandom(acRS, cs, [6, 7, 4][r]) * 2 - 1) * acRR[r]; }\n" +
         "var acB = acF;\n" +
         "if (acCR[0] !== 0 || acCR[1] !== 0 || acCR[2] !== 0) {\n" +
         "    var acC = [acmRotate([1, 0, 0], acCR[0], acCR[1], acCR[2]), acmRotate([0, 1, 0], acCR[0], acCR[1], acCR[2]), acmRotate([0, 0, 1], acCR[0], acCR[1], acCR[2])];\n" +
@@ -48,10 +48,10 @@ function ac3DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
         "}\n" +
         "if (thisLayer.hasParent) acB = acmToParent(acB, [thisLayer.parent.toWorldVec([1, 0, 0]), thisLayer.parent.toWorldVec([0, 1, 0]), thisLayer.parent.toWorldVec([0, 0, 1])]);\n" +
         "acmEuler(acB);" + AC_EXPRESSION_END;
-    expressions["ADBE Scale"] = acCardPrelude("3D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend", "acmDot"]) +
-        "var acOS = acv(" + index.otherScale + ");\n" +
+    expressions["ADBE Scale"] = acCardPrelude("3D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend", "acmDot", "acmRandomScale"]) +
+        acScaleFactors(index) +
         "var acX = ctrl.toWorldVec([1, 0, 0]);\n" +
-        "var acK = acv(" + index.scale + ") / 100 * (acOS === 100 ? 1 : acmBlend(1, acOS / 100, acWeight(acSlot()))) * Math.sqrt(acmDot(acX, acX));\n" +
+        "var acK = acv(" + index.scale + ") / 100 * acSF * Math.sqrt(acmDot(acX, acX));\n" +
         "[value[0] * acK, value[1] * acK, value[2] * acK];" + AC_EXPRESSION_END;
     expressions["ADBE Opacity"] = acCardPrelude("3D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend", "acmEdgeFade"]) +
         acOpacityBody("3D", shape) + AC_EXPRESSION_END;

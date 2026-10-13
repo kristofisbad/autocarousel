@@ -73,6 +73,28 @@ close(s.acmEdgeFade(3.25, 7, true), 0.5, "An open shape fades the card before th
 close(s.acmEdgeFade(3, 7, true), 1, "An open shape keeps the other cards");
 close(s.acmEdgeFade(3.5, 7, false), 1, "A closed shape never fades");
 close(s.acmWeight(3, 1), 1, "Other Cards weight clamps");
+// One-sided Linear: every card behind the front card; the front card leaves
+// forward and fades before it wraps to the back, where it fades in.
+for (var c1 = 0; c1 < 7; c1++) close(s.acmSlot(c1, 0, 7, true), c1, "One-sided slot " + c1);
+close(s.acmSlot(0, 0.4, 7, true), -0.4, "One-sided front card leaves forward");
+close(s.acmSlot(0, 0.6, 7, true), 6.4, "One-sided front card wraps to the back");
+close(s.acmEdgeFade(-0.5, 7, true, true), 0, "One-sided hides the leaving card at the wrap");
+close(s.acmEdgeFade(6.5, 7, true, true), 0, "One-sided hides the card arriving at the back");
+close(s.acmEdgeFade(0, 7, true, true) + s.acmEdgeFade(6, 7, true, true), 2, "One-sided keeps the front and the last card");
+var oneSided = shape({shape: "linear", spacing: -40, sides: 2}, 3, 7, 0);
+check(oneSided.p[0] === -120 && oneSided.side === 1, "One-sided Linear places cards on one side");
+// Front Card At flips the Ellipse bulge.
+var top = shape({shape: "ellipse", dim: "2D", width: 800, height: 400, arc: 90, frontAt: 2}, 0, 5, 0);
+var topSide = shape({shape: "ellipse", dim: "2D", width: 800, height: 400, arc: 90, frontAt: 2}, 1, 5, 0);
+check(top.p[1] === -200 && topSide.p[1] > top.p[1] && topSide.p[0] > 0, "Front Card At Top bows the arc upward");
+check(topSide.t[1] > 0, "Front Card At Top turns the right cards clockwise along the path");
+close(shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360, frontAt: 2}, 0, 8, 0).p[2], 300, "3D Ellipse Far puts the front card farthest away");
+// Random Scale stays within its amount and repeats per seed.
+var scales = [];
+for (var rs = 0; rs < 50; rs++) scales.push(s.acmRandomScale(3, 10000 + rs * 7919, 30));
+check(Math.min.apply(null, scales) >= 0.7 && Math.max.apply(null, scales) <= 1.3 && Math.max.apply(null, scales) - Math.min.apply(null, scales) > 0.3, "Random Scale is not spread within its amount");
+close(s.acmRandomScale(3, 10000, 0), 1, "Random Scale 0 keeps the size");
+check(s.acmRandomScale(1, 1, 100) >= 0, "Random Scale never goes negative");
 check(s.acmRandom(1, 12345, 1) === s.acmRandom(1, 12345, 1) && s.acmRandom(1, 12345, 1) !== s.acmRandom(2, 12345, 1), "Random is not repeatable per seed");
 
 // Orientation: AE applies Rx * Ry * Rz (measured in AE 2026); Euler inverts it.
@@ -93,11 +115,11 @@ check(away[2][2] === 1 && away[0][0] === -1 && away[1][1] === 1, "A card facing 
 
 // Schema: order, names, and indices the expressions use.
 var expectedNames = {
-    "3D linear": "Linear|Spacing|-|Animation|Front Card|Speed|-|Carousel Transform|Position|Scale|X Rotation|Y Rotation|Z Rotation|Opacity|-|Card Transform|X Rotation|Y Rotation|Z Rotation|Auto-Orient|-|Other Cards|Scale|Opacity|Y Rotation|Z Position|Range|-|Random|X Position|Y Position|Z Position|Rotation|Random Seed|-",
-    "2D ellipse": "Ellipse|Width|Height|Arc|-|Animation|Front Card|Speed|-|Carousel Transform|Position|Scale|Rotation|Opacity|-|Card Transform|Rotation|Auto-Orient|-|Other Cards|Scale|Opacity|Rotation|Range|-|Random|X Position|Y Position|Rotation|Random Seed|-",
+    "3D linear": "Linear|Spacing|Sides|-|Animation|Front Card|Speed|-|Carousel Transform|Position|Scale|X Rotation|Y Rotation|Z Rotation|Opacity|-|Card Transform|X Rotation|Y Rotation|Z Rotation|Auto-Orient|-|Other Cards|Scale|Opacity|Y Rotation|Z Position|Range|-|Random|X Position|Y Position|Z Position|Scale|X Rotation|Y Rotation|Z Rotation|Random Seed|-",
+    "2D ellipse": "Ellipse|Width|Height|Arc|Front Card At|-|Animation|Front Card|Speed|-|Carousel Transform|Position|Scale|Rotation|Opacity|-|Card Transform|Rotation|Auto-Orient|-|Other Cards|Scale|Opacity|Rotation|Range|-|Random|X Position|Y Position|Scale|Rotation|Random Seed|-",
     "3D path": "Path|Path Layer|Spacing|-",
     "3D sphere": "Sphere|Radius|-",
-    "3D ellipse": "Ellipse|Width|Depth|Arc|-"
+    "3D ellipse": "Ellipse|Width|Depth|Arc|Front Card At|-"
 };
 Object.keys(expectedNames).forEach(function (key) {
     var parts = key.split(" ");
@@ -118,13 +140,13 @@ check(threw, "2D Sphere schema exists");
             var expression = expressions[matchName];
             check(expression.indexOf("// AutoCarousel:v10:id=ac_expr\n") === 0, "Expression lacks v10 ownership");
             check(expression.indexOf("marker.key") !== -1, "Expression does not find the controller by marker");
-            check(expression.indexOf(s.acmSlot.toString()) !== -1, "Expression does not embed the shared math");
+            check(expression.indexOf(s.acCompactSource(s.acmSlot)) !== -1, "Expression does not embed the shared math");
             check(expression.length < 12 * 1024, mode + " " + shapeName + " " + matchName + " expression is too large: " + expression.length);
             check(!/effect\("(Spacing|Speed|Front Card)"\)/.test(expression), "Expression reads a parameter by name");
             try { new vm.Script("(function () { var value = 0;\n" + expression + "\n})"); } catch (error) { failures.push(mode + " " + shapeName + " " + matchName + " does not parse: " + error.message); }
         });
         check(Object.keys(expressions).length === 4, "Wrong number of owned expressions for " + mode);
-        check(expressions["ADBE Position"].indexOf(s.acmShape.toString()) !== -1, "Position does not embed the shape math");
+        check(expressions["ADBE Position"].indexOf(s.acCompactSource(s.acmShape)) !== -1, "Position does not embed the shape math");
     });
 });
 

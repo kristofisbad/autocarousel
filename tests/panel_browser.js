@@ -109,7 +109,7 @@ async function main() {
         listeners.push((m) => {
             if (m.method === "Fetch.requestPaused") send("Fetch.fulfillRequest", { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "text/javascript" }], body: Buffer.from(FAKE_CSINTERFACE).toString("base64") });
         });
-        const versionFile = "data:application/json," + encodeURIComponent(JSON.stringify({ version: "10.1.0", url: "https://example.com/autocarousel" }));
+        const versionFile = "data:application/json," + encodeURIComponent(JSON.stringify({ version: "99.0.0", url: "https://example.com/autocarousel" }));
         await send("Page.addScriptToEvaluateOnNewDocument", { source: FAKE_HOST + "window.AutoCarouselVersionUrl = " + JSON.stringify(versionFile) + ";" });
         await size(300, 680);
         await send("Page.navigate", { url: pageUrl });
@@ -120,7 +120,7 @@ async function main() {
         check(await visible("#updateNote"), "Update note did not appear for a newer version");
         await click("#updateLink");
         check((await host("return h.opened;")).join() === "https://example.com/autocarousel", "Update link did not open the download");
-        check(!(await evaluate("document.body.textContent")).includes("10.0") && !(await evaluate("document.body.textContent")).includes("10.1"), "A version number is visible");
+        check(!(await evaluate("document.body.textContent")).includes("10.") && !(await evaluate("document.body.textContent")).includes("99.0"), "A version number is visible");
         await click("#createBtn");
         check((await text("#statusLine")).includes("at least four"), "Create without cards did not report");
 

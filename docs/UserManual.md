@@ -51,11 +51,20 @@ shape.
 ### Shape
 
 - **Linear: Spacing.** Cards sit on a straight line through the controller,
-  Spacing pixels apart, with the front card in the middle.
-- **Ellipse: Width, Height (2D) or Depth (3D), Arc.** The diameters of the
-  ellipse. In 3D it is a horizontal ring. **Arc** 360 closes the ellipse;
-  smaller values spread the cards over an open arc. The front card is at the
-  bottom (2D) or nearest the viewer (3D).
+  Spacing pixels apart, with the front card in the middle. **Sides** Both
+  (default) puts cards on both sides of the front card. Sides One puts every
+  card on one side of the front card, in the direction of Spacing (a negative
+  Spacing puts them on the other side). As Front Card advances, the front
+  card moves forward out of the stack and fades out over half a card step,
+  then fades in at the back of the stack. Use it for stacks and decks.
+- **Ellipse: Width, Height (2D) or Depth (3D), Arc, Front Card At.** The
+  diameters of the ellipse. In 3D it is a horizontal ring. **Arc** 360 closes
+  the ellipse; smaller values spread the cards over an open arc. **Front Card
+  At** sets where the front card sits. In 2D, Bottom (default) or Top: Top
+  flips the ellipse so the arc bows upward with the front card highest, a fan
+  of cards (use Arc under 360 and Auto-Orient Along Path). In 3D, Near
+  (default, nearest the viewer) or Far (farthest away): Far turns the arc
+  into a curved wall bending toward the viewer around the front card.
 - **Path: Path Layer, Spacing.** Choose a shape layer whose first path the
   cards follow, Spacing pixels apart along the path, with the front card at
   the path's middle. A closed path loops seamlessly; past the ends of an
@@ -118,9 +127,13 @@ steps; the front card itself is never changed.
 
 ### Random
 
-A stable random offset per card: **X Position**, **Y Position**,
-**Z Position** (3D), and **Rotation** set the largest offset. **Random Seed**
-picks another arrangement; the same seed always gives the same arrangement.
+A stable random offset per card. **X Position**, **Y Position**,
+**Z Position** (3D), and **Rotation** (2D) or **Z Rotation** (3D) set the
+largest offset. **Scale** (percent, 0 to 100, default 0) makes each card up
+to that percent bigger or smaller. In 3D, **X Rotation** and **Y Rotation**
+(degrees, default 0) tumble each card by up to that many degrees. Cards still
+never appear mirrored. **Random Seed** picks another arrangement; the same
+seed always gives the same arrangement.
 
 ## Recipes
 
@@ -137,10 +150,14 @@ bigger or smaller cards, scale Spacing, Width, Height, and Depth with them.
 | Angled row | 3D, Linear, Default | Linear: Spacing 440. Carousel Transform: Y Rotation −35. Other Cards: Opacity 80 |
 | Tilted billboard ring | 3D, Ellipse, Default | Ellipse: Width 1300, Depth 1300. Carousel Transform: Scale 85, X Rotation 22. Card Transform: Auto-Orient Towards Camera |
 | Wheel | 2D, Ellipse, Default | Ellipse: Width 760, Height 760. Carousel Transform: Scale 80. Card Transform: Auto-Orient Along Path |
+| Fan of cards | 2D, Ellipse, Default | Ellipse: Width 1500, Height 1100, Arc 90, Front Card At Top. Carousel Transform: Position 960, 960. Card Transform: Auto-Orient Along Path |
+| Stacked deck | 2D, Linear, Default | Linear: Spacing −30, Sides One. Carousel Transform: Rotation 90. Card Transform: Rotation −90. Other Cards: Scale 85, Range 4 |
+| Side deck | 3D, Linear, Default | Linear: Spacing 80, Sides One. Carousel Transform: Position 660, 540, 0. Other Cards: Opacity 70, Z Position 400, Range 4 |
+| Tumbling cloud | 3D, Linear, Cloud | Random: X Rotation 20, Y Rotation 25 |
 
-In a 2D Ellipse the front card sits at the bottom, Height ÷ 2 below the
-Position crosshair; move Position up by that much to bring a big ellipse's
-front card back into frame. To animate any of them, keyframe **Animation > Front Card** (for example 0
+In a 2D Ellipse with Front Card At Bottom, the front card sits Height ÷ 2
+below the Position crosshair; move Position up by that much to bring a big
+ellipse's front card back into frame. With Top it sits that far above. To animate any of them, keyframe **Animation > Front Card** (for example 0
 at one second and 3 at three seconds) or set **Speed**.
 
 ## Manage a carousel

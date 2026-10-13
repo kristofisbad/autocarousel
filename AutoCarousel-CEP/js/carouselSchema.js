@@ -5,6 +5,9 @@ var AC_SHAPES = {"2D": ["linear", "ellipse", "path"], "3D": ["linear", "ellipse"
 var AC_SHAPE_NAMES = {linear: "Linear", ellipse: "Ellipse", path: "Path", sphere: "Sphere"};
 var AC_ORIENT_3D = ["Off", "Towards Camera", "Along Path", "Towards Center"];
 var AC_ORIENT_2D = ["Off", "Along Path"];
+var AC_SIDES = ["Both", "One"];
+var AC_FRONT_AT_2D = ["Bottom", "Top"];
+var AC_FRONT_AT_3D = ["Near", "Far"];
 
 function acContains(list, value) {
     for (var i = 0; i < list.length; i++) if (list[i] === value) return true;
@@ -26,11 +29,15 @@ function acSchema(mode, shape) {
     if (!acContains(AC_SHAPES[mode] || [], shape)) throw new Error("Unknown carousel shape.");
     var is3D = mode === "3D";
     var p = [acGroup(AC_SHAPE_NAMES[shape])];
-    if (shape === "linear") p.push(acSlider("spacing", "Spacing", 470, -100000, 100000, 0, 2000, 1));
+    if (shape === "linear") {
+        p.push(acSlider("spacing", "Spacing", 470, -100000, 100000, 0, 2000, 1));
+        p.push({key: "sides", type: "popup", name: "Sides", options: AC_SIDES, "default": 1});
+    }
     if (shape === "ellipse") {
         p.push(acSlider("width", "Width", 900, 0, 100000, 0, 4000, 1));
         p.push(is3D ? acSlider("depth", "Depth", 900, 0, 100000, 0, 4000, 1) : acSlider("height", "Height", 400, 0, 100000, 0, 4000, 1));
         p.push(acSlider("arc", "Arc", 360, 0, 360, 0, 360, 1));
+        p.push({key: "frontAt", type: "popup", name: "Front Card At", options: is3D ? AC_FRONT_AT_3D : AC_FRONT_AT_2D, "default": 1});
     }
     if (shape === "path") {
         p.push({key: "pathLayer", type: "layer", name: "Path Layer"});
@@ -71,7 +78,12 @@ function acSchema(mode, shape) {
     p.push(acSlider("randX", "X Position", 0, 0, 100000, 0, 1000, 1));
     p.push(acSlider("randY", "Y Position", 0, 0, 100000, 0, 1000, 1));
     if (is3D) p.push(acSlider("randZ", "Z Position", 0, 0, 100000, 0, 1000, 1));
-    p.push(acAngle("randRot", "Rotation", 0));
+    p.push(acSlider("randScale", "Scale", 0, 0, 100, 0, 100, 1, true));
+    if (is3D) {
+        p.push(acAngle("randRotX", "X Rotation", 0));
+        p.push(acAngle("randRotY", "Y Rotation", 0));
+    }
+    p.push(acAngle("randRot", is3D ? "Z Rotation" : "Rotation", 0));
     p.push(acSlider("seed", "Random Seed", 1, 0, 100000, 0, 1000, 0));
     p.push(acGroupEnd());
     return p;
@@ -86,7 +98,7 @@ function acSchemaIndex(mode, shape) {
 }
 
 function acEffectName(mode) { return "Carousel " + mode; }
-function acEffectMatchName(mode, shape) { return "Pseudo/AC10 " + mode + " " + AC_SHAPE_NAMES[shape]; }
+function acEffectMatchName(mode, shape) { return "Pseudo/AC10r2 " + mode + " " + AC_SHAPE_NAMES[shape]; }
 function acFfxFileName(mode, shape) { return "Carousel " + mode + " " + AC_SHAPE_NAMES[shape] + ".ffx"; }
 
 if (typeof window !== "undefined") window.AutoCarouselSchema = {shapes: AC_SHAPES, shapeNames: AC_SHAPE_NAMES, schema: acSchema, index: acSchemaIndex};

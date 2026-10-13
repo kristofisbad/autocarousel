@@ -6,9 +6,16 @@
 // acm* functions. Space is After Effects': x right, y down, z away from the
 // viewer. A layer's front faces -z.
 
-// Signed card offset from the front card, wrapped into [-n/2, n/2).
-function acmSlot(cardIndex, motion, count) {
+// Signed card offset from the front card, wrapped into [-n/2, n/2), or
+// with oneSided into [-0.5, n - 0.5): every card behind the front card,
+// and the front card leaves forward before it wraps to the back.
+function acmSlot(cardIndex, motion, count, oneSided) {
     var s = (cardIndex - motion) % count;
+    if (oneSided) {
+        if (s < 0) s += count;
+        if (s >= count - 0.5) s -= count;
+        return s;
+    }
     if (s >= count / 2) s -= count;
     if (s < -count / 2) s += count;
     return s;
@@ -48,20 +55,23 @@ function acmRotate(v, rx, ry, rz) {
 }
 
 // Card position and path direction in carousel space for the built-in
-// shapes. cfg: {shape, dim, spacing, width, height, depth, arc, radius}.
+// shapes. cfg: {shape, dim, spacing, sides, width, height, depth, arc,
+// frontAt, radius}; sides 2 is one-sided Linear, frontAt 2 puts the Ellipse
+// front card at the top (2D) or farthest away (3D).
 // Returns {p, t, distance, side}; distance is in card steps from the front.
 function acmShape(cfg, cardIndex, count, motion) {
-    var s = acmSlot(cardIndex, motion, count);
+    var s = acmSlot(cardIndex, motion, count, cfg.shape === "linear" && cfg.sides === 2);
     var result = {p: [0, 0, 0], t: [1, 0, 0], distance: Math.abs(s), side: s < 0 ? -1 : 1};
     if (cfg.shape === "ellipse") {
         var angle = s * cfg.arc / count * Math.PI / 180;
         var w = cfg.width / 2;
+        var bulge = cfg.frontAt === 2 ? -1 : 1;
         if (cfg.dim === "2D") {
-            var h = cfg.height / 2;
+            var h = cfg.height / 2 * bulge;
             result.p = [Math.sin(angle) * w, Math.cos(angle) * h, 0];
             result.t = acmNorm([Math.cos(angle) * w, -Math.sin(angle) * h, 0]);
         } else {
-            var d = cfg.depth / 2;
+            var d = cfg.depth / 2 * bulge;
             result.p = [Math.sin(angle) * w, 0, -Math.cos(angle) * d];
             result.t = acmNorm([Math.cos(angle) * w, 0, Math.sin(angle) * d]);
         }
@@ -201,9 +211,16 @@ function acmEuler(frame) {
 
 // Opacity factor that hides the wrap of open shapes: a card fades out over
 // the last half card step before it jumps to the other end, and back in.
-function acmEdgeFade(distance, count, open) {
+// slot is the signed acmSlot value.
+function acmEdgeFade(slot, count, open, oneSided) {
     if (!open) return 1;
-    return Math.max(0, Math.min(1, (count / 2 - distance) / 0.5));
+    var room = oneSided ? Math.min(slot + 0.5, count - 0.5 - slot) : count / 2 - Math.abs(slot);
+    return Math.max(0, Math.min(1, room / 0.5));
+}
+
+// Stable per-card size factor, up to amount percent bigger or smaller.
+function acmRandomScale(seed, cardSeed, amount) {
+    return Math.max(0, 1 + (acmRandom(seed, cardSeed, 5) * 2 - 1) * amount / 100);
 }
 
 // Blends the front card's value toward the Other Cards value.

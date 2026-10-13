@@ -38,10 +38,10 @@ function ac2DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
         "var acRR = acv(" + index.randRot + ");\n" +
         "if (acRR !== 0) acAdd += (acmRandom(acv(" + index.seed + "), cs, 4) * 2 - 1) * acRR;\n" +
         "value + Math.atan2(acLY, acLX) * 180 / Math.PI + acAdd;" + AC_EXPRESSION_END;
-    expressions["ADBE Scale"] = acCardPrelude("2D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend"]) +
+    expressions["ADBE Scale"] = acCardPrelude("2D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend", "acmRandomScale"]) +
+        acScaleFactors(index) +
         "var acX = ctrl.toWorldVec([1, 0, 0]);\n" +
-        "var acOS = acv(" + index.otherScale + ");\n" +
-        "var acK = acv(" + index.scale + ") / 100 * (acOS === 100 ? 1 : acmBlend(1, acOS / 100, acWeight(acSlot()))) * Math.sqrt(acX[0] * acX[0] + acX[1] * acX[1]);\n" +
+        "var acK = acv(" + index.scale + ") / 100 * acSF * Math.sqrt(acX[0] * acX[0] + acX[1] * acX[1]);\n" +
         "[value[0] * acK, value[1] * acK];" + AC_EXPRESSION_END;
     expressions["ADBE Opacity"] = acCardPrelude("2D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend", "acmEdgeFade"]) +
         acOpacityBody("2D", shape) + AC_EXPRESSION_END;

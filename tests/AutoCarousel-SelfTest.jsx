@@ -171,6 +171,58 @@
         }
     });
 
+    test("Sides, Front Card At, and Random Scale and Rotation work", function () {
+        var comp = addComp("new settings");
+        // One-sided Linear: cards only behind the front card; the front card
+        // fades as it leaves and the last card stays visible.
+        var line = addCards(comp, 6, "Line");
+        var lineRig = create(comp, line, "2D", "linear", {spacing: 80, sides: 2});
+        assertLive(comp, lineRig.id, line, "one-sided");
+        for (var i = 1; i < 6; i++) near(screenPosition(comp, line[i], 0)[0], 640 + i * 80, 1, "One-sided card " + i + " X");
+        near(acLayerTransformProperty(line[5], "ADBE Opacity").valueAtTime(0, false), 100, 0.01, "One-sided last card opacity");
+        setting(comp, lineRig.id, "frontCard", 0.25);
+        near(acLayerTransformProperty(line[0], "ADBE Opacity").valueAtTime(0, false), 50, 0.01, "One-sided leaving card opacity");
+        setting(comp, lineRig.id, "frontCard", 2);
+        acOrderCarousel(lineRig.id);
+        var top = null;
+        for (var t = 0; t < line.length; t++) if (top === null || line[t].index < top.index) top = line[t];
+        assert(top === line[2], "One-sided Order did not put the front card on top.");
+        acRemoveCarouselInstance(lineRig.id);
+        assertRestored(line, "one-sided remove");
+        // Front Card At Top: the fan bows upward, front card highest.
+        var fan = addCards(comp, 5, "Fan");
+        var fanRig = create(comp, fan, "2D", "ellipse", {width: 900, height: 400, arc: 100, frontAt: 2, autoOrient: 2});
+        assertLive(comp, fanRig.id, fan, "fan");
+        var front = screenPosition(comp, fan[0], 0);
+        near(front[1], 160, 1, "Fan front card Y");
+        assert(screenPosition(comp, fan[1], 0)[1] > front[1] && screenPosition(comp, fan[4], 0)[1] > front[1], "Fan side cards are not lower than the front card.");
+        assert(acLayerTransformProperty(fan[1], "ADBE Rotate Z").valueAtTime(0, false) > 1, "Right fan card is not turned clockwise along the arc.");
+        lookCheck(comp, fan, {minFacing: 0, inFrame: true, samples: 7}, "fan");
+        acRemoveCarouselInstance(fanRig.id);
+        // Random Scale and X/Y Rotation: stable per card, within the amount,
+        // and never mirrored.
+        var cloud = addCards(comp, 6, "Cloud");
+        var cloudRig = create(comp, cloud, "3D", "ellipse", {width: 900, depth: 700, randScale: 30, randRotX: 35, randRotY: 35});
+        assertLive(comp, cloudRig.id, cloud, "random");
+        var sizes = [];
+        for (var c = 0; c < cloud.length; c++) {
+            var size = acLayerTransformProperty(cloud[c], "ADBE Scale").valueAtTime(0, false)[0];
+            assert(size >= 69.9 && size <= 130.1, "Random Scale out of range: " + size);
+            sizes.push(size);
+        }
+        sizes.sort(function (a, b) { return a - b; });
+        assert(sizes[5] - sizes[0] > 5, "Random Scale did not vary the cards.");
+        var tilted = acLayerTransformProperty(cloud[0], "ADBE Orientation").valueAtTime(0, false);
+        setting(comp, cloudRig.id, "randRotX", 0);
+        setting(comp, cloudRig.id, "randRotY", 0);
+        var flat = acLayerTransformProperty(cloud[0], "ADBE Orientation").valueAtTime(0, false);
+        assert(Math.abs(tilted[0] - flat[0]) + Math.abs(tilted[1] - flat[1]) > 1, "Random X/Y Rotation did not tilt the card.");
+        setting(comp, cloudRig.id, "randRotX", 35);
+        setting(comp, cloudRig.id, "randRotY", 35);
+        lookCheck(comp, cloud, {minFacing: 0.2, samples: 7}, "random tilt");
+        acRemoveCarouselInstance(cloudRig.id);
+    });
+
     test("Path follows the chosen layer and falls back to Linear", function () {
         var comp = addComp("path follow");
         var cards = addCards(comp, 5, "Path card");

@@ -76,7 +76,15 @@ var positionValue = [0, 0, 0];
 function frameFromEuler(e) {
     return [sandbox.acmRotate([1, 0, 0], e[0], e[1], e[2]), sandbox.acmRotate([0, 1, 0], e[0], e[1], e[2]), sandbox.acmRotate([0, 0, 1], e[0], e[1], e[2])];
 }
-sandbox.AC_PRESETS.forEach(function (preset) {
+// Presets plus looks that use every setting the presets leave neutral.
+var looks = sandbox.AC_PRESETS.concat([
+    {mode: "3D", shape: "linear", name: "One-sided", values: {spacing: -60, sides: 2, otherZ: 300, range: 3, otherOpacity: 50, frontCard: 0.3, randScale: 20, randRotX: 15, randRotY: 25, randRot: 8}},
+    {mode: "2D", shape: "linear", name: "One-sided", values: {spacing: 50, sides: 2, otherScale: 80, frontCard: 1.7, randScale: 35}},
+    {mode: "2D", shape: "ellipse", name: "Fan", values: {width: 1500, height: 900, arc: 100, frontAt: 2, autoOrient: 2, randScale: 10, frontCard: 0.5}},
+    {mode: "3D", shape: "ellipse", name: "Far", values: {width: 1500, depth: 900, frontAt: 2, autoOrient: 4, randRotX: 30, frontCard: -0.25}},
+    {mode: "3D", shape: "sphere", name: "Tumble", values: {radius: 400, randScale: 40, randRotX: 40, randRotY: 40}}
+]);
+looks.forEach(function (preset) {
     if (preset.shape === "path") return;
     var count = 7;
     var cards = Preview.cards(preset.mode, preset.shape, preset.values, count);

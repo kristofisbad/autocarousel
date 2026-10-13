@@ -218,7 +218,7 @@ function acBuildControllerLookup(instanceId, indexHint) {
 // compiles, and rereads every expression's text.
 var AC_MATH_DEPENDENCIES = {
     acmSlot: [], acmWeight: [], acmRandom: [], acmAdd: [], acmSub: [], acmMul: [], acmDot: [], acmCross: [],
-    acmNorm: [], acmRotate: [], acmEuler: [], acmBlend: [], acmEdgeFade: [],
+    acmNorm: [], acmRotate: [], acmEuler: [], acmBlend: [], acmEdgeFade: [], acmRandomScale: ["acmRandom"],
     acmShape: ["acmSlot", "acmNorm"],
     acmPathTable: ["acmAdd", "acmMul", "acmSub", "acmDot"],
     acmPathAt: ["acmAdd", "acmSub", "acmMul", "acmNorm"],
@@ -228,9 +228,14 @@ var AC_MATH_DEPENDENCIES = {
     acmToParent: ["acmNorm", "acmSub", "acmMul", "acmDot", "acmCross"]
 };
 function acMathFunction(name) {
-    var functions = {acmSlot: acmSlot, acmWeight: acmWeight, acmRandom: acmRandom, acmAdd: acmAdd, acmSub: acmSub, acmMul: acmMul, acmDot: acmDot, acmCross: acmCross, acmNorm: acmNorm, acmRotate: acmRotate, acmShape: acmShape, acmPathTable: acmPathTable, acmPathAt: acmPathAt, acmFrame: acmFrame, acmCameraFrame: acmCameraFrame, acmFaceEye: acmFaceEye, acmToParent: acmToParent, acmEuler: acmEuler, acmBlend: acmBlend, acmEdgeFade: acmEdgeFade};
+    var functions = {acmSlot: acmSlot, acmWeight: acmWeight, acmRandom: acmRandom, acmAdd: acmAdd, acmSub: acmSub, acmMul: acmMul, acmDot: acmDot, acmCross: acmCross, acmNorm: acmNorm, acmRotate: acmRotate, acmShape: acmShape, acmPathTable: acmPathTable, acmPathAt: acmPathAt, acmFrame: acmFrame, acmCameraFrame: acmCameraFrame, acmFaceEye: acmFaceEye, acmToParent: acmToParent, acmEuler: acmEuler, acmBlend: acmBlend, acmEdgeFade: acmEdgeFade, acmRandomScale: acmRandomScale};
     if (typeof functions[name] !== "function") throw new Error("Carousel math is missing " + name + ".");
     return functions[name];
+}
+// Function source without comment lines and indentation (the math has no
+// multi-line strings), so it costs less text in every expression.
+function acCompactSource(fn) {
+    return fn.toString().replace(/\n[ \t]*\/\/[^\n]*/g, "").replace(/\n[ \t]+/g, "\n");
 }
 function acMathSource(names) {
     var included = {};
@@ -241,7 +246,7 @@ function acMathSource(names) {
         var deps = AC_MATH_DEPENDENCIES[name];
         if (!deps) throw new Error("Unknown carousel math function " + name + ".");
         for (var i = 0; i < deps.length; i++) include(deps[i]);
-        order.push(acMathFunction(name).toString());
+        order.push(acCompactSource(acMathFunction(name)));
     }
     for (var n = 0; n < names.length; n++) include(names[n]);
     return order.join("\n");
@@ -979,8 +984,9 @@ function acSelectCard(instanceId, layerId) {
 function acCardDistances(info, time) {
     var index = acSchemaIndex(info.mode, info.shape);
     var motion = info.effect.property(index.frontCard).valueAtTime(time, false) + time * info.effect.property(index.speed).valueAtTime(time, false);
+    var oneSided = index.sides ? Math.round(info.effect.property(index.sides).valueAtTime(time, false)) === 2 : false;
     var distances = [];
-    for (var i = 0; i < info.cards.length; i++) distances.push(Math.abs(acmSlot(i, motion, info.cards.length)));
+    for (var i = 0; i < info.cards.length; i++) distances.push(Math.abs(acmSlot(i, motion, info.cards.length, oneSided)));
     return distances;
 }
 
@@ -991,6 +997,8 @@ function acShapeConfig(mode, shape) {
     var cfg = ["shape: \"" + (shape === "path" ? "linear" : shape) + "\"", "dim: \"" + mode + "\""];
     var keys = ["spacing", "width", "height", "depth", "arc", "radius"];
     for (var k = 0; k < keys.length; k++) if (index[keys[k]]) cfg.push(keys[k] + ": acv(" + index[keys[k]] + ")");
+    var popups = ["sides", "frontAt"];
+    for (var q = 0; q < popups.length; q++) if (index[popups[q]]) cfg.push(popups[q] + ": Math.round(acv(" + index[popups[q]] + "))");
     return "{" + cfg.join(", ") + "}";
 }
 
@@ -1037,7 +1045,7 @@ function acCardPrelude(mode, shape, instanceId, slot, count, seed, controllerInd
     if (geometry === "slot") {
         text += "function acMotion() { return acv(" + index.frontCard + ") + time * acv(" + index.speed + "); }\n";
         if (shape === "sphere") text += "function acSlot() { return acmShape(" + acShapeConfig(mode, shape) + ", ci, n, acMotion()); }\n";
-        else text += "function acSlot() { var s = acmSlot(ci, acMotion(), n); return {distance: Math.abs(s), side: s < 0 ? -1 : 1}; }\n";
+        else text += "function acSlot() { var s = acmSlot(ci, acMotion(), n" + (index.sides ? ", Math.round(acv(" + index.sides + ")) === 2" : "") + "); return {distance: Math.abs(s), side: s < 0 ? -1 : 1}; }\n";
         if (!wantsGeometry) return text;
     }
     // acGeometry(): g = {p, t, distance, side} in carousel space.
@@ -1082,10 +1090,17 @@ function acCardPrelude(mode, shape, instanceId, slot, count, seed, controllerInd
 function acOpacityBody(mode, shape) {
     var index = acSchemaIndex(mode, shape);
     var open = shape === "linear" || shape === "path" ? "true" : (shape === "ellipse" ? "acv(" + index.arc + ") < 359.999" : "false");
+    var oneSided = index.sides ? "Math.round(acv(" + index.sides + ")) === 2" : "false";
     return "var acOO = acv(" + index.otherOpacity + ");\n" +
         "var acOpen = " + open + ";\n" +
         "var acI = acOO !== 100 || acOpen ? acSlot() : null;\n" +
-        "value * acv(" + index.opacity + ") / 100 * (acOO === 100 ? 1 : acmBlend(1, acOO / 100, acWeight(acI))) * (acOpen ? acmEdgeFade(acI.distance, n, true) : 1);";
+        "value * acv(" + index.opacity + ") / 100 * (acOO === 100 ? 1 : acmBlend(1, acOO / 100, acWeight(acI))) * (acOpen ? acmEdgeFade(acI.side * acI.distance, n, true, " + oneSided + ") : 1);";
+}
+
+// acSF: the card's Other Cards and Random size factor (both dimensions).
+function acScaleFactors(index) {
+    return "var acOS = acv(" + index.otherScale + "), acRSc = acv(" + index.randScale + ");\n" +
+        "var acSF = (acOS === 100 ? 1 : acmBlend(1, acOS / 100, acWeight(acSlot()))) * (acRSc === 0 ? 1 : acmRandomScale(acv(" + index.seed + "), cs, acRSc));\n";
 }
 
 var AC_EXPRESSION_END = "\n} catch (acError) { value; }";

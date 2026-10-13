@@ -65,8 +65,9 @@ what to do if the panel opens empty.
 
 ## The settings
 
-- **Shape section:** Spacing (Linear, Path), Width / Height or Depth / Arc
-  (Ellipse), Path Layer (Path), Radius (Sphere).
+- **Shape section:** Spacing and Sides (Linear), Spacing (Path), Width /
+  Height or Depth / Arc / Front Card At (Ellipse), Path Layer (Path),
+  Radius (Sphere).
 - **Animation:** Front Card and Speed.
 - **Carousel Transform:** Position, Scale, Rotation, and Opacity of the whole
   carousel.
@@ -75,13 +76,14 @@ what to do if the panel opens empty.
 - **Other Cards:** Scale, Opacity, Rotation, and Z Position for the cards
   away from the front card, blended over Range card steps. This is how
   Cover Flow, focus, and depth looks are made.
-- **Random:** per-card position and rotation offsets with a Random Seed.
+- **Random:** per-card position, scale, and rotation offsets (3D adds X and
+  Y Rotation tumble) with a Random Seed.
 
 ## Recipes
 
 The user manual lists step-by-step recipes for a testimonial slider, a
 diagonal strip, a vertical scroller, an angled row, a tilted billboard
-ring, and a wheel.
+ring, a wheel, a fan of cards, two decks, and a tumbling cloud.
 
 ## Managing a carousel
 
