@@ -25,12 +25,12 @@ const panelDir = option("--panel");
 const PANEL_CROP = "0,0,300,500";
 
 const SCREENSHOTS = [
-    { name: "1-cover-flow", title: "Cover Flow in <span>one click</span>", caption: "Pick a shape and a preset, click Create, shape everything in Effect Controls.", render: "3d-linear-cover-flow", panel: "create-3d-coverflow-300" },
+    { name: "1-flow", title: "Card flow in <span>one click</span>", caption: "Pick a shape and a preset, click Create, shape everything in Effect Controls.", render: "3d-linear-flow", panel: "create-3d-flow-300" },
     { name: "2-ring", title: "Tilted <span>3D ring</span>", caption: "Cards face outward and never show their back.", render: "3d-ellipse-ring", panel: "create-3d-ring-300" },
-    { name: "3-oval-collage", title: "Oval <span>collage</span>", caption: "Random tilt and position per card, repeatable with Random Seed.", render: "2d-ellipse-oval-collage", panel: "create-2d-oval-collage-300" },
-    { name: "4-focus-cloud", title: "3D card <span>cloud</span>", caption: "Other Cards scales and fades everything but the front card.", render: "3d-sphere-focus-cloud", panel: "create-3d-focus-cloud-300" },
+    { name: "3-collage", title: "Oval <span>collage</span>", caption: "Random tilt, size, and position per card, repeatable with Seed.", render: "2d-ellipse-collage", panel: "create-2d-collage-300" },
+    { name: "4-focus", title: "3D card <span>cloud</span>", caption: "Other Cards scales and fades everything but the front card.", render: "3d-sphere-focus", panel: "create-3d-focus-300" },
     { name: "5-stack", title: "Stacked <span>deck</span>", caption: "Animate Front Card to deal through the stack.", render: "3d-linear-stack", panel: "manage-3d-300" },
-    { name: "6-arc", title: "Fanned <span>arc</span>", caption: "Cards follow the curve with Auto-Orient: Along Path.", render: "2d-ellipse-arc" }
+    { name: "6-fan", title: "Fanned <span>arc</span>", caption: "Cards follow the curve with Facing: Path.", render: "2d-ellipse-fan" }
 ];
 
 async function main() {

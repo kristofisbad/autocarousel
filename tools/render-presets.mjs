@@ -5,7 +5,7 @@
 // Uses the skill's AE runner, so it shares the AE session lease.
 //
 // Usage: node tools/render-presets.mjs <out-dir> [filter] [--zoom 0.5] [--looks looks.json]
-// --looks renders a JSON list of {mode, shape, name, values} instead of the
+// --looks renders a JSON list of {mode, shape, name, values, transform} instead of the
 // presets, to try setting combinations.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

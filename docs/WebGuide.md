@@ -7,7 +7,7 @@ Content for the public download page and guide. Replace the bracketed notes
 
 ## Every carousel look, one rig
 
-Sliders, Cover Flow, card stacks, 3D rings, oval collages, fanned arcs, cards
+Sliders, card flows, card stacks, 3D rings, oval collages, fanned arcs, cards
 along your own path, and 3D card clouds. Pick a shape and a preset, click
 **Create**, then shape everything in Effect Controls. Animate one value,
 **Front Card**, to move between cards.
@@ -25,15 +25,15 @@ along your own path, and 3D card clouds. Pick a shape and a preset, click
 
 ## Presets
 
-[Preset preview images: Slider, Cover Flow, Stack, Cloud, Ring, Arc, Oval
-Collage, Focus Cloud]
+[Preset preview images: Slider, Flow, Stack, Scatter, Ring, Arc, Collage,
+Fan, Focus]
 
 | Shape | 2D | 3D |
 |---|---|---|
-| Linear | Default, Slider | Default, Slider, Cover Flow, Stack, Cloud |
-| Ellipse | Default, Oval Collage, Arc | Default, Ring, Arc |
+| Line | Default, Slider | Default, Slider, Flow, Stack, Scatter |
+| Ellipse | Default, Collage, Fan | Default, Ring, Arc |
 | Path | Default | Default |
-| Sphere | | Default, Focus Cloud |
+| Sphere | | Default, Focus |
 
 A preset is only a starting point: any look can be reshaped into another
 look of the same shape.
@@ -65,19 +65,18 @@ what to do if the panel opens empty.
 
 ## The settings
 
-- **Shape section:** Spacing and Sides (Linear), Spacing (Path), Width /
-  Height or Depth / Arc / Front Card At (Ellipse), Path Layer (Path),
-  Radius (Sphere).
+- **Shape section:** Spacing, Spread, and Direction (Line), Width / Height
+  or Depth / Arc / Front (Ellipse), Path and Spacing (Path), Radius
+  (Sphere).
 - **Animation:** Front Card and Speed.
-- **Carousel Transform:** Position, Scale, Rotation, and Opacity of the whole
-  carousel.
-- **Card Transform:** extra rotation for every card, and Auto-Orient (Off,
-  Towards Camera, Along Path, Towards Center).
+- **Cards:** Facing (Off, Camera, Path, Center).
 - **Other Cards:** Scale, Opacity, Rotation, and Z Position for the cards
-  away from the front card, blended over Range card steps. This is how
-  Cover Flow, focus, and depth looks are made.
+  away from the front card, blended over Falloff card steps. This is how
+  flow, focus, and depth looks are made.
 - **Random:** per-card position, scale, and rotation offsets (3D adds X and
-  Y Rotation tumble) with a Random Seed.
+  Y Rotation tumble) with a Seed.
+- **The whole carousel** moves, scales, turns, and fades with the controller
+  layer's own Transform, like any layer.
 
 ## Recipes
 
@@ -98,7 +97,7 @@ commercial work. Please do not resell or re-upload it; share this page
 instead.
 
 **Does it work with my own camera?** Yes. 3D carousels render through your
-active camera; Towards Camera makes cards face it.
+active camera; Facing Camera makes cards face it.
 
 **Can I change the shape later?** No; create a new carousel with the other
 shape. All other settings stay editable.

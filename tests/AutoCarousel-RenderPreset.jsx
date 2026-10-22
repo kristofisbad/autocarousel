@@ -38,7 +38,7 @@
             comp.openInViewer();
             for (var s = 1; s <= comp.numLayers; s++) comp.layer(s).selected = false;
             for (var k = 0; k < cards.length; k++) cards[k].selected = true;
-            var result = acCreateCarousel({mode: preset.mode, shape: preset.shape, values: preset.values});
+            var result = acCreateCarousel({mode: preset.mode, shape: preset.shape, values: preset.values, transform: preset.transform});
             if (preset.shape === "path") {
                 var path = comp.layers.addShape();
                 path.name = "Path";

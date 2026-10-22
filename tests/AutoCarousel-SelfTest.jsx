@@ -57,9 +57,9 @@
         for (var i = 1; i <= comp.numLayers; i++) comp.layer(i).selected = false;
         for (var j = 0; j < layers.length; j++) layers[j].selected = true;
     }
-    function create(comp, cards, mode, shape, values) {
+    function create(comp, cards, mode, shape, values, transform) {
         selectOnly(comp, cards);
-        return acCreateCarousel({mode: mode, shape: shape, values: values || {}});
+        return acCreateCarousel({mode: mode, shape: shape, values: values || {}, transform: transform});
     }
     function rig(comp, id) {
         return acResolveInstance(comp, id);
@@ -100,6 +100,14 @@
         var value = point.valueAtTime(time, false);
         probe.remove();
         return [value[0], value[1]];
+    }
+    function worldPosition(comp, layer, time) {
+        var probe = comp.layers.addShape();
+        var point = probe.property("ADBE Effect Parade").addProperty("ADBE Point3D Control").property(1);
+        point.expression = "thisComp.layer(" + layer.index + ").toWorld([0, 0, 0]);";
+        var value = point.valueAtTime(time, false);
+        probe.remove();
+        return value;
     }
     function addPathLayer(comp, vertices, closed) {
         var layer = comp.layers.addShape();
@@ -159,21 +167,27 @@
             var preset = AC_PRESETS[i];
             if (scope === "2D" && preset.mode === "3D") continue;
             var cards = addCards(comp, 6, preset.name);
-            var result = create(comp, cards, preset.mode, preset.shape, preset.values);
+            var result = create(comp, cards, preset.mode, preset.shape, preset.values, preset.transform);
             assertLive(comp, result.id, cards, preset.mode + " " + preset.name);
             var index = acSchemaIndex(preset.mode, preset.shape);
             for (var key in preset.values) {
-                if (!preset.values.hasOwnProperty(key) || key === "position") continue;
+                if (!preset.values.hasOwnProperty(key)) continue;
                 near(rig(comp, result.id).effect.property(index[key]).value, preset.values[key], 0.01, preset.name + " " + key);
             }
+            var transform = acCleanTransform(preset.mode, preset.transform);
+            var controller = rig(comp, result.id).controller;
+            var center = acLayerTransformProperty(controller, "ADBE Position").value;
+            near(center[0], comp.width / 2 + transform.position[0], 0.01, preset.name + " controller X");
+            near(center[1], comp.height / 2 + transform.position[1], 0.01, preset.name + " controller Y");
+            if (preset.mode === "3D") near(acLayerTransformProperty(controller, "ADBE Rotate X").value, transform.rotation[0], 0.01, preset.name + " controller X Rotation");
             acRemoveCarouselInstance(result.id);
             assertRestored(cards, preset.name + " remove");
         }
     });
 
-    test("Sides, Front Card At, and Random Scale and Rotation work", function () {
+    test("Spread, Front, and Random Scale and Rotation work", function () {
         var comp = addComp("new settings");
-        // One-sided Linear: cards only behind the front card; the front card
+        // Spread Behind: Line cards only behind the front card; the front card
         // fades as it leaves and the last card stays visible.
         var line = addCards(comp, 6, "Line");
         var lineRig = create(comp, line, "2D", "linear", {spacing: 80, sides: 2});
@@ -189,7 +203,7 @@
         assert(top === line[2], "One-sided Order did not put the front card on top.");
         acRemoveCarouselInstance(lineRig.id);
         assertRestored(line, "one-sided remove");
-        // Front Card At Top: the fan bows upward, front card highest.
+        // Front Top: the fan bows upward, front card highest.
         var fan = addCards(comp, 5, "Fan");
         var fanRig = create(comp, fan, "2D", "ellipse", {width: 900, height: 400, arc: 100, frontAt: 2, autoOrient: 2});
         assertLive(comp, fanRig.id, fan, "fan");
@@ -223,7 +237,43 @@
         acRemoveCarouselInstance(cloudRig.id);
     });
 
-    test("Path follows the chosen layer and falls back to Linear", function () {
+    test("Direction and the controller transform carry the carousel", function () {
+        var comp = addComp("controller transform");
+        // 2D: a vertical Line, then the controller moved, turned 90, halved, and faded.
+        var cards = addCards(comp, 5, "Vertical");
+        var result = create(comp, cards, "2D", "linear", {spacing: 60, direction: 2}, {position: [100, -50], rotation: 90, scale: 50});
+        assertLive(comp, result.id, cards, "2D vertical");
+        var front = screenPosition(comp, cards[0], 0);
+        near(front[0], 740, 0.5, "Moved front card X");
+        near(front[1], 310, 0.5, "Moved front card Y");
+        var next = screenPosition(comp, cards[1], 0);
+        near(next[0], 710, 0.5, "Turned and scaled vertical Line X");
+        near(next[1], 310, 0.5, "Turned and scaled vertical Line Y");
+        near(acLayerTransformProperty(cards[0], "ADBE Rotate Z").valueAtTime(0, false), 90, 0.01, "Controller rotation turns the cards");
+        near(acLayerTransformProperty(cards[0], "ADBE Scale").valueAtTime(0, false)[0], 50, 0.01, "Controller scale sizes the cards");
+        var controller = rig(comp, result.id).controller;
+        acLayerTransformProperty(controller, "ADBE Opacity").setValue(40);
+        near(acLayerTransformProperty(cards[0], "ADBE Opacity").valueAtTime(0, false), 40, 0.01, "Controller opacity fades the cards");
+        acRemoveCarouselInstance(result.id);
+        assertRestored(cards, "2D vertical remove");
+        if (scope === "2D") return;
+        // 3D: a vertical Line runs down the Y axis in world space.
+        var cards3D = addCards(comp, 5, "Vertical3D");
+        var result3D = create(comp, cards3D, "3D", "linear", {spacing: 100, direction: 2});
+        assertLive(comp, result3D.id, cards3D, "3D vertical");
+        for (var i = 0; i < 3; i++) {
+            var world = worldPosition(comp, cards3D[i], 0);
+            near(world[0], 640, 0.5, "3D vertical card " + i + " X");
+            near(world[1], 360 + i * 100, 0.5, "3D vertical card " + i + " Y");
+            near(world[2], 0, 0.5, "3D vertical card " + i + " Z");
+        }
+        lookCheck(comp, cards3D, {maxRoll: 2, minFacing: 0.2, samples: 7}, "3D vertical");
+        acLayerTransformProperty(rig(comp, result3D.id).controller, "ADBE Scale").setValue([50, 50, 50]);
+        near(acLayerTransformProperty(cards3D[0], "ADBE Scale").valueAtTime(0, false)[0], 50, 0.01, "3D controller scale sizes the cards");
+        near(worldPosition(comp, cards3D[2], 0)[1], 460, 0.5, "3D controller scale halves Spacing");
+    });
+
+    test("Path follows the chosen layer and falls back to a Line", function () {
         var comp = addComp("path follow");
         var cards = addCards(comp, 5, "Path card");
         var path = addPathLayer(comp, [[-500, 100], [500, 100]], false);
@@ -243,10 +293,10 @@
         info = rig(comp, result.id);
         info.effect.property(acSchemaIndex("2D", "path").pathLayer).setValue(info.controller.index);
         var self = screenPosition(comp, cards[0], 0);
-        near(self[1], 360, 1, "A self-referencing Path Layer falls back to Linear");
+        near(self[1], 360, 1, "A self-referencing Path falls back to a Line");
         path.remove();
         var deleted = screenPosition(comp, cards[0], 0);
-        near(deleted[1], 360, 1, "A deleted path layer falls back to Linear");
+        near(deleted[1], 360, 1, "A deleted path layer falls back to a Line");
     });
 
     test("Closed 3D path loops seamlessly", function () {
@@ -504,15 +554,16 @@
         });
 
         // The reported v9 case translated: Ring (Ellipse 3D), Radius 622,
-        // Tilt X -38, Tilt Y 150, Speed -0.3, no camera.
+        // Tilt X -38, Tilt Y 150 (now the controller's rotation), Speed -0.3,
+        // no camera.
         test("Reported tilted Ring case is never mirrored or flipped", function () {
             var comp = addComp("reported ring");
             comp.duration = 10;
             var cards = addCards(comp, 8, "Reported");
             for (var orient = 1; orient <= 4; orient++) {
-                var result = create(comp, cards, "3D", "ellipse", {width: 1244, depth: 1244, rotX: -38, rotY: 150, speed: -0.3, autoOrient: orient, scale: 50});
+                var result = create(comp, cards, "3D", "ellipse", {width: 1244, depth: 1244, speed: -0.3, autoOrient: orient}, {rotation: [-38, 150, 0], scale: 50});
                 assertLive(comp, result.id, cards, "reported " + orient);
-                lookCheck(comp, cards, {samples: 41, maxRoll: orient === 2 ? 5 : undefined}, "Auto-Orient " + AC_ORIENT_3D[orient - 1]);
+                lookCheck(comp, cards, {samples: 41, maxRoll: orient === 2 ? 5 : undefined}, "Facing " + AC_ORIENT_3D[orient - 1]);
                 acRemoveCarouselInstance(result.id);
             }
         });

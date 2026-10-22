@@ -46,7 +46,7 @@ close(s.acmSlot(5, 0, 6), -1, "Slot wraps to the left");
 close(s.acmSlot(3, 0, 6), -3, "Slot half-way wraps to the negative side");
 close(s.acmSlot(2, 8.5, 6), -0.5, "Fractional motion keeps wrapping forever");
 var line = shape({shape: "linear", spacing: 300}, 2, 6, 0);
-close(line.p[0], 600, "Linear spacing");
+close(line.p[0], 600, "Line spacing");
 var ring = shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360}, 0, 8, 0);
 close(ring.p[2], -300, "3D Ellipse front card is nearest the viewer");
 var ring2 = shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360}, 2, 8, 0);
@@ -73,7 +73,7 @@ close(s.acmEdgeFade(3.25, 7, true), 0.5, "An open shape fades the card before th
 close(s.acmEdgeFade(3, 7, true), 1, "An open shape keeps the other cards");
 close(s.acmEdgeFade(3.5, 7, false), 1, "A closed shape never fades");
 close(s.acmWeight(3, 1), 1, "Other Cards weight clamps");
-// One-sided Linear: every card behind the front card; the front card leaves
+// Spread Behind: every Line card behind the front card; the front card leaves
 // forward and fades before it wraps to the back, where it fades in.
 for (var c1 = 0; c1 < 7; c1++) close(s.acmSlot(c1, 0, 7, true), c1, "One-sided slot " + c1);
 close(s.acmSlot(0, 0.4, 7, true), -0.4, "One-sided front card leaves forward");
@@ -82,12 +82,14 @@ close(s.acmEdgeFade(-0.5, 7, true, true), 0, "One-sided hides the leaving card a
 close(s.acmEdgeFade(6.5, 7, true, true), 0, "One-sided hides the card arriving at the back");
 close(s.acmEdgeFade(0, 7, true, true) + s.acmEdgeFade(6, 7, true, true), 2, "One-sided keeps the front and the last card");
 var oneSided = shape({shape: "linear", spacing: -40, sides: 2}, 3, 7, 0);
-check(oneSided.p[0] === -120 && oneSided.side === 1, "One-sided Linear places cards on one side");
-// Front Card At flips the Ellipse bulge.
+check(oneSided.p[0] === -120 && oneSided.side === 1, "Spread Behind places Line cards on one side");
+var vertical = shape({shape: "linear", spacing: -40, direction: 2}, 2, 7, 0);
+check(vertical.p[0] === 0 && vertical.p[1] === -80 && vertical.t[1] === 1, "Direction Vertical runs the Line along Y");
+// Front flips the Ellipse bulge.
 var top = shape({shape: "ellipse", dim: "2D", width: 800, height: 400, arc: 90, frontAt: 2}, 0, 5, 0);
 var topSide = shape({shape: "ellipse", dim: "2D", width: 800, height: 400, arc: 90, frontAt: 2}, 1, 5, 0);
-check(top.p[1] === -200 && topSide.p[1] > top.p[1] && topSide.p[0] > 0, "Front Card At Top bows the arc upward");
-check(topSide.t[1] > 0, "Front Card At Top turns the right cards clockwise along the path");
+check(top.p[1] === -200 && topSide.p[1] > top.p[1] && topSide.p[0] > 0, "Front Top bows the arc upward");
+check(topSide.t[1] > 0, "Front Top turns the right cards clockwise along the path");
 close(shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360, frontAt: 2}, 0, 8, 0).p[2], 300, "3D Ellipse Far puts the front card farthest away");
 // Random Scale stays within its amount and repeats per seed.
 var scales = [];
@@ -115,16 +117,16 @@ check(away[2][2] === 1 && away[0][0] === -1 && away[1][1] === 1, "A card facing 
 
 // Schema: order, names, and indices the expressions use.
 var expectedNames = {
-    "3D linear": "Linear|Spacing|Sides|-|Animation|Front Card|Speed|-|Carousel Transform|Position|Scale|X Rotation|Y Rotation|Z Rotation|Opacity|-|Card Transform|X Rotation|Y Rotation|Z Rotation|Auto-Orient|-|Other Cards|Scale|Opacity|Y Rotation|Z Position|Range|-|Random|X Position|Y Position|Z Position|Scale|X Rotation|Y Rotation|Z Rotation|Random Seed|-",
-    "2D ellipse": "Ellipse|Width|Height|Arc|Front Card At|-|Animation|Front Card|Speed|-|Carousel Transform|Position|Scale|Rotation|Opacity|-|Card Transform|Rotation|Auto-Orient|-|Other Cards|Scale|Opacity|Rotation|Range|-|Random|X Position|Y Position|Scale|Rotation|Random Seed|-",
-    "3D path": "Path|Path Layer|Spacing|-",
+    "3D linear": "Line|Spacing|Spread|Direction|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Y Rotation|Z Position|Falloff|-|Random|X Position|Y Position|Z Position|Scale|X Rotation|Y Rotation|Z Rotation|Seed|-",
+    "2D ellipse": "Ellipse|Width|Height|Arc|Front|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Rotation|Falloff|-|Random|X Position|Y Position|Scale|Rotation|Seed|-",
+    "3D path": "Path|Path|Spacing|-",
     "3D sphere": "Sphere|Radius|-",
-    "3D ellipse": "Ellipse|Width|Depth|Arc|Front Card At|-"
+    "3D ellipse": "Ellipse|Width|Depth|Arc|Front|-"
 };
 Object.keys(expectedNames).forEach(function (key) {
     var parts = key.split(" ");
     var names = s.acSchema(parts[0], parts[1]).map(function (p) { return p.type === "groupEnd" ? "-" : p.name; }).join("|");
-    check(names.indexOf(expectedNames[key]) === 0, "Schema drifted for " + key + ": " + names);
+    check(names === expectedNames[key] || (expectedNames[key].split("|").length < 10 && names.indexOf(expectedNames[key]) === 0), "Schema drifted for " + key + ": " + names);
 });
 var threw = false;
 try { s.acSchema("2D", "sphere"); } catch (error) { threw = true; }
@@ -158,12 +160,20 @@ try {
 // Payload validation.
 // Payloads reach the host through its own parser, as in the panel bridge.
 function payload(value) { return s.acParseJsonArgs(JSON.stringify(value)); }
-var clean = s.acCleanValues("3D", "ellipse", payload({width: -5, arc: 999, autoOrient: 9, position: [1, 2, 3], speed: "2"}));
+var clean = s.acCleanValues("3D", "ellipse", payload({width: -5, arc: 999, autoOrient: 9, speed: "2"}));
 check(clean.width === 0 && clean.arc === 360 && clean.autoOrient === 4 && clean.speed === 2, "Values are not clamped to the schema");
-["{\"pathLayer\": 3}", "{\"unknown\": 1}", "{\"position\": [1, 2]}"].forEach(function (text) {
+["{\"pathLayer\": 3}", "{\"unknown\": 1}", "{\"position\": [1, 2, 3]}", "{\"rotX\": 10}"].forEach(function (text) {
     var refused = false;
     try { s.acCleanValues("3D", text.indexOf("pathLayer") !== -1 ? "path" : "ellipse", s.acParseJsonArgs(text)); } catch (error) { refused = true; }
     check(refused, "Accepted invalid values " + text);
+});
+var transform = s.acCleanTransform("3D", payload({position: [1, 2, 3], rotation: [10, 20, 30], scale: -4}));
+check(JSON.stringify(transform) === JSON.stringify({position: [1, 2, 3], rotation: [10, 20, 30], scale: 0}), "Controller transform is not cleaned: " + JSON.stringify(transform));
+check(JSON.stringify(s.acCleanTransform("2D", undefined)) === JSON.stringify({position: [0, 0], rotation: 0, scale: 100}), "Missing controller transform has no defaults");
+[["2D", {position: [1, 2, 3]}], ["2D", {rotation: [1, 2, 3]}], ["3D", {rotation: 5}], ["3D", {opacity: 50}]].forEach(function (entry) {
+    var refused = false;
+    try { s.acCleanTransform(entry[0], payload(entry[1])); } catch (error) { refused = true; }
+    check(refused, "Accepted invalid " + entry[0] + " transform " + JSON.stringify(entry[1]));
 });
 var parsed = s.acParseJsonArgs('{"mode":"2D","values":{"speed":-1.5},"layerIds":[3,4]}');
 check(parsed.mode === "2D" && parsed.values.speed === -1.5 && parsed.layerIds[1] === 4, "Bridge parser changed valid input");
@@ -183,6 +193,12 @@ s.AC_PRESETS.forEach(function (preset) {
         Object.keys(preset.values).forEach(function (valueKey) {
             check(JSON.stringify(cleaned[valueKey]) === JSON.stringify(preset.values[valueKey]), "Preset " + key + " " + preset.name + " " + valueKey + " is out of range");
         });
+        if (preset.transform) {
+            var cleanTransform = s.acCleanTransform(preset.mode, preset.transform);
+            Object.keys(preset.transform).forEach(function (transformKey) {
+                check(JSON.stringify(cleanTransform[transformKey]) === JSON.stringify(preset.transform[transformKey]), "Preset " + key + " " + preset.name + " transform " + transformKey + " is out of range");
+            });
+        }
     } catch (error) { failures.push("Preset " + key + " " + preset.name + ": " + error.message); }
 });
 ["2D linear", "2D ellipse", "2D path", "3D linear", "3D ellipse", "3D path", "3D sphere"].forEach(function (key) { check(seen[key], "No preset for " + key); });

@@ -556,20 +556,42 @@ function acApplyEffect(controller, mode, shape) {
     return effect;
 }
 
-// Point values are offsets from the controller; the effect stores them in
-// the layer's effect space, whose origin is the layer's top-left corner.
-// A preset's point default is absolute (it is measured against the size
-// stored in the .ffx), so Create always writes Position.
 function acSetEffectValues(controller, mode, shape, values) {
     var effect = acRigEffect(controller, mode, shape);
     var index = acSchemaIndex(mode, shape);
-    var center = [controller.width / 2, controller.height / 2];
-    for (var key in values) {
-        if (!values.hasOwnProperty(key)) continue;
-        var value = values[key];
-        if (key === "position") value = mode === "3D" ? [value[0] + center[0], value[1] + center[1], value[2]] : [value[0] + center[0], value[1] + center[1]];
-        effect.property(index[key]).setValue(value);
+    for (var key in values) if (values.hasOwnProperty(key)) effect.property(index[key]).setValue(values[key]);
+}
+
+// The controller layer's own transform moves, scales, turns, and fades the
+// whole carousel. A preset may set it: {position: offset from the comp
+// center, rotation: [x, y, z] (3D) or degrees (2D), scale: percent}.
+function acCleanTransform(mode, transform) {
+    var input = transform || {};
+    var size = mode === "3D" ? 3 : 2;
+    var clean = {position: mode === "3D" ? [0, 0, 0] : [0, 0], rotation: mode === "3D" ? [0, 0, 0] : 0, scale: 100};
+    for (var key in input) {
+        if (!input.hasOwnProperty(key)) continue;
+        var value = input[key];
+        var isVector = key === "position" || (key === "rotation" && mode === "3D");
+        if (key === "scale") clean.scale = acNumber(value, 100, 0, 100000);
+        else if (key === "rotation" && !isVector && !(value instanceof Array)) clean.rotation = acNumber(value, 0, -100000, 100000);
+        else if (isVector && value instanceof Array && value.length === size) {
+            for (var d = 0; d < size; d++) clean[key][d] = acNumber(value[d], 0, -100000, 100000);
+        } else throw new Error("Invalid carousel transform: " + key + ".");
     }
+    return clean;
+}
+
+function acSetControllerTransform(controller, mode, transform) {
+    var comp = controller.containingComp;
+    var p = transform.position;
+    acLayerTransformProperty(controller, "ADBE Position").setValue(mode === "3D" ? [comp.width / 2 + p[0], comp.height / 2 + p[1], p[2]] : [comp.width / 2 + p[0], comp.height / 2 + p[1]]);
+    acLayerTransformProperty(controller, "ADBE Scale").setValue(mode === "3D" ? [transform.scale, transform.scale, transform.scale] : [transform.scale, transform.scale]);
+    if (mode === "3D") {
+        acLayerTransformProperty(controller, "ADBE Rotate X").setValue(transform.rotation[0]);
+        acLayerTransformProperty(controller, "ADBE Rotate Y").setValue(transform.rotation[1]);
+        acLayerTransformProperty(controller, "ADBE Rotate Z").setValue(transform.rotation[2]);
+    } else acLayerTransformProperty(controller, "ADBE Rotate Z").setValue(transform.rotation);
 }
 
 // ---------------------------------------------------------------------------
@@ -636,7 +658,7 @@ function acRewriteCards(info, cards) {
 // ---------------------------------------------------------------------------
 // Create.
 
-// options: {mode, shape, values, instanceId}
+// options: {mode, shape, values, transform, instanceId}
 function acCreateCarousel(options) {
     var opts = options || {};
     var mode = opts.mode === "2D" ? "2D" : "3D";
@@ -645,6 +667,7 @@ function acCreateCarousel(options) {
     var comp = acActiveComp();
     acRequireJavaScriptEngine();
     var values = acCleanValues(mode, shape, opts.values);
+    var transform = acCleanTransform(mode, opts.transform);
     var cards = acSelectedCards(comp, mode);
     if (cards.length < AC_MIN_CARDS) throw new Error(mode === "2D" ? "Select at least four unlocked 2D visual layers." : "Select at least four unlocked visual layers.");
     acValidateCardsForExpressions(cards, mode);
@@ -659,11 +682,10 @@ function acCreateCarousel(options) {
         controller = comp.layers.addShape();
         controller.name = acUniqueControllerName(comp);
         controller.threeDLayer = mode === "3D";
-        acLayerTransformProperty(controller, "ADBE Position").setValue(mode === "3D" ? [comp.width / 2, comp.height / 2, 0] : [comp.width / 2, comp.height / 2]);
+        acSetControllerTransform(controller, mode, transform);
         controller.comment = acAppendMetadata(controller.comment, acBuildManagedComment(instanceId, mode, shape, "Controller"));
         acSetControllerMarker(controller, instanceId);
         acApplyEffect(controller, mode, shape);
-        if (!values.position) values.position = mode === "3D" ? [0, 0, 0] : [0, 0];
         acSetEffectValues(controller, mode, shape, values);
         for (var i = 0; i < cards.length; i++) {
             var original3D = cards[i].threeDLayer;
@@ -997,7 +1019,7 @@ function acShapeConfig(mode, shape) {
     var cfg = ["shape: \"" + (shape === "path" ? "linear" : shape) + "\"", "dim: \"" + mode + "\""];
     var keys = ["spacing", "width", "height", "depth", "arc", "radius"];
     for (var k = 0; k < keys.length; k++) if (index[keys[k]]) cfg.push(keys[k] + ": acv(" + index[keys[k]] + ")");
-    var popups = ["sides", "frontAt"];
+    var popups = ["sides", "direction", "frontAt"];
     for (var q = 0; q < popups.length; q++) if (index[popups[q]]) cfg.push(popups[q] + ": Math.round(acv(" + index[popups[q]] + "))");
     return "{" + cfg.join(", ") + "}";
 }
@@ -1085,8 +1107,9 @@ function acCardPrelude(mode, shape, instanceId, slot, count, seed, controllerInd
     return text;
 }
 
-// The Opacity expression body shared by both dimensions. Open shapes
-// (Linear, Path, Ellipse with Arc under 360) fade cards at the wrap.
+// The Opacity expression body shared by both dimensions: the controller's
+// own Opacity fades the carousel; open shapes (Line, Path, Ellipse with Arc
+// under 360) fade cards at the wrap.
 function acOpacityBody(mode, shape) {
     var index = acSchemaIndex(mode, shape);
     var open = shape === "linear" || shape === "path" ? "true" : (shape === "ellipse" ? "acv(" + index.arc + ") < 359.999" : "false");
@@ -1094,7 +1117,7 @@ function acOpacityBody(mode, shape) {
     return "var acOO = acv(" + index.otherOpacity + ");\n" +
         "var acOpen = " + open + ";\n" +
         "var acI = acOO !== 100 || acOpen ? acSlot() : null;\n" +
-        "value * acv(" + index.opacity + ") / 100 * (acOO === 100 ? 1 : acmBlend(1, acOO / 100, acWeight(acI))) * (acOpen ? acmEdgeFade(acI.side * acI.distance, n, true, " + oneSided + ") : 1);";
+        "value * ctrl.transform.opacity.value / 100 * (acOO === 100 ? 1 : acmBlend(1, acOO / 100, acWeight(acI))) * (acOpen ? acmEdgeFade(acI.side * acI.distance, n, true, " + oneSided + ") : 1);";
 }
 
 // acSF: the card's Other Cards and Random size factor (both dimensions).

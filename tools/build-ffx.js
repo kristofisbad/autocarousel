@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds AutoCarousel-CEP/ffx/*.ffx from the effect schema in
-// AutoCarousel-CEP/js/carouselSchema.js. `--check` exits 1 when a committed file is stale.
+// AutoCarousel-CEP/js/carouselSchema.js. `--check` exits 1 when a committed file is stale or no longer generated.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -37,7 +37,8 @@ if (require.main === module) {
     const check = process.argv.includes("--check");
     let stale = 0;
     if (!check) fs.mkdirSync(outDir, { recursive: true });
-    effects().forEach(function (effect) {
+    const files = effects();
+    files.forEach(function (effect) {
         const target = path.join(outDir, effect.file);
         if (check) {
             if (!fs.existsSync(target) || !fs.readFileSync(target).equals(effect.bytes)) {
@@ -47,6 +48,16 @@ if (require.main === module) {
         } else {
             fs.writeFileSync(target, effect.bytes);
             console.log(path.relative(root, target));
+        }
+    });
+    const known = files.map(function (effect) { return effect.file; });
+    fs.readdirSync(outDir).filter(function (name) { return /\.ffx$/.test(name) && known.indexOf(name) === -1; }).forEach(function (name) {
+        if (check) {
+            console.log("stray: " + name);
+            stale++;
+        } else {
+            fs.unlinkSync(path.join(outDir, name));
+            console.log("removed " + path.join("AutoCarousel-CEP", "ffx", name));
         }
     });
     if (stale) process.exit(1);

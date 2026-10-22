@@ -55,9 +55,10 @@ function acmRotate(v, rx, ry, rz) {
 }
 
 // Card position and path direction in carousel space for the built-in
-// shapes. cfg: {shape, dim, spacing, sides, width, height, depth, arc,
-// frontAt, radius}; sides 2 is one-sided Linear, frontAt 2 puts the Ellipse
-// front card at the top (2D) or farthest away (3D).
+// shapes. cfg: {shape, dim, spacing, sides, direction, width, height,
+// depth, arc, frontAt, radius}; sides 2 puts every Line card behind the
+// front card, direction 2 runs the Line downward (negative Spacing: up),
+// frontAt 2 puts the Ellipse front card at the top (2D) or farthest away (3D).
 // Returns {p, t, distance, side}; distance is in card steps from the front.
 function acmShape(cfg, cardIndex, count, motion) {
     var s = acmSlot(cardIndex, motion, count, cfg.shape === "linear" && cfg.sides === 2);
@@ -89,6 +90,9 @@ function acmShape(cfg, cardIndex, count, motion) {
         var front = Math.acos(Math.max(-1, Math.min(1, -result.p[2] / Math.max(1e-9, cfg.radius))));
         result.distance = front / (Math.PI * 2 / count);
         result.side = result.p[0] < 0 ? -1 : 1;
+    } else if (cfg.direction === 2) {
+        result.p = [0, s * cfg.spacing, 0];
+        result.t = [0, 1, 0];
     } else {
         result.p = [s * cfg.spacing, 0, 0];
     }

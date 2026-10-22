@@ -202,7 +202,7 @@ function cepCreateCarousel(jsonText) {
     try {
         var options = acHostTarget(jsonText);
         acHostUseExtensionRoot(options);
-        var result = acCreateCarousel({mode: options.mode, shape: options.shape, values: options.values});
+        var result = acCreateCarousel({mode: options.mode, shape: options.shape, values: options.values, transform: options.transform});
         return acHostResponse(true, "CREATED", "Created " + result.name + " with " + result.cards + " cards.", result);
     } catch (error) { return acHostError(error); }
 }

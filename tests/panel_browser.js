@@ -131,18 +131,18 @@ async function main() {
         check(await text("#selectedCount") === "6 usable cards", "Usable count wrong: " + await text("#selectedCount"));
         check(await text("#statusLine") === null, "Message line shows text with nothing to say");
         const shapes3D = await evaluate("Array.from(document.querySelectorAll('#shapeSelect option')).map(function (o) { return o.textContent; }).join()");
-        check(shapes3D === "Linear,Ellipse,Path,Sphere", "3D shapes: " + shapes3D);
+        check(shapes3D === "Line,Ellipse,Path,Sphere", "3D shapes: " + shapes3D);
         const linearPresets = await evaluate("Array.from(document.querySelectorAll('#presetSelect option')).map(function (o) { return o.textContent; }).join()");
-        check(linearPresets === "Default,Slider,Cover Flow,Stack,Cloud", "3D Linear presets: " + linearPresets);
+        check(linearPresets === "Default,Slider,Flow,Stack,Scatter", "3D Line presets: " + linearPresets);
         await click("#mode2dBtn");
         const shapes2D = await evaluate("Array.from(document.querySelectorAll('#shapeSelect option')).map(function (o) { return o.textContent; }).join()");
-        check(shapes2D === "Linear,Ellipse,Path", "2D shapes: " + shapes2D);
+        check(shapes2D === "Line,Ellipse,Path", "2D shapes: " + shapes2D);
         check(await text("#selectedCount") === "5 usable cards", "2D usable count wrong");
         await select("#shapeSelect", "ellipse");
-        check((await evaluate("Array.from(document.querySelectorAll('#presetSelect option')).map(function (o) { return o.textContent; }).join()")) === "Default,Oval Collage,Arc", "2D Ellipse presets wrong");
+        check((await evaluate("Array.from(document.querySelectorAll('#presetSelect option')).map(function (o) { return o.textContent; }).join()")) === "Default,Collage,Fan", "2D Ellipse presets wrong");
         const inked = await evaluate("(function () { var c = document.getElementById('previewCanvas'); var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; var n = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n / (d.length / 4); }())");
         check(inked > 0.02, "Preview drew nothing");
-        for (const [mode, shape, preset, name] of [["3D", "linear", "2", "create-3d-coverflow"], ["3D", "ellipse", "1", "create-3d-ring"], ["3D", "sphere", "1", "create-3d-focus-cloud"], ["2D", "ellipse", "1", "create-2d-oval-collage"], ["2D", "path", "0", "create-2d-path"]]) {
+        for (const [mode, shape, preset, name] of [["3D", "linear", "2", "create-3d-flow"], ["3D", "ellipse", "1", "create-3d-ring"], ["3D", "sphere", "1", "create-3d-focus"], ["2D", "ellipse", "1", "create-2d-collage"], ["2D", "path", "0", "create-2d-path"]]) {
             await click(mode === "3D" ? "#mode3dBtn" : "#mode2dBtn");
             await select("#shapeSelect", shape);
             await select("#presetSelect", preset);
@@ -152,14 +152,14 @@ async function main() {
             await shot(name + "-300");
         }
 
-        // Create 3D Ellipse Ring: payload carries the preset values.
+        // Create 3D Ellipse Ring: payload carries the preset values and transform.
         await click("#mode3dBtn");
         await select("#shapeSelect", "ellipse");
         await select("#presetSelect", "1");
         await click("#createBtn");
         await wait(200);
         const created = await lastCall("cepCreateCarousel");
-        check(created && created.mode === "3D" && created.shape === "ellipse" && created.values.autoOrient === 3 && created.expectedCompId === "7" && created.extensionRoot === "C:/fake/extension", "Create payload wrong: " + JSON.stringify(created));
+        check(created && created.mode === "3D" && created.shape === "ellipse" && created.values.autoOrient === 3 && created.transform && created.transform.rotation[0] === 12 && created.expectedCompId === "7" && created.extensionRoot === "C:/fake/extension", "Create payload wrong: " + JSON.stringify(created));
         check(await visible("#manageState") && !(await visible("#createState")), "Manage view not shown after Create");
         check((await text("#statusLine")) === "Created Carousel 1 with 6 cards.", "Create message wrong");
         check(!(await visible("#orderBtn")), "Order shown for a 3D rig");

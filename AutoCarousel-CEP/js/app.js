@@ -4,7 +4,7 @@
     // host exists (see PLAN.md open items); then nothing is fetched. Tests
     // point it elsewhere through window.AutoCarouselVersionUrl.
     var VERSION_URL = window.AutoCarouselVersionUrl || "";
-    var CURRENT_VERSION = "10.1.0";
+    var CURRENT_VERSION = "10.2.0";
     var COLORS = {front: "#e46c4c", odd: "#d6d9de", even: "#8e949c", stroke: "rgba(255,255,255,.45)"};
 
     var cs = typeof CSInterface !== "undefined" ? new CSInterface() : null;
@@ -100,7 +100,7 @@
     function renderPreview(count) {
         var preset = presets()[presetIndex];
         if (!preset || byId("createState").hidden) return;
-        window.AutoCarouselPreview.draw(byId("previewCanvas"), window.AutoCarouselPreview.cards(mode, shape, preset.values, count), COLORS);
+        window.AutoCarouselPreview.draw(byId("previewCanvas"), window.AutoCarouselPreview.cards(mode, shape, preset.values, count, preset.transform), COLORS);
     }
 
     // ---- Manage view ----
@@ -319,7 +319,7 @@
     byId("presetSelect").addEventListener("change", function () { presetIndex = Number(this.value) || 0; render(); });
     byId("createBtn").addEventListener("click", function () {
         var preset = presets()[presetIndex];
-        mutate("cepCreateCarousel", {mode: mode, shape: shape, values: preset ? preset.values : {}, extensionRoot: extensionRoot()}, true);
+        mutate("cepCreateCarousel", {mode: mode, shape: shape, values: preset ? preset.values : {}, transform: preset ? preset.transform : undefined, extensionRoot: extensionRoot()}, true);
     });
     byId("orderBtn").addEventListener("click", function () { mutate("cepOrderCarousel", {id: selectedId}, true); });
     byId("bakeBtn").addEventListener("click", function () { openDialog("bake", this); });

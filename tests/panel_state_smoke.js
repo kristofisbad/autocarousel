@@ -23,10 +23,10 @@ check(State.derive({mode: "3D", usable: 40}).previewCount === 12, "Preview card 
 var manage = State.derive({carousels: [{id: "ac_1", mode: "2D", healthy: true}], selectedId: "ac_1"});
 check(manage.view === "manage" && manage.showOrder, "2D Manage shows Order");
 check(!State.derive({carousels: [{id: "ac_1", mode: "3D", healthy: true}], selectedId: "ac_1"}).showOrder, "3D Manage hides Order");
-check(State.shapesFor("3D").map(function (s) { return s.name; }).join() === "Linear,Ellipse,Path,Sphere", "3D shapes");
-check(State.shapesFor("2D").map(function (s) { return s.name; }).join() === "Linear,Ellipse,Path", "2D shapes");
-check(State.presetsFor(sandbox.AC_PRESETS, "3D", "linear").map(function (p) { return p.name; }).join() === "Default,Slider,Cover Flow,Stack,Cloud", "3D Linear presets");
-check(State.presetsFor(sandbox.AC_PRESETS, "2D", "ellipse").map(function (p) { return p.name; }).join() === "Default,Oval Collage,Arc", "2D Ellipse presets");
+check(State.shapesFor("3D").map(function (s) { return s.name; }).join() === "Line,Ellipse,Path,Sphere", "3D shapes");
+check(State.shapesFor("2D").map(function (s) { return s.name; }).join() === "Line,Ellipse,Path", "2D shapes");
+check(State.presetsFor(sandbox.AC_PRESETS, "3D", "linear").map(function (p) { return p.name; }).join() === "Default,Slider,Flow,Stack,Scatter", "3D Line presets");
+check(State.presetsFor(sandbox.AC_PRESETS, "2D", "ellipse").map(function (p) { return p.name; }).join() === "Default,Collage,Fan", "2D Ellipse presets");
 
 // Card list moves.
 check(State.moveItem(["a", "b", "c", "d"], 0, 2).join("") === "bcad", "Move down");
@@ -41,28 +41,30 @@ check(State.updateLink("10.0.0", {version: "11.0.0", url: "javascript:alert(1)"}
 check(State.updateLink("10.0.0", null) === "", "Offline shows nothing");
 
 // The preview places cards exactly where the generated expressions do
-// (controller at the origin, no parent, default camera at the preview eye).
-function evaluateExpression(expression, mode, shape, values, layerValue) {
+// (controller transform as Create sets it, measured from the comp center;
+// no parent; default camera at the preview eye).
+function evaluateExpression(expression, mode, shape, values, transform, layerValue) {
     var index = sandbox.acSchemaIndex(mode, shape);
     var schema = sandbox.acSchema(mode, shape);
     var params = {};
     schema.forEach(function (param, i) {
         if (!param.key || param.type === "layer") return;
         var value = values[param.key] !== undefined ? values[param.key] : param["default"];
-        if (param.key === "position") {
-            // Create writes Position as the controller center plus the preset offset.
-            var offset = values.position || [0, 0, 0];
-            value = mode === "3D" ? [960 + offset[0], 540 + offset[1], offset[2] || 0] : [960 + offset[0], 540 + offset[1]];
-        }
         params[i + 1] = value;
     });
     var marker = sandbox.acControllerMarker("ac_match");
+    // Through the host's own JSON, as payloads arrive (arrays are per context).
+    var t = sandbox.acCleanTransform(mode, transform ? vm.runInContext("JSON", sandbox).parse(JSON.stringify(transform)) : undefined);
+    var r = mode === "3D" ? t.rotation : [0, 0, t.rotation];
+    function rotateScale(v, k) { var q = sandbox.acmRotate([v[0], v[1], v.length > 2 ? v[2] : 0], r[0], r[1], r[2]); return [q[0] * k, q[1] * k, q[2] * k]; }
     var ctrl = {
         index: 1, width: 1920, height: 1080,
         marker: {numKeys: 1, key: function () { return {comment: marker}; }},
         effect: function () { return function (i) { return {value: params[i]}; }; },
-        toWorld: function (p) { return [p[0], p[1], p.length > 2 ? p[2] : 0]; },
-        toWorldVec: function (v) { return v.slice(); }
+        transform: {opacity: {value: 100}},
+        toWorld: function (p) { var q = rotateScale(p, t.scale / 100); return [q[0] + t.position[0], q[1] + t.position[1], q[2] + (t.position[2] || 0)]; },
+        // Measured in AE 2026: toWorldVec scales by the inverse of Scale.
+        toWorldVec: function (v) { return rotateScale(v, t.scale ? 100 / t.scale : 0); }
     };
     var context = {
         time: 0, value: layerValue,
@@ -82,27 +84,29 @@ var looks = sandbox.AC_PRESETS.concat([
     {mode: "2D", shape: "linear", name: "One-sided", values: {spacing: 50, sides: 2, otherScale: 80, frontCard: 1.7, randScale: 35}},
     {mode: "2D", shape: "ellipse", name: "Fan", values: {width: 1500, height: 900, arc: 100, frontAt: 2, autoOrient: 2, randScale: 10, frontCard: 0.5}},
     {mode: "3D", shape: "ellipse", name: "Far", values: {width: 1500, depth: 900, frontAt: 2, autoOrient: 4, randRotX: 30, frontCard: -0.25}},
-    {mode: "3D", shape: "sphere", name: "Tumble", values: {radius: 400, randScale: 40, randRotX: 40, randRotY: 40}}
+    {mode: "3D", shape: "sphere", name: "Tumble", values: {radius: 400, randScale: 40, randRotX: 40, randRotY: 40}},
+    {mode: "3D", shape: "linear", name: "Vertical moved", values: {spacing: 120, direction: 2, autoOrient: 3, otherRot: 30}, transform: {position: [100, -50, 300], rotation: [-20, 35, 10], scale: 70}},
+    {mode: "2D", shape: "linear", name: "Vertical turned", values: {spacing: -90, direction: 2, autoOrient: 2, otherRot: 15}, transform: {position: [-200, 80], rotation: 25, scale: 130}}
 ]);
 looks.forEach(function (preset) {
     if (preset.shape === "path") return;
     var count = 7;
-    var cards = Preview.cards(preset.mode, preset.shape, preset.values, count);
+    var cards = Preview.cards(preset.mode, preset.shape, preset.values, count, preset.transform);
     for (var i = 0; i < count; i++) {
         var label = preset.mode + " " + preset.shape + " " + preset.name + " card " + i;
         var expressions = sandbox.acBuildCardExpressions(preset.mode, preset.shape, "ac_match", i, count, Preview.cardSeed(i), 1);
-        var position = evaluateExpression(expressions["ADBE Position"], preset.mode, preset.shape, preset.values, [0, 0, 0]);
+        var position = evaluateExpression(expressions["ADBE Position"], preset.mode, preset.shape, preset.values, preset.transform, [0, 0, 0]);
         close(position[0], cards[i].center[0], label + " X");
         close(position[1], cards[i].center[1], label + " Y");
-        var opacity = evaluateExpression(expressions["ADBE Opacity"], preset.mode, preset.shape, preset.values, 100);
+        var opacity = evaluateExpression(expressions["ADBE Opacity"], preset.mode, preset.shape, preset.values, preset.transform, 100);
         close(opacity / 100, cards[i].opacity, label + " opacity");
-        var scale = evaluateExpression(expressions["ADBE Scale"], preset.mode, preset.shape, preset.values, [100, 100, 100]);
+        var scale = evaluateExpression(expressions["ADBE Scale"], preset.mode, preset.shape, preset.values, preset.transform, [100, 100, 100]);
         close(scale[0] / 100, cards[i].scale, label + " scale");
         if (preset.mode === "3D") {
             close(position[2], cards[i].center[2], label + " Z");
             // Orientation carries the card rotation: frame * Rx * Ry * Rz.
             positionValue = position;
-            var frame = frameFromEuler(evaluateExpression(expressions["ADBE Orientation"], preset.mode, preset.shape, preset.values, [0, 0, 0]));
+            var frame = frameFromEuler(evaluateExpression(expressions["ADBE Orientation"], preset.mode, preset.shape, preset.values, preset.transform, [0, 0, 0]));
             var rot = cards[i].rotation;
             var expected = [0, 1, 2].map(function (c) {
                 var local = sandbox.acmRotate([c === 0 ? 1 : 0, c === 1 ? 1 : 0, c === 2 ? 1 : 0], rot[0], rot[1], rot[2]);
@@ -110,7 +114,7 @@ looks.forEach(function (preset) {
             });
             for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) close(frame[a][b], expected[a][b], label + " orientation", 1e-6);
         } else {
-            close(evaluateExpression(expressions["ADBE Rotate Z"], preset.mode, preset.shape, preset.values, 0), cards[i].angle, label + " rotation", 1e-6);
+            close(evaluateExpression(expressions["ADBE Rotate Z"], preset.mode, preset.shape, preset.values, preset.transform, 0), cards[i].angle, label + " rotation", 1e-6);
         }
     }
 });
