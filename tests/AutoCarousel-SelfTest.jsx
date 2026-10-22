@@ -17,6 +17,8 @@
     if (typeof AC_FFX_ROOT !== "string" || !AC_FFX_ROOT) AC_FFX_ROOT = new File($.fileName).parent.parent.fsName + "/AutoCarousel-CEP/ffx";
 
     function test(name, callback) {
+        var selftest = $.global.AE_SELFTEST;
+        if (selftest && selftest.wants && !selftest.wants(name, "")) return;
         try {
             callback();
             passed++;
