@@ -820,21 +820,53 @@ function acReducedBakeIndexes(times, values, tolerance) {
         }
     }
     if (allEqual) return [0];
+    // Forward pass, error-bounded against the keys actually kept. Each segment
+    // grows by doubling and is then narrowed by bisection, so a long hold
+    // costs about its own length instead of its square. Every kept segment
+    // was checked in full, whatever the search skipped.
+    var last = values.length - 1;
     var keep = [0];
-    for (var i = 1; i < values.length - 1; i++) {
-        var span = times[i + 1] - times[i - 1];
-        var amount = span === 0 ? 0 : (times[i] - times[i - 1]) / span;
-        var a = values[i - 1];
-        var b = values[i + 1];
+    var from = 0;
+    while (from < last) {
+        var end = from + 1;
+        var step = 1;
+        var failed = -1;
+        while (end < last) {
+            var candidate = Math.min(last, end + step);
+            if (!acBakeSegmentFits(times, values, from, candidate, tolerance)) {
+                failed = candidate;
+                break;
+            }
+            end = candidate;
+            step *= 2;
+        }
+        while (failed - end > 1) {
+            var middle = Math.floor((end + failed) / 2);
+            if (acBakeSegmentFits(times, values, from, middle, tolerance)) end = middle;
+            else failed = middle;
+        }
+        keep.push(end);
+        from = end;
+    }
+    return keep;
+}
+
+// True when every sample strictly between from and to is within tolerance of
+// the linear interpolation (by time) between values[from] and values[to].
+function acBakeSegmentFits(times, values, from, to, tolerance) {
+    var span = times[to] - times[from];
+    for (var i = from + 1; i < to; i++) {
+        var amount = span === 0 ? 0 : (times[i] - times[from]) / span;
+        var a = values[from];
+        var b = values[to];
         var interpolated;
         if (a instanceof Array) {
             interpolated = [];
             for (var d = 0; d < a.length; d++) interpolated.push(a[d] + (b[d] - a[d]) * amount);
         } else interpolated = a + (b - a) * amount;
-        if (acValueDistance(values[i], interpolated) > tolerance) keep.push(i);
+        if (acValueDistance(values[i], interpolated) > tolerance) return false;
     }
-    keep.push(values.length - 1);
-    return keep;
+    return true;
 }
 
 function acBakeTimes(comp, kind) {

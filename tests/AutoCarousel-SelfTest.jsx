@@ -328,6 +328,23 @@
         near(position.value[0], expected[0], 0.01, "Frame Bake kept the position");
         assert(!acReadMetadata(cards[2].comment).present, "Frame Bake left metadata.");
 
+        var curveCards = addCards(comp, 6, "Curve");
+        var curve = create(comp, curveCards, "2D", "ellipse", {speed: 1});
+        comp.workAreaStart = 0;
+        comp.workAreaDuration = 2;
+        var curveProperty = acLayerTransformProperty(curveCards[1], "ADBE Position");
+        var curveTimes = [0.25, 0.7, 1.1, 1.55, 1.9];
+        var curveExpected = [];
+        for (var ct = 0; ct < curveTimes.length; ct++) curveExpected.push(curveProperty.valueAtTime(curveTimes[ct], false));
+        acBakeCarouselInstance(curve.id, "workArea");
+        var curveBaked = acLayerTransformProperty(curveCards[1], "ADBE Position");
+        assert(curveBaked.numKeys > 2, "Curved work area Bake kept only the end keys.");
+        for (var cb = 0; cb < curveTimes.length; cb++) {
+            var curveActual = curveBaked.valueAtTime(curveTimes[cb], false);
+            near(curveActual[0], curveExpected[cb][0], 1, "Curved Bake X at " + curveTimes[cb]);
+            near(curveActual[1], curveExpected[cb][1], 1, "Curved Bake Y at " + curveTimes[cb]);
+        }
+
         var moreCards = addCards(comp, 4, "Work");
         var second = create(comp, moreCards, "2D", "linear", {speed: 1});
         comp.workAreaStart = 0;

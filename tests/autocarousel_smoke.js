@@ -181,6 +181,60 @@ var rejectedBridge = false;
 try { s.acParseJsonArgs('{"__proto__":{"owned":true}}'); } catch (bridgeError) { rejectedBridge = true; }
 check(rejectedBridge, "Bridge parser accepted a prototype key");
 check(s.acReducedBakeIndexes([0, 1, 2], [5, 5, 5], 0.001).length === 1, "Static Bake samples were not collapsed");
+(function () {
+    function lerpAt(times, values, keys, time) {
+        for (var k = 0; k < keys.length - 1; k++) {
+            var t0 = times[keys[k]], t1 = times[keys[k + 1]];
+            if (time >= t0 && time <= t1) {
+                var amount = t1 === t0 ? 0 : (time - t0) / (t1 - t0);
+                var a = values[keys[k]], b = values[keys[k + 1]];
+                if (Array.isArray(a)) return a.map(function (v, d) { return v + (b[d] - v) * amount; });
+                return a + (b - a) * amount;
+            }
+        }
+        return values[keys[keys.length - 1]];
+    }
+    function reproduces(name, times, values, tolerance) {
+        var keys = s.acReducedBakeIndexes(times, values, tolerance);
+        check(keys.length > 2, name + " collapsed to " + keys.length + " keys");
+        check(keys[0] === 0 && keys[keys.length - 1] === values.length - 1, name + " dropped an end key");
+        for (var i = 0; i < values.length; i++) {
+            check(s.acValueDistance(lerpAt(times, values, keys, times[i]), values[i]) <= tolerance + 1e-9, name + " sample " + i + " drifted");
+        }
+    }
+    var times = [], arc = [], ease = [], line = [];
+    for (var i = 0; i < 60; i++) {
+        var u = i / 59, angle = Math.PI * u;
+        times.push(i / 30);
+        arc.push([960 + 450 * Math.cos(angle), 540 + 450 * Math.sin(angle)]);
+        ease.push(100 * (u * u * (3 - 2 * u)));
+        line.push([100 + 10 * i, 200 - 4 * i]);
+    }
+    // Arrays must come from the sandbox realm for the host's instanceof Array checks.
+    arc = s.acParseJsonArgs(JSON.stringify({v: arc})).v;
+    line = s.acParseJsonArgs(JSON.stringify({v: line})).v;
+    reproduces("Arc Bake", times, arc, 0.5);
+    reproduces("Ease Bake", times, ease, 0.1);
+    check(s.acReducedBakeIndexes(times, line, 0.5).length === 2, "Straight Bake samples did not reduce to 2 keys");
+    // A 10,000-sample hold with one late move: correct, strictly increasing
+    // keys, and far from the quadratic cost of rechecking every extension.
+    var holdTimes = [], hold = [];
+    for (var h = 0; h < 10000; h++) {
+        holdTimes.push(h / 30);
+        hold.push(h < 9900 ? 5 : 5 + (h - 9900) * (h - 9900) * 0.01);
+    }
+    var fitCalls = 0, realFits = s.acBakeSegmentFits;
+    s.acBakeSegmentFits = function () { fitCalls++; return realFits.apply(null, arguments); };
+    var holdStarted = Date.now();
+    var holdKeys = s.acReducedBakeIndexes(holdTimes, hold, 0.1);
+    s.acBakeSegmentFits = realFits;
+    check(Date.now() - holdStarted < 2000, "Long-hold Bake reduction took " + (Date.now() - holdStarted) + " ms");
+    check(holdKeys[0] === 0 && holdKeys[holdKeys.length - 1] === 9999, "Long-hold Bake dropped an end key");
+    for (var hk = 1; hk < holdKeys.length; hk++) check(holdKeys[hk] > holdKeys[hk - 1], "Long-hold Bake keys are not strictly increasing");
+    for (var hs = 0; hs < hold.length; hs += 7) {
+        check(Math.abs(lerpAt(holdTimes, hold, holdKeys, holdTimes[hs]) - hold[hs]) <= 0.1 + 1e-9, "Long-hold Bake sample " + hs + " drifted");
+    }
+})();
 
 // Presets: valid keys and values, Default first per dimension and shape.
 var seen = {};
