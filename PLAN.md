@@ -344,6 +344,13 @@ made from presets plus setting changes:
 
 ## Open items
 
+- Helix (planned, not built): a 3D Ellipse `Rise` setting (px per card
+  along the controller's Y axis). With a near-zero radius, Facing `Center`,
+  and card anchors on the spine edge it makes a spiral-staircase fan of cards
+  hinged on one vertical edge. Needs a schema change (new match name
+  `AC10r4`, rebuilt `.ffx`), a `Helix` preset, and smoke, self-test, and
+  render checks.
+
 - Support email address and the public URL for the version file (see
   Remaining work).
 - CEP is disabled by default in December 2028 and removed in December 2029.
