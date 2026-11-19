@@ -62,7 +62,7 @@ function evaluateExpression(expression, mode, shape, values, transform, layerVal
     function rotateScale(v, k) { var q = sandbox.acmRotate([v[0], v[1], v.length > 2 ? v[2] : 0], r[0], r[1], r[2]); return [q[0] * k, q[1] * k, q[2] * k]; }
     var ctrl = {
         index: 1, width: 1920, height: 1080,
-        marker: {numKeys: 1, key: function () { return {comment: marker}; }},
+        marker: {numKeys: 1, key: function () { return {comment: "", parameters: {AutoCarousel: marker}}; }},
         effect: function () { return function (i) { return {value: params[i]}; }; },
         transform: {opacity: {value: 100}},
         toWorld: function (p) { var q = rotateScale(p, t.scale / 100); return [q[0] + t.position[0], q[1] + t.position[1], q[2] + (t.position[2] || 0)]; },

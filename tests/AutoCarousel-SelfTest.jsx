@@ -517,6 +517,30 @@
         assert(acLayerTransformProperty(cards[0], "ADBE Position").expression === v10Expr, "v10 expression was modified.");
     });
 
+    test("Controller marker uses parameters with empty comment and accepts 11.0/11.1 comment markers", function () {
+        var comp = addComp("controller marker");
+        var cards = addCards(comp, 4, "Marker");
+        var result = create(comp, cards, "2D", "linear");
+        var controller = acFindControllerById(comp, result.id);
+        var markers = controller.property("ADBE Marker");
+        assert(markers.numKeys === 1, "Expected 1 controller marker, got " + markers.numKeys);
+        var mv = markers.keyValue(1);
+        assert(mv.comment === "", "Controller marker comment should be empty, got: " + mv.comment);
+        var params = mv.getParameters();
+        assert(params && params.AutoCarousel === acControllerMarker(result.id), "Controller marker parameters missing AutoCarousel ID.");
+
+        // Rewrite marker to the 11.0/11.1 comment form and verify host lookup & card expressions still work.
+        markers.removeKey(1);
+        markers.setValueAtTime(0, new MarkerValue(acControllerMarker(result.id)));
+        assert(acHasControllerMarker(controller, result.id), "Host did not recognise 11.0/11.1 comment marker.");
+        assert(acFindControllerById(comp, result.id) === controller, "acFindControllerById did not find 11.0/11.1 comment marker.");
+        assertLive(comp, result.id, cards, "11.0/11.1 comment marker");
+        var pos = acLayerTransformProperty(cards[0], "ADBE Position").valueAtTime(0, false);
+        assert(pos && pos.length >= 2, "Card expression did not evaluate with 11.0/11.1 comment marker.");
+        acRemoveCarouselInstance(result.id);
+        assertRestored(cards, "controller marker remove");
+    });
+
     test("RigStack shares Scale with synthetic ProxRig v10 block (both orders, Remove, Bake)", function () {
         var comp = addComp("rigstack synthetic");
         var prBlock = "// ProxRig:v10:pr_test:scale begin\nrigStackValue = (function (value) {\nreturn [value[0] * 1.5, value[1] * 1.5];\n})(rigStackValue);\n// ProxRig:v10 end";

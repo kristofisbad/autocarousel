@@ -207,7 +207,18 @@ function acMarkerProperty(layer) {
 function acSetControllerMarker(layer, instanceId) {
     var markers = acMarkerProperty(layer);
     if (!markers) throw new Error("The controller cannot store ownership markers.");
-    markers.setValueAtTime(0, new MarkerValue(acControllerMarker(instanceId)));
+    var marker = new MarkerValue("");
+    marker.setParameters({AutoCarousel: acControllerMarker(instanceId)});
+    markers.setValueAtTime(0, marker);
+}
+
+function acIsControllerMarkerValue(markerValue, expected) {
+    if (!markerValue) return false;
+    try {
+        var params = markerValue.getParameters();
+        if (params && params.AutoCarousel === expected) return true;
+    } catch (error) {}
+    return markerValue.comment === expected;
 }
 
 function acHasControllerMarker(layer, instanceId) {
@@ -215,7 +226,7 @@ function acHasControllerMarker(layer, instanceId) {
     if (!markers) return false;
     var expected = acControllerMarker(instanceId);
     for (var i = 1; i <= markers.numKeys; i++) {
-        try { if (markers.keyValue(i).comment === expected) return true; } catch (error) {}
+        try { if (acIsControllerMarkerValue(markers.keyValue(i), expected)) return true; } catch (error) {}
     }
     return false;
 }
@@ -225,7 +236,7 @@ function acClearControllerMarker(layer, instanceId) {
     if (!markers) return;
     var expected = acControllerMarker(instanceId);
     for (var i = markers.numKeys; i >= 1; i--) {
-        try { if (markers.keyValue(i).comment === expected) markers.removeKey(i); } catch (error) {}
+        try { if (acIsControllerMarkerValue(markers.keyValue(i), expected)) markers.removeKey(i); } catch (error) {}
     }
 }
 
@@ -234,7 +245,11 @@ function acClearControllerMarker(layer, instanceId) {
 function acBuildControllerLookup(instanceId, indexHint) {
     var marker = acEscExpr(acControllerMarker(instanceId));
     return "function acIsCtrl(l) {\n" +
-        "    for (var k = 1; k <= l.marker.numKeys; k++) if (l.marker.key(k).comment == \"" + marker + "\") return true;\n" +
+        "    for (var k = 1; k <= l.marker.numKeys; k++) {\n" +
+        "        var m = l.marker.key(k);\n" +
+        "        try { if (m.parameters[\"AutoCarousel\"] == \"" + marker + "\") return true; } catch (e) {}\n" +
+        "        if (m.comment == \"" + marker + "\") return true;\n" +
+        "    }\n" +
         "    return false;\n" +
         "}\n" +
         "var ctrl = null;\n" +

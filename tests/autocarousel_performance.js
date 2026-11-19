@@ -7,7 +7,10 @@ var root = path.join(__dirname, "..", "AutoCarousel-CEP");
 var code = ["js/carouselMath.js", "js/carouselSchema.js", "jsx/RigStack.jsx", "jsx/CarouselShared.jsx", "jsx/Carousel3D.jsx", "jsx/Carousel2D.jsx"].map(function (file) {
     return fs.readFileSync(path.join(root, file), "utf8");
 }).join("\n");
-var sandbox = {app: {}, CompItem: function () {}, MarkerValue: function () {}};
+function MarkerValue(comment) { this.comment = comment; this._params = {}; }
+MarkerValue.prototype.setParameters = function (params) { this._params = params || {}; };
+MarkerValue.prototype.getParameters = function () { return this._params; };
+var sandbox = {app: {}, CompItem: function () {}, MarkerValue: MarkerValue};
 sandbox.$ = {global: sandbox};
 vm.runInNewContext(code, sandbox);
 var failed = 0;

@@ -23,7 +23,20 @@ var manifest = read("AutoCarousel-CEP/CSXS/manifest.xml");
 
 function Folder() { this.exists = false; }
 function File() { this.exists = false; }
-var sandbox = {app: {project: null, beginUndoGroup: function () {}, endUndoGroup: function () {}}, CompItem: function () {}, MarkerValue: function (comment) { this.comment = comment; }, File: File, Folder: Folder};
+function MarkerValue(comment) {
+    this.comment = comment;
+    this._params = {};
+}
+MarkerValue.prototype.setParameters = function (params) {
+    this._params = {};
+    for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) this._params[k] = String(params[k]);
+};
+MarkerValue.prototype.getParameters = function () {
+    var copy = {};
+    for (var k in this._params) if (Object.prototype.hasOwnProperty.call(this._params, k)) copy[k] = this._params[k];
+    return copy;
+};
+var sandbox = {app: {project: null, beginUndoGroup: function () {}, endUndoGroup: function () {}}, CompItem: function () {}, MarkerValue: MarkerValue, File: File, Folder: Folder};
 sandbox.$ = {global: sandbox, fileName: ""};
 vm.runInNewContext([math, schemaSource, presetsSource, rigStack, shared, threeD, twoD, host].join("\n"), sandbox);
 var s = sandbox;
@@ -42,6 +55,59 @@ check(!s.acReadMetadata(s.acBuildManagedComment("ac_x", "2D", "sphere", "Control
 check(!s.acIsOwnedExpression("// AutoCarousel:v9:id=old\nvalue;", "old"), "v9 expression was adopted");
 check(!s.acIsOwnedExpression("// AutoCarousel:v10:id=old\nvalue;", "old"), "v10 expression was adopted");
 check(!s.acIsOwnedExpression("// RigStack:v1\nvar rigStackValue = value;\n// AutoCarousel:v10:id=old begin\nrigStackValue = (function (value) {\nreturn value;\n})(rigStackValue);\n// AutoCarousel:v10 end\nrigStackValue;", "old"), "v10 RigStack expression was adopted");
+
+// Controller marker: empty comment + parameters, with 11.0/11.1 comment fallback.
+(function () {
+    function makeMarkerLayer() {
+        var keys = [];
+        var prop = {
+            get numKeys() { return keys.length; },
+            setValueAtTime: function (t, mv) { keys.push({time: t, value: mv}); },
+            keyValue: function (i) { return keys[i - 1].value; },
+            removeKey: function (i) { keys.splice(i - 1, 1); }
+        };
+        return {
+            keys: keys,
+            property: function (name) { return name === "ADBE Marker" ? prop : null; }
+        };
+    }
+    var layer = makeMarkerLayer();
+    s.acSetControllerMarker(layer, "ac_mark");
+    check(layer.keys.length === 1, "acSetControllerMarker did not write a marker");
+    check(layer.keys[0].value.comment === "", "Controller marker comment is not empty");
+    check(layer.keys[0].value.getParameters().AutoCarousel === "AC11:ac_mark:Controller", "Controller marker parameters missing AutoCarousel ID");
+    check(s.acHasControllerMarker(layer, "ac_mark"), "acHasControllerMarker did not match parameter marker");
+    check(!s.acHasControllerMarker(layer, "ac_other"), "acHasControllerMarker matched wrong ID");
+    s.acClearControllerMarker(layer, "ac_mark");
+    check(layer.keys.length === 0, "acClearControllerMarker did not remove parameter marker");
+
+    // Legacy 11.0/11.1 comment marker.
+    var legacy = makeMarkerLayer();
+    legacy.property("ADBE Marker").setValueAtTime(0, new MarkerValue("AC11:ac_mark:Controller"));
+    check(s.acHasControllerMarker(legacy, "ac_mark"), "acHasControllerMarker did not match 11.0/11.1 comment marker");
+    s.acClearControllerMarker(legacy, "ac_mark");
+    check(legacy.keys.length === 0, "acClearControllerMarker did not remove 11.0/11.1 comment marker");
+
+    // Expression lookup accepts parameter form, 11.0/11.1 comment form, and missing parameters.
+    var lookup = s.acBuildControllerLookup("ac_expr", 2);
+    function runLookup(layers) {
+        var ctx = {
+            thisComp: {
+                numLayers: layers.length,
+                layer: function (i) { return layers[i - 1]; }
+            },
+            Error: Error
+        };
+        return vm.runInNewContext(lookup + "\nctrl;", ctx);
+    }
+    var other = {id: "other", marker: {numKeys: 1, key: function () { return {comment: "", parameters: {}}; }}};
+    var paramCtrl = {id: "param", marker: {numKeys: 1, key: function () { return {comment: "", parameters: {AutoCarousel: "AC11:ac_expr:Controller"}}; }}};
+    var legacyCtrl = {id: "legacy", marker: {numKeys: 1, key: function () { return {comment: "AC11:ac_expr:Controller", parameters: {}}; }}};
+    var noParamsCtrl = {id: "noparams", marker: {numKeys: 1, key: function () { return {comment: "AC11:ac_expr:Controller"}; }}};
+    check(runLookup([other, paramCtrl]).id === "param", "Expression lookup failed for parameter marker");
+    check(runLookup([legacyCtrl, other]).id === "legacy", "Expression lookup failed for 11.0/11.1 comment marker");
+    check(runLookup([noParamsCtrl, other]).id === "noparams", "Expression lookup failed when marker.parameters is undefined");
+}());
 
 // RigStack v1 & ProxRig v10 sharing.
 var proxRigPath = path.join(root, "..", "proxrig", "ProxRig.jsx");
@@ -219,6 +285,7 @@ check(threw, "2D Sphere schema exists");
             check(s.acIsOwnedExpression(expression, "ac_expr"), "Expression lacks v11 ownership");
             check(expression.indexOf("keyValue(") === -1, mode + " " + shapeName + " " + matchName + " uses scripting-only keyValue(");
             check(expression.indexOf("marker.key") !== -1, "Expression does not find the controller by marker");
+            check(expression.indexOf("parameters[\"AutoCarousel\"]") !== -1, "Expression does not check marker parameters");
             check(expression.indexOf(s.acCompactSource(s.acmSlot)) !== -1, "Expression does not embed the shared math");
             check(expression.length < 12 * 1024, mode + " " + shapeName + " " + matchName + " expression is too large: " + expression.length);
             check(!/effect\("(Spacing|Speed|Front Card)"\)/.test(expression), "Expression reads a parameter by name");

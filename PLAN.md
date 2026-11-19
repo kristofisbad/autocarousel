@@ -159,10 +159,11 @@ them parallel (Off).
   card's own X/Y/Z Rotation stay free; 2D: Position, Rotation, Scale,
   Opacity), and ownership metadata. Never a camera, solid, null, path helper, project item, or card
   effect.
-- **Ownership:** v11 comment metadata, controller marker, and expression
-  prefix (`// AutoCarousel:v11:id=…`). A renamed controller keeps working.
-  v2–v10 rigs and unknown resources are user content: never discovered,
-  changed, or removed.
+- **Ownership:** v11 comment metadata, controller marker (empty comment,
+  ID in marker parameters; 11.0/11.1 comment markers still recognised), and
+  expression prefix (`// AutoCarousel:v11:id=…`). A renamed controller
+  keeps working. v2–v10 rigs and unknown resources are user content: never
+  discovered, changed, or removed.
 - **Create** needs an active comp, 4+ unlocked visual layers (2D: 2D
   layers), no existing transform expressions, and the project's expression
   engine set to JavaScript. Otherwise it refuses with one clear message
