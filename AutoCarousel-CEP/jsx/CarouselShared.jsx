@@ -1128,7 +1128,7 @@ function acShapeConfig(mode, shape) {
     var cfg = ["shape: \"" + (shape === "path" ? "linear" : shape) + "\"", "dim: \"" + mode + "\""];
     var keys = ["spacing", "width", "height", "depth", "arc", "rise", "radius"];
     for (var k = 0; k < keys.length; k++) if (index[keys[k]]) cfg.push(keys[k] + ": acv(" + index[keys[k]] + ")");
-    var popups = ["sides", "direction", "frontAt"];
+    var popups = ["sides", "direction"];
     for (var q = 0; q < popups.length; q++) if (index[popups[q]]) cfg.push(popups[q] + ": Math.round(acv(" + index[popups[q]] + "))");
     return "{" + cfg.join(", ") + "}";
 }

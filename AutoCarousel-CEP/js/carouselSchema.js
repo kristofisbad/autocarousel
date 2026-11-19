@@ -7,8 +7,6 @@ var AC_ORIENT_3D = ["Off", "Camera", "Path", "Center", "Outward"];
 var AC_ORIENT_2D = ["Off", "Path"];
 var AC_SIDES = ["Both Sides", "Behind"];
 var AC_DIRECTIONS = ["Horizontal", "Vertical"];
-var AC_FRONT_AT_2D = ["Bottom", "Top"];
-var AC_FRONT_AT_3D = ["Near", "Far"];
 
 function acContains(list, value) {
     for (var i = 0; i < list.length; i++) if (list[i] === value) return true;
@@ -37,10 +35,9 @@ function acSchema(mode, shape) {
     }
     if (shape === "ellipse") {
         p.push(acSlider("width", "Width", 900, 0, 100000, 0, 4000, 1));
-        p.push(is3D ? acSlider("depth", "Depth", 900, 0, 100000, 0, 4000, 1) : acSlider("height", "Height", 400, 0, 100000, 0, 4000, 1));
+        p.push(is3D ? acSlider("depth", "Depth", 900, -100000, 100000, -4000, 4000, 1) : acSlider("height", "Height", 400, -100000, 100000, -4000, 4000, 1));
         p.push(acSlider("arc", "Arc", 360, 0, 360, 0, 360, 1));
         if (is3D) p.push(acSlider("rise", "Rise", 0, -100000, 100000, -500, 500, 1));
-        p.push({key: "frontAt", type: "popup", name: "Front", options: is3D ? AC_FRONT_AT_3D : AC_FRONT_AT_2D, "default": 1});
     }
     if (shape === "path") {
         p.push({key: "pathLayer", type: "layer", name: "Path"});
@@ -63,15 +60,9 @@ function acSchema(mode, shape) {
     p.push(acSlider("range", "Falloff", 1, 0, 1000, 0, 10, 2));
     p.push(acGroupEnd());
     p.push(acGroup("Random"));
-    p.push(acSlider("randX", "X Position", 0, 0, 100000, 0, 1000, 1));
-    p.push(acSlider("randY", "Y Position", 0, 0, 100000, 0, 1000, 1));
-    if (is3D) p.push(acSlider("randZ", "Z Position", 0, 0, 100000, 0, 1000, 1));
+    p.push(acSlider("randPos", "Position", 0, 0, 100000, 0, 1000, 1));
     p.push(acSlider("randScale", "Scale", 0, 0, 100, 0, 100, 1, true));
-    if (is3D) {
-        p.push(acAngle("randRotX", "X Rotation", 0));
-        p.push(acAngle("randRotY", "Y Rotation", 0));
-    }
-    p.push(acAngle("randRot", is3D ? "Z Rotation" : "Rotation", 0));
+    p.push(acAngle("randRot", "Rotation", 0));
     p.push(acSlider("seed", "Seed", 1, 0, 100000, 0, 1000, 0));
     p.push(acGroupEnd());
     return p;
@@ -86,7 +77,7 @@ function acSchemaIndex(mode, shape) {
 }
 
 function acEffectName(mode) { return "Carousel " + mode; }
-function acEffectMatchName(mode, shape) { return "Pseudo/AC10r4 " + mode + " " + AC_SHAPE_NAMES[shape]; }
+function acEffectMatchName(mode, shape) { return "Pseudo/AC10r5 " + mode + " " + AC_SHAPE_NAMES[shape]; }
 function acFfxFileName(mode, shape) { return "Carousel " + mode + " " + AC_SHAPE_NAMES[shape] + ".ffx"; }
 
 if (typeof window !== "undefined") window.AutoCarouselSchema = {shapes: AC_SHAPES, shapeNames: AC_SHAPE_NAMES, schema: acSchema, index: acSchemaIndex};

@@ -4,7 +4,7 @@
     // host exists (see PLAN.md open items); then nothing is fetched. Tests
     // point it elsewhere through window.AutoCarouselVersionUrl.
     var VERSION_URL = window.AutoCarouselVersionUrl || "";
-    var CURRENT_VERSION = "11.0.0";
+    var CURRENT_VERSION = "11.1.0";
     var COLORS = {front: "#e46c4c", odd: "#d6d9de", even: "#8e949c", stroke: "rgba(255,255,255,.45)"};
 
     var cs = typeof CSInterface !== "undefined" ? new CSInterface() : null;

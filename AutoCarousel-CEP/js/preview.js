@@ -45,7 +45,7 @@
             var at = acmPathAt(SAMPLE_PATH, SAMPLE_PATH.total / 2 + s * v.spacing);
             return {p: at.p, t: at.t, distance: Math.abs(s), side: s < 0 ? -1 : 1};
         }
-        return acmShape({shape: shape, dim: mode, spacing: v.spacing, sides: Math.round(v.sides), direction: Math.round(v.direction), width: v.width, height: v.height, depth: v.depth, arc: v.arc, rise: v.rise, frontAt: Math.round(v.frontAt), radius: v.radius}, index, count, motion);
+        return acmShape({shape: shape, dim: mode, spacing: v.spacing, sides: Math.round(v.sides), direction: Math.round(v.direction), width: v.width, height: v.height, depth: v.depth, arc: v.arc, rise: v.rise, radius: v.radius}, index, count, motion);
     }
 
     function rnd(v, index, channel) {
@@ -56,7 +56,7 @@
     function card3D(shape, v, t, index, count) {
         var g = geometry("3D", shape, v, index, count);
         var w = acmWeight(g.distance, v.range);
-        var p = acmAdd(g.p, [rnd(v, index, 1) * v.randX, rnd(v, index, 2) * v.randY, rnd(v, index, 3) * v.randZ + w * v.otherZ]);
+        var p = acmAdd(g.p, [rnd(v, index, 1) * v.randPos, rnd(v, index, 2) * v.randPos, rnd(v, index, 3) * v.randPos + w * v.otherZ]);
         var r = t.rotation;
         var world = acmAdd(t.position, acmRotate(acmMul(p, t.scale / 100), r[0], r[1], r[2]));
         var frame;
@@ -68,8 +68,8 @@
         }
         frame = acmFaceEye(frame, world, EYE);
         var size = t.scale / 100 * acmBlend(1, v.otherScale / 100, w) * acmRandomScale(v.seed, cardSeed(index), v.randScale);
-        var rx = rnd(v, index, 6) * v.randRotX;
-        var ry = g.side * w * v.otherRot + rnd(v, index, 7) * v.randRotY;
+        var rx = rnd(v, index, 6) * v.randRot;
+        var ry = g.side * w * v.otherRot + rnd(v, index, 7) * v.randRot;
         var rz = rnd(v, index, 4) * v.randRot;
         var corners = [];
         var signs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
@@ -83,7 +83,7 @@
     function card2D(shape, v, t, index, count) {
         var g = geometry("2D", shape, v, index, count);
         var w = acmWeight(g.distance, v.range);
-        var p = [g.p[0] + rnd(v, index, 1) * v.randX, g.p[1] + rnd(v, index, 2) * v.randY, 0];
+        var p = [g.p[0] + rnd(v, index, 1) * v.randPos, g.p[1] + rnd(v, index, 2) * v.randPos, 0];
         var world = acmAdd([t.position[0], t.position[1], 0], acmRotate(acmMul(p, t.scale / 100), 0, 0, t.rotation[2]));
         var along = Math.round(v.autoOrient) === 2 ? Math.atan2(g.t[1], g.t[0]) * 180 / Math.PI : 0;
         var angle = t.rotation[2] + along + g.side * w * v.otherRot + rnd(v, index, 4) * v.randRot;

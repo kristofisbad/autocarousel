@@ -128,12 +128,12 @@ var oneSided = shape({shape: "linear", spacing: -40, sides: 2}, 3, 7, 0);
 check(oneSided.p[0] === -120 && oneSided.side === 1, "Spread Behind places Line cards on one side");
 var vertical = shape({shape: "linear", spacing: -40, direction: 2}, 2, 7, 0);
 check(vertical.p[0] === 0 && vertical.p[1] === -80 && vertical.t[1] === 1, "Direction Vertical runs the Line along Y");
-// Front flips the Ellipse bulge.
-var top = shape({shape: "ellipse", dim: "2D", width: 800, height: 400, arc: 90, frontAt: 2}, 0, 5, 0);
-var topSide = shape({shape: "ellipse", dim: "2D", width: 800, height: 400, arc: 90, frontAt: 2}, 1, 5, 0);
-check(top.p[1] === -200 && topSide.p[1] > top.p[1] && topSide.p[0] > 0, "Front Top bows the arc upward");
-check(topSide.t[1] > 0, "Front Top turns the right cards clockwise along the path");
-close(shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360, frontAt: 2}, 0, 8, 0).p[2], 300, "3D Ellipse Far puts the front card farthest away");
+// Negative Height/Depth flips the Ellipse bulge (same as old Front Top/Far).
+var top = shape({shape: "ellipse", dim: "2D", width: 800, height: -400, arc: 90}, 0, 5, 0);
+var topSide = shape({shape: "ellipse", dim: "2D", width: 800, height: -400, arc: 90}, 1, 5, 0);
+check(top.p[1] === -200 && topSide.p[1] > top.p[1] && topSide.p[0] > 0, "Negative Height bows the arc upward");
+check(topSide.t[1] > 0, "Negative Height turns the right cards clockwise along the path");
+close(shape({shape: "ellipse", dim: "3D", width: 1000, depth: -600, arc: 360}, 0, 8, 0).p[2], 300, "3D Ellipse negative Depth puts the front card farthest away");
 // Helix: Rise and Outward (orient 5).
 var flatRing = shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360}, 2, 8, 0.5);
 var flatZero = shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360, rise: 0}, 2, 8, 0.5);
@@ -187,14 +187,16 @@ check(away[2][2] === 1 && away[0][0] === -1 && away[1][1] === 1, "A card facing 
 
 // Schema: order, names, and indices the expressions use.
 var expectedNames = {
-    "3D linear": "Line|Spacing|Spread|Direction|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Y Rotation|Z Position|Falloff|-|Random|X Position|Y Position|Z Position|Scale|X Rotation|Y Rotation|Z Rotation|Seed|-",
-    "2D ellipse": "Ellipse|Width|Height|Arc|Front|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Rotation|Falloff|-|Random|X Position|Y Position|Scale|Rotation|Seed|-",
-    "3D path": "Path|Path|Spacing|-",
-    "3D sphere": "Sphere|Radius|-",
-    "3D ellipse": "Ellipse|Width|Depth|Arc|Rise|Front|-"
+    "3D linear": "Line|Spacing|Spread|Direction|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Y Rotation|Z Position|Falloff|-|Random|Position|Scale|Rotation|Seed|-",
+    "3D ellipse": "Ellipse|Width|Depth|Arc|Rise|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Y Rotation|Z Position|Falloff|-|Random|Position|Scale|Rotation|Seed|-",
+    "3D path": "Path|Path|Spacing|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Y Rotation|Z Position|Falloff|-|Random|Position|Scale|Rotation|Seed|-",
+    "3D sphere": "Sphere|Radius|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Y Rotation|Z Position|Falloff|-|Random|Position|Scale|Rotation|Seed|-",
+    "2D linear": "Line|Spacing|Spread|Direction|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Rotation|Falloff|-|Random|Position|Scale|Rotation|Seed|-",
+    "2D ellipse": "Ellipse|Width|Height|Arc|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Rotation|Falloff|-|Random|Position|Scale|Rotation|Seed|-",
+    "2D path": "Path|Path|Spacing|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Rotation|Falloff|-|Random|Position|Scale|Rotation|Seed|-"
 };
 check(s.AC_ORIENT_3D.join(",") === "Off,Camera,Path,Center,Outward", "3D Facing options drifted: " + s.AC_ORIENT_3D.join(","));
-check(s.acEffectMatchName("3D", "ellipse") === "Pseudo/AC10r4 3D Ellipse", "Effect match name is not AC10r4");
+check(s.acEffectMatchName("3D", "ellipse") === "Pseudo/AC10r5 3D Ellipse", "Effect match name is not AC10r5");
 Object.keys(expectedNames).forEach(function (key) {
     var parts = key.split(" ");
     var names = s.acSchema(parts[0], parts[1]).map(function (p) { return p.type === "groupEnd" ? "-" : p.name; }).join("|");
@@ -228,6 +230,13 @@ check(threw, "2D Sphere schema exists");
 });
 var ellipse3dExpr = s.acBuildCardExpressions("3D", "ellipse", "ac_expr", 1, 6, 12345, 1);
 check(ellipse3dExpr["ADBE Opacity"].indexOf("acv(" + s.acSchemaIndex("3D", "ellipse").rise + ") !== 0") !== -1, "3D Ellipse opacity does not reference the rise index");
+// Merged Random uses one amount on all axes with the old channels (1,2,3 for Position; 6,7,4 for Rotation).
+var linear3dExpr = s.acBuildCardExpressions("3D", "linear", "ac_expr", 1, 6, 12345, 1);
+var linear2dExpr = s.acBuildCardExpressions("2D", "linear", "ac_expr", 1, 6, 12345, 1);
+check(linear3dExpr["ADBE Position"].indexOf("acmRandom(rs, cs, 1)") !== -1 && linear3dExpr["ADBE Position"].indexOf("acmRandom(rs, cs, 2)") !== -1 && linear3dExpr["ADBE Position"].indexOf("acmRandom(rs, cs, 3)") !== -1, "3D Random Position does not use channels 1, 2, 3");
+check(linear3dExpr["ADBE Orientation"].indexOf("[6, 7, 4]") !== -1, "3D Random Rotation does not use channels 6, 7, 4");
+check(linear2dExpr["ADBE Position"].indexOf("acmRandom(rs, cs, 1)") !== -1 && linear2dExpr["ADBE Position"].indexOf("acmRandom(rs, cs, 2)") !== -1, "2D Random Position does not use channels 1, 2");
+check(linear2dExpr["ADBE Rotate Z"].indexOf("acmRandom(acv(" + s.acSchemaIndex("2D", "linear").seed + "), cs, 4)") !== -1, "2D Random Rotation does not use channel 4");
 
 // Effect files are generated from the schema and current.
 try {

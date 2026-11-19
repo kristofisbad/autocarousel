@@ -72,14 +72,13 @@ shape.
   Use it for stacks and decks. **Direction** Horizontal (default) runs the
   line left to right; Vertical runs it top to bottom (a negative Spacing runs
   it upward), for vertical scrollers and stacks.
-- **Ellipse: Width, Height (2D) or Depth (3D), Arc, Rise (3D), Front.** The diameters of
+- **Ellipse: Width, Height (2D) or Depth (3D), Arc, Rise (3D).** The diameters of
   the ellipse. In 3D it is a horizontal ring. **Arc** 360 closes the ellipse;
-  smaller values spread the cards over an open arc. **Front** sets where the
-  front card sits. In 2D, Bottom (default) or Top: Top flips the ellipse so
-  the arc bows upward with the front card highest, a fan of cards (use Arc
-  under 360 and Facing Path). In 3D, Near (default, nearest the viewer) or
-  Far (farthest away): Far turns the arc into a curved wall bending toward
-  the viewer around the front card. **Rise** (3D) moves each card that many
+  smaller values spread the cards over an open arc. By default the front card
+  sits at the bottom (2D) or nearest the viewer (3D). A negative **Height**
+  (2D) or **Depth** (3D) flips the ellipse: in 2D the arc bows upward with
+  the front card highest, a fan of cards (use Arc under 360 and Facing Path);
+  in 3D the arc bends toward the viewer around a far front card. **Rise** (3D) moves each card that many
   pixels down from the one before it (negative: up), so the ring climbs like
   a spiral staircase; a ring with Rise fades cards where it wraps, like an
   open arc. For cards hinged on one vertical edge (the Helix preset), set
@@ -141,13 +140,12 @@ card steps; the front card itself is never changed.
 
 ### Random
 
-A stable random offset per card. **X Position**, **Y Position**,
-**Z Position** (3D), and **Rotation** (2D) or **Z Rotation** (3D) set the
-largest offset. **Scale** (percent, 0 to 100, default 0) makes each card up
-to that percent bigger or smaller. In 3D, **X Rotation** and **Y Rotation**
-(degrees, default 0) tumble each card by up to that many degrees. Cards still
-never appear mirrored. **Seed** picks another arrangement; the same seed
-always gives the same arrangement.
+A stable random offset per card. **Position** sets the largest offset on every
+axis (X and Y in 2D; X, Y, and Z in 3D), and **Rotation** sets the largest
+tilt or turn on every axis (Z in 2D; X, Y, and Z in 3D). **Scale** (percent,
+0 to 100, default 0) makes each card up to that percent bigger or smaller.
+Cards still never appear mirrored. **Seed** picks another arrangement; the
+same seed always gives the same arrangement.
 
 ## Recipes
 
@@ -166,14 +164,14 @@ smaller cards, scale Spacing, Width, Height, and Depth with them.
 | Angled row | 3D, Line, Default | Line: Spacing 440. Controller: Y Rotation −35. Other Cards: Opacity 80 |
 | Tilted billboard ring | 3D, Ellipse, Default | Ellipse: Width 1300, Depth 1300. Controller: Scale 85, X Rotation 22. Cards: Facing Camera |
 | Wheel | 2D, Ellipse, Default | Ellipse: Width 760, Height 760. Controller: Scale 80. Cards: Facing Path |
-| Fan of cards | 2D, Ellipse, Default | Ellipse: Width 1500, Height 1100, Arc 90, Front Top. Controller: Position 960, 960. Cards: Facing Path |
+| Fan of cards | 2D, Ellipse, Default | Ellipse: Width 1500, Height −1100, Arc 90. Controller: Position 960, 960. Cards: Facing Path |
 | Stacked deck | 2D, Line, Default | Line: Spacing −30, Spread Behind, Direction Vertical. Other Cards: Scale 85, Falloff 4 |
 | Side deck | 3D, Line, Default | Line: Spacing 80, Spread Behind. Controller: Position 660, 540, 0. Other Cards: Opacity 70, Z Position 400, Falloff 4 |
-| Tumbling cloud | 3D, Line, Scatter | Random: X Rotation 20, Y Rotation 25 |
+| Tumbling cloud | 3D, Line, Scatter | Random: Rotation 25 |
 
-In a 2D Ellipse with Front Bottom, the front card sits Height ÷ 2 below the
+In a 2D Ellipse with positive Height, the front card sits Height ÷ 2 below the
 controller; move the controller up by that much to bring a big ellipse's
-front card back into frame. With Top it sits that far above. To animate any
+front card back into frame. With negative Height it sits that far above. To animate any
 of them, keyframe **Animation > Front Card** (for example 0 at one second and
 3 at three seconds) or set **Speed**.
 

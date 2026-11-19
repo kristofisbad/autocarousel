@@ -83,11 +83,11 @@ function frameFromEuler(e) {
 }
 // Presets plus looks that use every setting the presets leave neutral.
 var looks = sandbox.AC_PRESETS.concat([
-    {mode: "3D", shape: "linear", name: "One-sided", values: {spacing: -60, sides: 2, otherZ: 300, range: 3, otherOpacity: 50, frontCard: 0.3, randScale: 20, randRotX: 15, randRotY: 25, randRot: 8}},
+    {mode: "3D", shape: "linear", name: "One-sided", values: {spacing: -60, sides: 2, otherZ: 300, range: 3, otherOpacity: 50, frontCard: 0.3, randPos: 50, randScale: 20, randRot: 18}},
     {mode: "2D", shape: "linear", name: "One-sided", values: {spacing: 50, sides: 2, otherScale: 80, frontCard: 1.7, randScale: 35}},
-    {mode: "2D", shape: "ellipse", name: "Fan", values: {width: 1500, height: 900, arc: 100, frontAt: 2, autoOrient: 2, randScale: 10, frontCard: 0.5}},
-    {mode: "3D", shape: "ellipse", name: "Far", values: {width: 1500, depth: 900, frontAt: 2, autoOrient: 4, randRotX: 30, frontCard: -0.25}},
-    {mode: "3D", shape: "sphere", name: "Tumble", values: {radius: 400, randScale: 40, randRotX: 40, randRotY: 40}},
+    {mode: "2D", shape: "ellipse", name: "Fan", values: {width: 1500, height: -900, arc: 100, autoOrient: 2, randScale: 10, frontCard: 0.5}},
+    {mode: "3D", shape: "ellipse", name: "Far", values: {width: 1500, depth: -900, autoOrient: 4, randPos: 40, randRot: 30, frontCard: -0.25}},
+    {mode: "3D", shape: "sphere", name: "Tumble", values: {radius: 400, randScale: 40, randRot: 40}},
     {mode: "3D", shape: "linear", name: "Vertical moved", values: {spacing: 120, direction: 2, autoOrient: 3, otherRot: 30}, transform: {position: [100, -50, 300], rotation: [-20, 35, 10], scale: 70}},
     {mode: "2D", shape: "linear", name: "Vertical turned", values: {spacing: -90, direction: 2, autoOrient: 2, otherRot: 15}, transform: {position: [-200, 80], rotation: 25, scale: 130}}
 ]);

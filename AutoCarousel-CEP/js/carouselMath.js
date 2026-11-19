@@ -56,9 +56,9 @@ function acmRotate(v, rx, ry, rz) {
 
 // Card position and path direction in carousel space for the built-in
 // shapes. cfg: {shape, dim, spacing, sides, direction, width, height,
-// depth, arc, rise, frontAt, radius}; sides 2 puts every Line card behind the
+// depth, arc, rise, radius}; sides 2 puts every Line card behind the
 // front card, direction 2 runs the Line downward (negative Spacing: up),
-// frontAt 2 puts the Ellipse front card at the top (2D) or farthest away (3D).
+// negative Height (2D) or Depth (3D) puts the Ellipse front card at the top (2D) or farthest away (3D).
 // Returns {p, t, distance, side}; distance is in card steps from the front.
 function acmShape(cfg, cardIndex, count, motion) {
     var s = acmSlot(cardIndex, motion, count, cfg.shape === "linear" && cfg.sides === 2);
@@ -66,13 +66,12 @@ function acmShape(cfg, cardIndex, count, motion) {
     if (cfg.shape === "ellipse") {
         var angle = s * cfg.arc / count * Math.PI / 180;
         var w = cfg.width / 2;
-        var bulge = cfg.frontAt === 2 ? -1 : 1;
         if (cfg.dim === "2D") {
-            var h = cfg.height / 2 * bulge;
+            var h = cfg.height / 2;
             result.p = [Math.sin(angle) * w, Math.cos(angle) * h, 0];
             result.t = acmNorm([Math.cos(angle) * w, -Math.sin(angle) * h, 0]);
         } else {
-            var d = cfg.depth / 2 * bulge;
+            var d = cfg.depth / 2;
             var rise = cfg.rise || 0;
             result.p = [Math.sin(angle) * w, rise === 0 ? 0 : s * rise, -Math.cos(angle) * d];
             if (rise === 0) {
@@ -81,7 +80,7 @@ function acmShape(cfg, cardIndex, count, motion) {
                 var k = cfg.arc / count * Math.PI / 180;
                 result.t = acmNorm([Math.cos(angle) * w * k, rise, Math.sin(angle) * d * k]);
             }
-            result.r = w === 0 && d === 0 ? [Math.sin(angle), 0, -Math.cos(angle) * bulge] : [Math.sin(angle) * w, 0, -Math.cos(angle) * d];
+            result.r = w === 0 && d === 0 ? [Math.sin(angle), 0, -Math.cos(angle)] : [Math.sin(angle) * w, 0, -Math.cos(angle) * d];
         }
         if (result.t[0] === 0 && result.t[1] === 0 && result.t[2] === 0) result.t = [1, 0, 0];
     } else if (cfg.shape === "sphere") {

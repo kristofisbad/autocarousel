@@ -9,9 +9,9 @@ function ac3DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
     var index = acSchemaIndex("3D", shape);
     var expressions = {};
     expressions["ADBE Position"] = acCardPrelude("3D", shape, instanceId, slot, count, seed, controllerIndex, "full", ["acmAdd", "acmRandom"]) +
-        "var acRX = acv(" + index.randX + "), acRY = acv(" + index.randY + "), acRZ = acv(" + index.randZ + "), acOZ = acv(" + index.otherZ + ");\n" +
+        "var acRP = acv(" + index.randPos + "), acOZ = acv(" + index.otherZ + ");\n" +
         "var acP = g.p;\n" +
-        "if (acRX !== 0 || acRY !== 0 || acRZ !== 0) { var rs = acv(" + index.seed + "); acP = acmAdd(acP, [(acmRandom(rs, cs, 1) * 2 - 1) * acRX, (acmRandom(rs, cs, 2) * 2 - 1) * acRY, (acmRandom(rs, cs, 3) * 2 - 1) * acRZ]); }\n" +
+        "if (acRP !== 0) { var rs = acv(" + index.seed + "); acP = acmAdd(acP, [(acmRandom(rs, cs, 1) * 2 - 1) * acRP, (acmRandom(rs, cs, 2) * 2 - 1) * acRP, (acmRandom(rs, cs, 3) * 2 - 1) * acRP]); }\n" +
         "if (acOZ !== 0) acP = acmAdd(acP, [0, 0, acWeight(g) * acOZ]);\n" +
         "var acWorld = ctrl.toWorld(acP);\n" +
         "return thisLayer.hasParent ? thisLayer.parent.fromWorld(acWorld) : acWorld;" + AC_EXPRESSION_END;
@@ -36,8 +36,8 @@ function ac3DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
         "var acCR = [0, 0, 0];\n" +
         "var acOR = acv(" + index.otherRot + ");\n" +
         "if (acOR !== 0) { var acI = acSlot(); acCR[1] += acI.side * acWeight(acI) * acOR; }\n" +
-        "var acRR = [acv(" + index.randRotX + "), acv(" + index.randRotY + "), acv(" + index.randRot + ")];\n" +
-        "if (acRR[0] !== 0 || acRR[1] !== 0 || acRR[2] !== 0) { var acRS = acv(" + index.seed + "); for (var r = 0; r < 3; r++) acCR[r] += (acmRandom(acRS, cs, [6, 7, 4][r]) * 2 - 1) * acRR[r]; }\n" +
+        "var acRR = acv(" + index.randRot + ");\n" +
+        "if (acRR !== 0) { var acRS = acv(" + index.seed + "); for (var r = 0; r < 3; r++) acCR[r] += (acmRandom(acRS, cs, [6, 7, 4][r]) * 2 - 1) * acRR; }\n" +
         "var acB = acF;\n" +
         "if (acCR[0] !== 0 || acCR[1] !== 0 || acCR[2] !== 0) {\n" +
         "    var acC = [acmRotate([1, 0, 0], acCR[0], acCR[1], acCR[2]), acmRotate([0, 1, 0], acCR[0], acCR[1], acCR[2]), acmRotate([0, 0, 1], acCR[0], acCR[1], acCR[2])];\n" +

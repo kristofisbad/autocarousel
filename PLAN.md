@@ -2,7 +2,7 @@
 
 Current plan. Git history holds how it got here.
 
-**Status:** v11.0 is on `main`. Still open before the free release: see
+**Status:** v11.1 is on `main`. Still open before the free release: see
 Remaining work.
 
 ## Goal
@@ -53,18 +53,18 @@ them parallel (Off).
   `.ffx`, with collapsible sections (collapsed by default). The first section is named after the
   shape. Nothing technical is visible; IDs live in metadata (see Ownership).
 - Settings, in this order (2D drops what is marked 3D), with short, generic
-  names (3D Ellipse 20 settings, other 3D shapes 19 or fewer, 2D 14):
+  names (3D: Ellipse 16 settings, Line 15, Path 14, Sphere 13; 2D: Line and Ellipse 14, Path 13):
 
 | Section | Settings |
 |---|---|
 | Line | `Spacing`, `Spread` (`Both Sides` / `Behind`), `Direction` (`Horizontal` / `Vertical`) |
-| Ellipse | `Width`, `Height` (2D) or `Depth` (3D), `Arc`, `Rise` (3D), `Front` (2D `Bottom` / `Top`, 3D `Near` / `Far`) |
+| Ellipse | `Width`, `Height` (2D) or `Depth` (3D), `Arc`, `Rise` (3D) |
 | Path | `Path` (Layer control), `Spacing` |
 | Sphere (3D) | `Radius` |
 | Animation | `Front Card`, `Speed` |
 | Cards | `Facing` (3D `Off` / `Camera` / `Path` / `Center` / `Outward`; 2D `Off` / `Path`) |
 | Other Cards | `Scale`, `Opacity`, `Y Rotation` (3D) or `Rotation` (2D), `Z Position` (3D), `Falloff` |
-| Random | `X Position`, `Y Position`, `Z Position` (3D), `Scale`, `X Rotation`/`Y Rotation` (3D), `Z Rotation` (2D: `Rotation`), `Seed` |
+| Random | `Position`, `Scale`, `Rotation`, `Seed` |
 
 - No setting repeats a layer transform: the controller layer's own
   Position, Scale, Rotation (3D: X/Y/Z), and Opacity move, size, turn, and
@@ -75,10 +75,9 @@ them parallel (Off).
   ends are parameters too.
 - The `.ffx` files are generated from that table by `tools/build-ffx.js`
   (`tools/ffx.js` writes the RIFX format, learned from presets that ship
-  with After Effects). Effect match names are `Pseudo/AC10r4 <2D|3D> <Shape>`
-  (`r4` is the schema revision; v11 kept it, since its change is the
-  expression form, not the effect). Rigs made by v10.x keep playing and, like
-  v2-v9 rigs, are user content that v11 never discovers or changes.
+  with After Effects). Effect match names are `Pseudo/AC10r5 <2D|3D> <Shape>`
+  (`r5` is the schema revision; rigs made by v10.x and v11.0 (`r4`) keep playing and, like
+  v2-v9 rigs, are user content that v11.1 never discovers or changes.
   A match name is bound to its parameter layout for an AE session, so any
   schema change needs a new match name.
 - Random offsets are amounts, so they are sliders (a Point control would
@@ -102,9 +101,9 @@ them parallel (Off).
 - **Ellipse:** `Width` × `Height` (2D) or `Width` × `Depth` (3D, horizontal
   ring) diameters. `Arc` 360 closes it; less spreads the cards over an open
   arc (`Arc` / card count degrees apart). The front card is at the bottom
-  (2D) or nearest the viewer (3D). `Front` `Top` / `Far` flips the
-  bulge: the 2D arc bows upward with the front card highest (a fan), the 3D
-  arc bends toward the viewer around a far front card. `Rise` (3D) moves
+  (2D) or nearest the viewer (3D). A negative `Height` (2D) or `Depth` (3D)
+  flips the bulge: the 2D arc bows upward with the front card highest (a fan),
+  the 3D arc bends toward the viewer around a far front card. `Rise` (3D) moves
   each card `Rise` px further down the controller's Y axis per card step
   from the front card (a helix); a ring with Rise counts as open, so it
   fades at the wrap.
@@ -143,10 +142,10 @@ them parallel (Off).
   over `Falloff` card steps (default 1). Rotation is signed by side (left and
   right cards turn opposite ways) for Flow. The front card is never
   changed.
-- **Random:** a stable random offset per card (`X/Y/Z Position`, `Scale` as
-  a maximum percent bigger or smaller, `X/Y/Z Rotation` maximum degrees; X/Y
-  are folded into Orientation like Other Cards rotation), repeatable
-  through `Seed`. Each card has its own seed
+- **Random:** a stable random offset per card (`Position` as a maximum
+  offset on every axis, `Scale` as a maximum percent bigger or smaller,
+  `Rotation` maximum degrees on every axis; 3D X/Y are folded into
+  Orientation like Other Cards rotation), repeatable through `Seed`. Each card has its own seed
   in its metadata, so the offset follows the card through reorders and does
   not depend on the layer index.
 - Each card keeps its own Scale, Opacity, and Rotation as the base the rig
@@ -274,8 +273,8 @@ plus a one-line summary.
    - `tests/panel_state_smoke.js`: panel states, shapes and presets, card
      moves, the update note, and the preview matching the generated
      expressions (position, scale, orientation, rotations) for every
-     non-Path preset and for extra looks that use Spread, Direction, Front,
-     the Random Scale and X/Y Rotation, and a moved, turned, and scaled
+     non-Path preset and for extra looks that use Spread, Direction, negative
+     Height/Depth, the Random Scale and Rotation, and a moved, turned, and scaled
      controller.
    - `tests/autocarousel_performance.js`: expression generation, the
      500-layer metadata scan, and the path math.
@@ -289,8 +288,8 @@ plus a one-line summary.
    `.claude/skills/ae-extendscript-wsl/scripts/run-ae-selftest.mjs`), 23
    cases in temporary comps: every shape in both dimensions at defaults
    with look checks; every preset with its controller transform; Spread
-   Behind (placement, fades, Order), a 2D fan with Front Top, and Random
-   Scale and X/Y Rotation (range, variation, never mirrored); Direction
+   Behind (placement, fades, Order), a 2D fan with negative Height, and Random
+   Scale and Rotation (range, variation, never mirrored); Direction
    Vertical and a moved, turned, scaled, and faded controller; Path follow
    and fallback; a closed path
    loop; Bake and Remove; detach; add, release, and reorder keeping

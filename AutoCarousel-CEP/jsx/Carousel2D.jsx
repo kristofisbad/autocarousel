@@ -4,9 +4,9 @@ function ac2DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
     var index = acSchemaIndex("2D", shape);
     var expressions = {};
     expressions["ADBE Position"] = acCardPrelude("2D", shape, instanceId, slot, count, seed, controllerIndex, "full", ["acmRandom"]) +
-        "var acRX = acv(" + index.randX + "), acRY = acv(" + index.randY + ");\n" +
+        "var acRP = acv(" + index.randPos + ");\n" +
         "var acP = [g.p[0], g.p[1]];\n" +
-        "if (acRX !== 0 || acRY !== 0) { var rs = acv(" + index.seed + "); acP = [acP[0] + (acmRandom(rs, cs, 1) * 2 - 1) * acRX, acP[1] + (acmRandom(rs, cs, 2) * 2 - 1) * acRY]; }\n" +
+        "if (acRP !== 0) { var rs = acv(" + index.seed + "); acP = [acP[0] + (acmRandom(rs, cs, 1) * 2 - 1) * acRP, acP[1] + (acmRandom(rs, cs, 2) * 2 - 1) * acRP]; }\n" +
         "var acWorld = ctrl.toWorld(acP);\n" +
         "var acT = thisLayer.hasParent ? thisLayer.parent.fromWorld(acWorld) : acWorld;\n" +
         "return [acT[0], acT[1]];" + AC_EXPRESSION_END;

@@ -195,7 +195,7 @@
         var result = create(comp, cards, "3D", "ellipse", values);
         assertLive(comp, result.id, cards, "helix");
         for (var i = 0; i < count; i++) {
-            var g = acmShape({shape: "ellipse", dim: "3D", width: 420, depth: 420, arc: 360, rise: 70, frontAt: 1}, i, count, 0);
+            var g = acmShape({shape: "ellipse", dim: "3D", width: 420, depth: 420, arc: 360, rise: 70}, i, count, 0);
             var position = acLayerTransformProperty(cards[i], "ADBE Position").value;
             near(position[0], comp.width / 2 + g.p[0], 0.5, "Helix card " + i + " X");
             near(position[1], comp.height / 2 + g.p[1], 0.5, "Helix card " + i + " Y");
@@ -228,9 +228,9 @@
         assert(top === line[2], "One-sided Order did not put the front card on top.");
         acRemoveCarouselInstance(lineRig.id);
         assertRestored(line, "one-sided remove");
-        // Front Top: the fan bows upward, front card highest.
+        // Negative Height: the fan bows upward, front card highest.
         var fan = addCards(comp, 5, "Fan");
-        var fanRig = create(comp, fan, "2D", "ellipse", {width: 900, height: 400, arc: 100, frontAt: 2, autoOrient: 2});
+        var fanRig = create(comp, fan, "2D", "ellipse", {width: 900, height: -400, arc: 100, autoOrient: 2});
         assertLive(comp, fanRig.id, fan, "fan");
         var front = screenPosition(comp, fan[0], 0);
         near(front[1], 160, 1, "Fan front card Y");
@@ -238,10 +238,10 @@
         assert(acLayerTransformProperty(fan[1], "ADBE Rotate Z").valueAtTime(0, false) > 1, "Right fan card is not turned clockwise along the arc.");
         lookCheck(comp, fan, {minFacing: 0, inFrame: true, samples: 7}, "fan");
         acRemoveCarouselInstance(fanRig.id);
-        // Random Scale and X/Y Rotation: stable per card, within the amount,
+        // Random Scale and Rotation: stable per card, within the amount,
         // and never mirrored.
         var cloud = addCards(comp, 6, "Cloud");
-        var cloudRig = create(comp, cloud, "3D", "ellipse", {width: 900, depth: 700, randScale: 30, randRotX: 35, randRotY: 35});
+        var cloudRig = create(comp, cloud, "3D", "ellipse", {width: 900, depth: 700, randPos: 25, randScale: 30, randRot: 35});
         assertLive(comp, cloudRig.id, cloud, "random");
         var sizes = [];
         for (var c = 0; c < cloud.length; c++) {
@@ -252,12 +252,10 @@
         sizes.sort(function (a, b) { return a - b; });
         assert(sizes[5] - sizes[0] > 5, "Random Scale did not vary the cards.");
         var tilted = acLayerTransformProperty(cloud[0], "ADBE Orientation").valueAtTime(0, false);
-        setting(comp, cloudRig.id, "randRotX", 0);
-        setting(comp, cloudRig.id, "randRotY", 0);
+        setting(comp, cloudRig.id, "randRot", 0);
         var flat = acLayerTransformProperty(cloud[0], "ADBE Orientation").valueAtTime(0, false);
-        assert(Math.abs(tilted[0] - flat[0]) + Math.abs(tilted[1] - flat[1]) > 1, "Random X/Y Rotation did not tilt the card.");
-        setting(comp, cloudRig.id, "randRotX", 35);
-        setting(comp, cloudRig.id, "randRotY", 35);
+        assert(Math.abs(tilted[0] - flat[0]) + Math.abs(tilted[1] - flat[1]) > 1, "Random Rotation did not tilt the card.");
+        setting(comp, cloudRig.id, "randRot", 35);
         lookCheck(comp, cloud, {minFacing: 0.2, samples: 7}, "random tilt");
         acRemoveCarouselInstance(cloudRig.id);
     });

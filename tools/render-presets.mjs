@@ -27,7 +27,7 @@ if (!args[0]) { console.error("Usage: node tools/render-presets.mjs <out-dir> [f
 mkdirSync(outDir, { recursive: true });
 
 const cep = join(root, "AutoCarousel-CEP");
-const sources = ["js/carouselMath.js", "js/carouselSchema.js", "js/presets.js", "jsx/CarouselShared.jsx", "jsx/Carousel3D.jsx", "jsx/Carousel2D.jsx"]
+const sources = ["js/carouselMath.js", "js/carouselSchema.js", "js/presets.js", "jsx/RigStack.jsx", "jsx/CarouselShared.jsx", "jsx/Carousel3D.jsx", "jsx/Carousel2D.jsx"]
     .map((file) => readFileSync(join(cep, file), "utf8"))
     .concat(readFileSync(join(root, "tests", "AutoCarousel-RenderPreset.jsx"), "utf8"))
     .map((source) => source.replace(/^\/\/@(?:target|include).*$/gm, ""))
