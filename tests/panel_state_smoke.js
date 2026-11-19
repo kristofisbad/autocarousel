@@ -26,6 +26,7 @@ check(!State.derive({carousels: [{id: "ac_1", mode: "3D", healthy: true}], selec
 check(State.shapesFor("3D").map(function (s) { return s.name; }).join() === "Line,Ellipse,Path,Sphere", "3D shapes");
 check(State.shapesFor("2D").map(function (s) { return s.name; }).join() === "Line,Ellipse,Path", "2D shapes");
 check(State.presetsFor(sandbox.AC_PRESETS, "3D", "linear").map(function (p) { return p.name; }).join() === "Default,Slider,Flow,Stack,Scatter", "3D Line presets");
+check(State.presetsFor(sandbox.AC_PRESETS, "3D", "ellipse").map(function (p) { return p.name; }).join() === "Default,Ring,Arc,Helix", "3D Ellipse presets");
 check(State.presetsFor(sandbox.AC_PRESETS, "2D", "ellipse").map(function (p) { return p.name; }).join() === "Default,Collage,Fan", "2D Ellipse presets");
 
 // Card list moves.

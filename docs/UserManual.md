@@ -35,7 +35,7 @@ Create is one undo step. It adds one controller layer named **Carousel 1**,
 | Shape | 2D presets | 3D presets |
 |---|---|---|
 | Line | Default, Slider | Default, Slider, Flow, Stack, Scatter |
-| Ellipse | Default, Collage, Fan | Default, Ring, Arc |
+| Ellipse | Default, Collage, Fan | Default, Ring, Arc, Helix |
 | Path | Default | Default |
 | Sphere | | Default, Focus |
 
@@ -72,14 +72,18 @@ shape.
   Use it for stacks and decks. **Direction** Horizontal (default) runs the
   line left to right; Vertical runs it top to bottom (a negative Spacing runs
   it upward), for vertical scrollers and stacks.
-- **Ellipse: Width, Height (2D) or Depth (3D), Arc, Front.** The diameters of
+- **Ellipse: Width, Height (2D) or Depth (3D), Arc, Rise (3D), Front.** The diameters of
   the ellipse. In 3D it is a horizontal ring. **Arc** 360 closes the ellipse;
   smaller values spread the cards over an open arc. **Front** sets where the
   front card sits. In 2D, Bottom (default) or Top: Top flips the ellipse so
   the arc bows upward with the front card highest, a fan of cards (use Arc
   under 360 and Facing Path). In 3D, Near (default, nearest the viewer) or
   Far (farthest away): Far turns the arc into a curved wall bending toward
-  the viewer around the front card.
+  the viewer around the front card. **Rise** (3D) moves each card that many
+  pixels down from the one before it (negative: up), so the ring climbs like
+  a spiral staircase; a ring with Rise fades cards where it wraps, like an
+  open arc. For cards hinged on one vertical edge (the Helix preset), set
+  Width and Depth to the card width and Facing to Outward.
 - **Path: Path, Spacing.** Choose a shape layer whose first path the cards
   follow, Spacing pixels apart along the path, with the front card at the
   path's middle. A closed path loops seamlessly; past the ends of an open
@@ -98,7 +102,7 @@ shape.
   Front Card freely (add `loopOut()` for endless loops). On a Sphere, Front
   Card spins the sphere by one card's share of a turn per step; at 0, card 0
   is in front.
-- On open shapes (Line, Path, and Ellipse with Arc under 360) a card fades
+- On open shapes (Line, Path, and Ellipse with Arc under 360 or a Rise) a card fades
   out just before it wraps to the other end and fades back in, so the wrap
   never pops on screen.
 - **Speed:** card steps per second added on top of Front Card. 0 keeps the
@@ -114,7 +118,10 @@ shape.
   composition has no camera, and stay upright.
 - **Path:** cards line up with the shape's direction (a ring's cards face
   outward, a 2D arc's cards fan out).
-- **Center** (3D): cards face the carousel's center.
+- **Center** (3D): cards face the carousel's center (on a rising Ellipse,
+  its vertical axis).
+- **Outward** (3D): each card turns edge-on to the center, its width
+  pointing away from it, like pages fanning around a book's spine.
 
 Cards never appear mirrored: when a card's front would face away from the
 viewer, it turns around while it is edge-on.

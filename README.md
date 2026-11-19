@@ -2,8 +2,8 @@
 
 AutoCarousel turns four or more layers into a live carousel in After Effects.
 Pick a shape and a preset, click **Create**, then shape the whole look in
-Effect Controls: sliders, card flows, stacks, rings, oval collages, arcs,
-paths, and card clouds, in 2D or 3D.
+Effect Controls: sliders, card flows, stacks, rings, helixes, oval collages,
+arcs, paths, and card clouds, in 2D or 3D.
 
 ## Requirements
 

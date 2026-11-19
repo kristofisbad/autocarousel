@@ -18,6 +18,7 @@ var AC_PRESETS = [
     {mode: "3D", shape: "ellipse", name: "Default", values: {width: 1500, depth: 1000}, transform: {rotation: [14, 0, 0]}},
     {mode: "3D", shape: "ellipse", name: "Ring", values: {width: 1100, depth: 1100, autoOrient: 3}, transform: {rotation: [12, 0, 0]}},
     {mode: "3D", shape: "ellipse", name: "Arc", values: {width: 1800, depth: 1800, arc: 120}, transform: {position: [0, 0, 900], rotation: [8, 0, 0]}},
+    {mode: "3D", shape: "ellipse", name: "Helix", values: {width: 420, depth: 420, arc: 360, rise: 50, autoOrient: 5}, transform: {rotation: [18, 60, 0]}},
     {mode: "3D", shape: "path", name: "Default", values: {}},
     {mode: "3D", shape: "sphere", name: "Default", values: {radius: 360, autoOrient: 4}},
     {mode: "3D", shape: "sphere", name: "Focus", values: {radius: 420, autoOrient: 2, otherScale: 60, otherOpacity: 70, range: 2.5}}

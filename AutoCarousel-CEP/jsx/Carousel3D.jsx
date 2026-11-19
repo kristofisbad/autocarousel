@@ -20,7 +20,7 @@ function ac3DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
     var orientMath = ["acmAdd", "acmMul", "acmRotate", "acmRandom", "acmNorm", "acmFrame", "acmCameraFrame", "acmFaceEye", "acmToParent", "acmEuler", "acGeometry"];
     expressions["ADBE Orientation"] = acCardPrelude("3D", shape, instanceId, slot, count, seed, controllerIndex, "slot", orientMath) +
         "var acO = Math.round(acv(" + index.autoOrient + "));\n" +
-        "var acG = acO === 3 || acO === 4 ? acGeometry() : null;\n" +
+        "var acG = acO === 3 || acO === 4 || acO === 5 ? acGeometry() : null;\n" +
         "var acPos = transform.position.value;\n" +
         "var acWorld = thisLayer.hasParent ? thisLayer.parent.toWorld(acPos) : acPos;\n" +
         "var acCam = thisComp.activeCamera;\n" +
@@ -28,7 +28,7 @@ function ac3DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
         "var acF;\n" +
         "if (acO === 2) acF = acmCameraFrame(acWorld, acEye, acCam.toWorldVec([0, 1, 0]));\n" +
         "else {\n" +
-        "    var acL = acG === null ? [[1, 0, 0], [0, 1, 0], [0, 0, 1]] : acmFrame(acO, acG.p, acG.t);\n" +
+        "    var acL = acG === null ? [[1, 0, 0], [0, 1, 0], [0, 0, 1]] : acmFrame(acO, acG.p, acG.t, acG.r);\n" +
         "    acF = [];\n" +
         "    for (var k = 0; k < 3; k++) acF.push(acmNorm(ctrl.toWorldVec(acL[k])));\n" +
         "}\n" +

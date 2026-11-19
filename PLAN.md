@@ -2,7 +2,7 @@
 
 Current plan. Git history holds how it got here.
 
-**Status:** v10.2 is on `main`. Still open before the free release: see
+**Status:** v10.3 is on `main`. Still open before the free release: see
 Remaining work.
 
 ## Goal
@@ -32,7 +32,7 @@ every value stays editable in Effect Controls.
 | Shape | 2D presets | 3D presets |
 |---|---|---|
 | Line | Default, Slider | Default, Slider, Flow, Stack, Scatter |
-| Ellipse | Default, Collage, Fan | Default, Ring, Arc |
+| Ellipse | Default, Collage, Fan | Default, Ring, Arc, Helix |
 | Path | Default | Default |
 | Sphere | — | Default, Focus |
 
@@ -53,16 +53,16 @@ them parallel (Off).
   `.ffx`, with collapsible sections (collapsed by default). The first section is named after the
   shape. Nothing technical is visible; IDs live in metadata (see Ownership).
 - Settings, in this order (2D drops what is marked 3D), with short, generic
-  names (3D 19 settings, 2D 14):
+  names (3D Ellipse 20 settings, other 3D shapes 19 or fewer, 2D 14):
 
 | Section | Settings |
 |---|---|
 | Line | `Spacing`, `Spread` (`Both Sides` / `Behind`), `Direction` (`Horizontal` / `Vertical`) |
-| Ellipse | `Width`, `Height` (2D) or `Depth` (3D), `Arc`, `Front` (2D `Bottom` / `Top`, 3D `Near` / `Far`) |
+| Ellipse | `Width`, `Height` (2D) or `Depth` (3D), `Arc`, `Rise` (3D), `Front` (2D `Bottom` / `Top`, 3D `Near` / `Far`) |
 | Path | `Path` (Layer control), `Spacing` |
 | Sphere (3D) | `Radius` |
 | Animation | `Front Card`, `Speed` |
-| Cards | `Facing` (3D `Off` / `Camera` / `Path` / `Center`; 2D `Off` / `Path`) |
+| Cards | `Facing` (3D `Off` / `Camera` / `Path` / `Center` / `Outward`; 2D `Off` / `Path`) |
 | Other Cards | `Scale`, `Opacity`, `Y Rotation` (3D) or `Rotation` (2D), `Z Position` (3D), `Falloff` |
 | Random | `X Position`, `Y Position`, `Z Position` (3D), `Scale`, `X Rotation`/`Y Rotation` (3D), `Z Rotation` (2D: `Rotation`), `Seed` |
 
@@ -75,9 +75,9 @@ them parallel (Off).
   ends are parameters too.
 - The `.ffx` files are generated from that table by `tools/build-ffx.js`
   (`tools/ffx.js` writes the RIFX format, learned from presets that ship
-  with After Effects). Effect match names are `Pseudo/AC10r3 <2D|3D> <Shape>`
-  (`r3` is the schema revision). v10.0 (`Pseudo/AC10`) and v10.1
-  (`Pseudo/AC10r2`) rigs keep playing, are listed as changed by hand (only
+  with After Effects). Effect match names are `Pseudo/AC10r4 <2D|3D> <Shape>`
+  (`r4` is the schema revision). v10.0 (`Pseudo/AC10`), v10.1
+  (`Pseudo/AC10r2`), and v10.2 (`Pseudo/AC10r3`) rigs keep playing, are listed as changed by hand (only
   Remove works), and are not migrated.
   A match name is bound to its parameter layout for an AE session, so any
   schema change needs a new match name.
@@ -104,7 +104,10 @@ them parallel (Off).
   arc (`Arc` / card count degrees apart). The front card is at the bottom
   (2D) or nearest the viewer (3D). `Front` `Top` / `Far` flips the
   bulge: the 2D arc bows upward with the front card highest (a fan), the 3D
-  arc bends toward the viewer around a far front card.
+  arc bends toward the viewer around a far front card. `Rise` (3D) moves
+  each card `Rise` px further down the controller's Y axis per card step
+  from the front card (a helix); a ring with Rise counts as open, so it
+  fades at the wrap.
 - **Path:** cards follow the first path found in the chosen shape layer,
   evenly spaced by arc length, `Spacing` px apart, the front card at the
   path's midpoint. A closed path loops seamlessly; past the ends of an open
@@ -122,8 +125,12 @@ them parallel (Off).
   space (`toWorld`), so its Position, Scale, and Rotation carry the whole
   carousel and its Opacity multiplies every card's. Create puts the
   controller at the comp center plus the preset's offset.
-- **Cards:** `Facing` 3D `Off` / `Camera` / `Path` / `Center`; 2D `Off` /
-  `Path`. `Camera` uses the
+- **Cards:** `Facing` 3D `Off` / `Camera` / `Path` / `Center` / `Outward`;
+  2D `Off` / `Path`. `Center` and `Outward` use the horizontal direction
+  from the ring's axis (`acmShape` returns it as `r`; other shapes use the
+  position): `Center` faces the axis, `Outward` turns the card's width away
+  from it, so with Width = Depth = card width the cards' inner edges meet on
+  the axis (the `Helix` preset). `Camera` uses the
   active camera, or faces the viewer when the comp has none. Cards must
   never appear mirrored or flipped: when a card's front would face away
   from the eye, it turns 180° around its own up axis, which happens while
@@ -403,15 +410,11 @@ made from presets plus setting changes:
 - a fan of cards bowing upward with the front card on top;
 - a one-sided deck receding behind the front card;
 - a 3D card cloud with a focused front card.
+- a helix of cards hinged on one vertical edge, climbing like a spiral
+  staircase (Helix).
 
 ## Open items
 
-- Helix (planned, not built): a 3D Ellipse `Rise` setting (px per card
-  along the controller's Y axis). With a near-zero radius, Facing `Center`,
-  and card anchors on the spine edge it makes a spiral-staircase fan of cards
-  hinged on one vertical edge. Needs a schema change (new match name
-  `AC10r4`, rebuilt `.ffx`), a `Helix` preset, and smoke, self-test, and
-  render checks.
 - Sharing with ProxRig (planned, not built; AutoCarousel v11 with ProxRig
   v10): see "Sharing with ProxRig" below.
 - Support email address and the public URL for the version file (see

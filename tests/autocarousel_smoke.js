@@ -91,6 +91,33 @@ var topSide = shape({shape: "ellipse", dim: "2D", width: 800, height: 400, arc: 
 check(top.p[1] === -200 && topSide.p[1] > top.p[1] && topSide.p[0] > 0, "Front Top bows the arc upward");
 check(topSide.t[1] > 0, "Front Top turns the right cards clockwise along the path");
 close(shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360, frontAt: 2}, 0, 8, 0).p[2], 300, "3D Ellipse Far puts the front card farthest away");
+// Helix: Rise and Outward (orient 5).
+var flatRing = shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360}, 2, 8, 0.5);
+var flatZero = shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360, rise: 0}, 2, 8, 0.5);
+check(JSON.stringify(flatZero.p) === JSON.stringify(flatRing.p) && JSON.stringify(flatZero.t) === JSON.stringify(flatRing.t), "Rise 0 does not reproduce old p and t");
+var flatArc0 = shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 0}, 2, 8, 0.5);
+var flatArc0Rise0 = shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 0, rise: 0}, 2, 8, 0.5);
+check(JSON.stringify(flatArc0Rise0.p) === JSON.stringify(flatArc0.p) && JSON.stringify(flatArc0Rise0.t) === JSON.stringify(flatArc0.t), "Rise 0 arc 0 does not reproduce old p and t");
+var helix = shape({shape: "ellipse", dim: "3D", width: 1000, depth: 600, arc: 360, rise: 70}, 2, 8, 0.5);
+close(helix.p[0], flatRing.p[0], "Rise changed X");
+close(helix.p[1], 1.5 * 70, "Rise puts card s at y = s*rise");
+close(helix.p[2], flatRing.p[2], "Rise changed Z");
+var helixK = 360 / 8 * Math.PI / 180;
+var helixAngle = 1.5 * helixK;
+var expectedHelixT = s.acmNorm([Math.cos(helixAngle) * 500 * helixK, 70, Math.sin(helixAngle) * 300 * helixK]);
+for (var ti = 0; ti < 3; ti++) close(helix.t[ti], expectedHelixT[ti], "Helix tangent component " + ti);
+close(helix.r[1], 0, "Helix radial is horizontal");
+var zeroRad = shape({shape: "ellipse", dim: "3D", width: 0, depth: 0, arc: 360, rise: 70}, 2, 8, 0);
+close(s.acmDot(zeroRad.r, zeroRad.r), 1, "Zero-width/depth ellipse still gives a unit radial");
+var outFrame = s.acmFrame(5, helix.p, helix.t, helix.r);
+var normR = s.acmNorm(helix.r);
+for (var oi = 0; oi < 3; oi++) close(outFrame[0][oi], normR[oi], "Orient 5 X is normalized radial " + oi);
+for (var oa = 0; oa < 3; oa++) {
+    close(s.acmDot(outFrame[oa], outFrame[oa]), 1, "Orient 5 axis " + oa + " unit");
+    close(s.acmDot(outFrame[oa], outFrame[(oa + 1) % 3]), 0, "Orient 5 axes orthogonal " + oa);
+}
+var centerRising = s.acmFrame(4, helix.p, helix.t, helix.r);
+close(centerRising[2][1], 0, "Orient 4 with rising card uses horizontal radial");
 // Random Scale stays within its amount and repeats per seed.
 var scales = [];
 for (var rs = 0; rs < 50; rs++) scales.push(s.acmRandomScale(3, 10000 + rs * 7919, 30));
@@ -121,8 +148,10 @@ var expectedNames = {
     "2D ellipse": "Ellipse|Width|Height|Arc|Front|-|Animation|Front Card|Speed|-|Cards|Facing|-|Other Cards|Scale|Opacity|Rotation|Falloff|-|Random|X Position|Y Position|Scale|Rotation|Seed|-",
     "3D path": "Path|Path|Spacing|-",
     "3D sphere": "Sphere|Radius|-",
-    "3D ellipse": "Ellipse|Width|Depth|Arc|Front|-"
+    "3D ellipse": "Ellipse|Width|Depth|Arc|Rise|Front|-"
 };
+check(s.AC_ORIENT_3D.join(",") === "Off,Camera,Path,Center,Outward", "3D Facing options drifted: " + s.AC_ORIENT_3D.join(","));
+check(s.acEffectMatchName("3D", "ellipse") === "Pseudo/AC10r4 3D Ellipse", "Effect match name is not AC10r4");
 Object.keys(expectedNames).forEach(function (key) {
     var parts = key.split(" ");
     var names = s.acSchema(parts[0], parts[1]).map(function (p) { return p.type === "groupEnd" ? "-" : p.name; }).join("|");
@@ -151,6 +180,8 @@ check(threw, "2D Sphere schema exists");
         check(expressions["ADBE Position"].indexOf(s.acCompactSource(s.acmShape)) !== -1, "Position does not embed the shape math");
     });
 });
+var ellipse3dExpr = s.acBuildCardExpressions("3D", "ellipse", "ac_expr", 1, 6, 12345, 1);
+check(ellipse3dExpr["ADBE Opacity"].indexOf("acv(" + s.acSchemaIndex("3D", "ellipse").rise + ") !== 0") !== -1, "3D Ellipse opacity does not reference the rise index");
 
 // Effect files are generated from the schema and current.
 try {
@@ -161,7 +192,7 @@ try {
 // Payloads reach the host through its own parser, as in the panel bridge.
 function payload(value) { return s.acParseJsonArgs(JSON.stringify(value)); }
 var clean = s.acCleanValues("3D", "ellipse", payload({width: -5, arc: 999, autoOrient: 9, speed: "2"}));
-check(clean.width === 0 && clean.arc === 360 && clean.autoOrient === 4 && clean.speed === 2, "Values are not clamped to the schema");
+check(clean.width === 0 && clean.arc === 360 && clean.autoOrient === 5 && clean.speed === 2, "Values are not clamped to the schema");
 ["{\"pathLayer\": 3}", "{\"unknown\": 1}", "{\"position\": [1, 2, 3]}", "{\"rotX\": 10}"].forEach(function (text) {
     var refused = false;
     try { s.acCleanValues("3D", text.indexOf("pathLayer") !== -1 ? "path" : "ellipse", s.acParseJsonArgs(text)); } catch (error) { refused = true; }

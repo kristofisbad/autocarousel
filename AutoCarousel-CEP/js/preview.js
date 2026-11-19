@@ -45,7 +45,7 @@
             var at = acmPathAt(SAMPLE_PATH, SAMPLE_PATH.total / 2 + s * v.spacing);
             return {p: at.p, t: at.t, distance: Math.abs(s), side: s < 0 ? -1 : 1};
         }
-        return acmShape({shape: shape, dim: mode, spacing: v.spacing, sides: Math.round(v.sides), direction: Math.round(v.direction), width: v.width, height: v.height, depth: v.depth, arc: v.arc, frontAt: Math.round(v.frontAt), radius: v.radius}, index, count, motion);
+        return acmShape({shape: shape, dim: mode, spacing: v.spacing, sides: Math.round(v.sides), direction: Math.round(v.direction), width: v.width, height: v.height, depth: v.depth, arc: v.arc, rise: v.rise, frontAt: Math.round(v.frontAt), radius: v.radius}, index, count, motion);
     }
 
     function rnd(v, index, channel) {
@@ -62,7 +62,7 @@
         var frame;
         if (Math.round(v.autoOrient) === 2) frame = acmCameraFrame(world, EYE, [0, 1, 0]);
         else {
-            var local = acmFrame(Math.round(v.autoOrient), g.p, g.t);
+            var local = acmFrame(Math.round(v.autoOrient), g.p, g.t, g.r);
             frame = [];
             for (var k = 0; k < 3; k++) frame.push(acmNorm(acmRotate(local[k], r[0], r[1], r[2])));
         }
@@ -100,7 +100,7 @@
 
     // Matches the Opacity expression: open shapes fade at the wrap.
     function edgeFade(shape, v, g, count) {
-        var open = shape === "linear" || shape === "path" || (shape === "ellipse" && v.arc < 359.999);
+        var open = shape === "linear" || shape === "path" || (shape === "ellipse" && (v.arc < 359.999 || (v.rise || 0) !== 0));
         return acmEdgeFade(g.side * g.distance, count, open, shape === "linear" && Math.round(v.sides) === 2);
     }
 

@@ -56,7 +56,7 @@ function acmRotate(v, rx, ry, rz) {
 
 // Card position and path direction in carousel space for the built-in
 // shapes. cfg: {shape, dim, spacing, sides, direction, width, height,
-// depth, arc, frontAt, radius}; sides 2 puts every Line card behind the
+// depth, arc, rise, frontAt, radius}; sides 2 puts every Line card behind the
 // front card, direction 2 runs the Line downward (negative Spacing: up),
 // frontAt 2 puts the Ellipse front card at the top (2D) or farthest away (3D).
 // Returns {p, t, distance, side}; distance is in card steps from the front.
@@ -73,8 +73,15 @@ function acmShape(cfg, cardIndex, count, motion) {
             result.t = acmNorm([Math.cos(angle) * w, -Math.sin(angle) * h, 0]);
         } else {
             var d = cfg.depth / 2 * bulge;
-            result.p = [Math.sin(angle) * w, 0, -Math.cos(angle) * d];
-            result.t = acmNorm([Math.cos(angle) * w, 0, Math.sin(angle) * d]);
+            var rise = cfg.rise || 0;
+            result.p = [Math.sin(angle) * w, rise === 0 ? 0 : s * rise, -Math.cos(angle) * d];
+            if (rise === 0) {
+                result.t = acmNorm([Math.cos(angle) * w, 0, Math.sin(angle) * d]);
+            } else {
+                var k = cfg.arc / count * Math.PI / 180;
+                result.t = acmNorm([Math.cos(angle) * w * k, rise, Math.sin(angle) * d * k]);
+            }
+            result.r = w === 0 && d === 0 ? [Math.sin(angle), 0, -Math.cos(angle) * bulge] : [Math.sin(angle) * w, 0, -Math.cos(angle) * d];
         }
         if (result.t[0] === 0 && result.t[1] === 0 && result.t[2] === 0) result.t = [1, 0, 0];
     } else if (cfg.shape === "sphere") {
@@ -150,20 +157,22 @@ function acmPathAt(table, distance) {
 }
 
 // Card frame (columns X right, Y down, Z back) in carousel space.
-// orient: 1 Off, 3 Along Path, 4 Towards Center (Towards Camera is world
-// space, see acmCameraFrame).
-function acmFrame(orient, p, t) {
+// orient: 1 Off, 3 Along Path, 4 Towards Center, 5 Outward (Towards Camera
+// is world space, see acmCameraFrame).
+function acmFrame(orient, p, t, r) {
     var down = [0, 1, 0];
+    var radial = r || p;
     var x;
+    var y;
     var z;
-    if (orient === 3) {
-        x = acmNorm(t);
+    if (orient === 3 || (orient === 5 && acmDot(radial, radial) > 1e-6)) {
+        x = acmNorm(orient === 3 ? t : radial);
         if (Math.abs(acmDot(x, down)) > 0.999) down = [0, 0, 1];
-        var y = acmNorm(acmSub(down, acmMul(x, acmDot(down, x))));
+        y = acmNorm(acmSub(down, acmMul(x, acmDot(down, x))));
         return [x, y, acmCross(x, y)];
     }
-    if (orient === 4 && acmDot(p, p) > 1e-6) {
-        z = acmNorm(p);
+    if (orient === 4 && acmDot(radial, radial) > 1e-6) {
+        z = acmNorm(radial);
         if (Math.abs(acmDot(z, down)) > 0.999) down = [0, 0, 1];
         x = acmNorm(acmCross(down, z));
         return [x, acmCross(z, x), z];

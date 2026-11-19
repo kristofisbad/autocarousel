@@ -187,6 +187,29 @@
         }
     });
 
+    if (scope !== "2D") test("Helix: Rise climbs and Outward turns cards away from the axis", function () {
+        var comp = addComp("helix");
+        var count = 7;
+        var cards = addCards(comp, count, "Helix");
+        var values = {width: 420, depth: 420, arc: 360, rise: 70, autoOrient: 5};
+        var result = create(comp, cards, "3D", "ellipse", values);
+        assertLive(comp, result.id, cards, "helix");
+        for (var i = 0; i < count; i++) {
+            var g = acmShape({shape: "ellipse", dim: "3D", width: 420, depth: 420, arc: 360, rise: 70, frontAt: 1}, i, count, 0);
+            var position = acLayerTransformProperty(cards[i], "ADBE Position").value;
+            near(position[0], comp.width / 2 + g.p[0], 0.5, "Helix card " + i + " X");
+            near(position[1], comp.height / 2 + g.p[1], 0.5, "Helix card " + i + " Y");
+            near(position[2], g.p[2], 0.5, "Helix card " + i + " Z");
+            var o = acLayerTransformProperty(cards[i], "ADBE Orientation").value;
+            var x = acmRotate([1, 0, 0], o[0], o[1], o[2]);
+            var y = acmRotate([0, 1, 0], o[0], o[1], o[2]);
+            near(Math.abs(acmDot(x, acmNorm(g.r))), 1, 0.001, "Helix card " + i + " width points along the radius");
+            near(y[1], 1, 0.001, "Helix card " + i + " stays upright");
+        }
+        acRemoveCarouselInstance(result.id);
+        assertRestored(cards, "helix remove");
+    });
+
     test("Spread, Front, and Random Scale and Rotation work", function () {
         var comp = addComp("new settings");
         // Spread Behind: Line cards only behind the front card; the front card
@@ -579,7 +602,7 @@
             var comp = addComp("reported ring");
             comp.duration = 10;
             var cards = addCards(comp, 8, "Reported");
-            for (var orient = 1; orient <= 4; orient++) {
+            for (var orient = 1; orient <= AC_ORIENT_3D.length; orient++) {
                 var result = create(comp, cards, "3D", "ellipse", {width: 1244, depth: 1244, speed: -0.3, autoOrient: orient}, {rotation: [-38, 150, 0], scale: 50});
                 assertLive(comp, result.id, cards, "reported " + orient);
                 lookCheck(comp, cards, {samples: 41, maxRoll: orient === 2 ? 5 : undefined}, "Facing " + AC_ORIENT_3D[orient - 1]);

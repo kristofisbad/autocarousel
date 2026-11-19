@@ -3,7 +3,7 @@
 // it, and the panel preview takes its defaults from it.
 var AC_SHAPES = {"2D": ["linear", "ellipse", "path"], "3D": ["linear", "ellipse", "path", "sphere"]};
 var AC_SHAPE_NAMES = {linear: "Line", ellipse: "Ellipse", path: "Path", sphere: "Sphere"};
-var AC_ORIENT_3D = ["Off", "Camera", "Path", "Center"];
+var AC_ORIENT_3D = ["Off", "Camera", "Path", "Center", "Outward"];
 var AC_ORIENT_2D = ["Off", "Path"];
 var AC_SIDES = ["Both Sides", "Behind"];
 var AC_DIRECTIONS = ["Horizontal", "Vertical"];
@@ -39,6 +39,7 @@ function acSchema(mode, shape) {
         p.push(acSlider("width", "Width", 900, 0, 100000, 0, 4000, 1));
         p.push(is3D ? acSlider("depth", "Depth", 900, 0, 100000, 0, 4000, 1) : acSlider("height", "Height", 400, 0, 100000, 0, 4000, 1));
         p.push(acSlider("arc", "Arc", 360, 0, 360, 0, 360, 1));
+        if (is3D) p.push(acSlider("rise", "Rise", 0, -100000, 100000, -500, 500, 1));
         p.push({key: "frontAt", type: "popup", name: "Front", options: is3D ? AC_FRONT_AT_3D : AC_FRONT_AT_2D, "default": 1});
     }
     if (shape === "path") {
@@ -85,7 +86,7 @@ function acSchemaIndex(mode, shape) {
 }
 
 function acEffectName(mode) { return "Carousel " + mode; }
-function acEffectMatchName(mode, shape) { return "Pseudo/AC10r3 " + mode + " " + AC_SHAPE_NAMES[shape]; }
+function acEffectMatchName(mode, shape) { return "Pseudo/AC10r4 " + mode + " " + AC_SHAPE_NAMES[shape]; }
 function acFfxFileName(mode, shape) { return "Carousel " + mode + " " + AC_SHAPE_NAMES[shape] + ".ffx"; }
 
 if (typeof window !== "undefined") window.AutoCarouselSchema = {shapes: AC_SHAPES, shapeNames: AC_SHAPE_NAMES, schema: acSchema, index: acSchemaIndex};

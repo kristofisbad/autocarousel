@@ -1049,7 +1049,7 @@ function acCardDistances(info, time) {
 function acShapeConfig(mode, shape) {
     var index = acSchemaIndex(mode, shape);
     var cfg = ["shape: \"" + (shape === "path" ? "linear" : shape) + "\"", "dim: \"" + mode + "\""];
-    var keys = ["spacing", "width", "height", "depth", "arc", "radius"];
+    var keys = ["spacing", "width", "height", "depth", "arc", "rise", "radius"];
     for (var k = 0; k < keys.length; k++) if (index[keys[k]]) cfg.push(keys[k] + ": acv(" + index[keys[k]] + ")");
     var popups = ["sides", "direction", "frontAt"];
     for (var q = 0; q < popups.length; q++) if (index[popups[q]]) cfg.push(popups[q] + ": Math.round(acv(" + index[popups[q]] + "))");
@@ -1144,7 +1144,7 @@ function acCardPrelude(mode, shape, instanceId, slot, count, seed, controllerInd
 // under 360) fade cards at the wrap.
 function acOpacityBody(mode, shape) {
     var index = acSchemaIndex(mode, shape);
-    var open = shape === "linear" || shape === "path" ? "true" : (shape === "ellipse" ? "acv(" + index.arc + ") < 359.999" : "false");
+    var open = shape === "linear" || shape === "path" ? "true" : (shape === "ellipse" ? "acv(" + index.arc + ") < 359.999" + (index.rise ? " || acv(" + index.rise + ") !== 0" : "") : "false");
     var oneSided = index.sides ? "Math.round(acv(" + index.sides + ")) === 2" : "false";
     return "var acOO = acv(" + index.otherOpacity + ");\n" +
         "var acOpen = " + open + ";\n" +
