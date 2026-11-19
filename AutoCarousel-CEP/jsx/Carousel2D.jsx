@@ -1,4 +1,4 @@
-// AutoCarousel v10 2D card expressions and Order (ExtendScript ES3).
+// AutoCarousel v11 2D card expressions and Order (ExtendScript ES3).
 
 function ac2DCardExpressions(shape, instanceId, slot, count, seed, controllerIndex) {
     var index = acSchemaIndex("2D", shape);
@@ -9,7 +9,7 @@ function ac2DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
         "if (acRX !== 0 || acRY !== 0) { var rs = acv(" + index.seed + "); acP = [acP[0] + (acmRandom(rs, cs, 1) * 2 - 1) * acRX, acP[1] + (acmRandom(rs, cs, 2) * 2 - 1) * acRY]; }\n" +
         "var acWorld = ctrl.toWorld(acP);\n" +
         "var acT = thisLayer.hasParent ? thisLayer.parent.fromWorld(acWorld) : acWorld;\n" +
-        "[acT[0], acT[1]];" + AC_EXPRESSION_END;
+        "return [acT[0], acT[1]];" + AC_EXPRESSION_END;
     // The card's x axis in world space, then in the parent's space (solving
     // the parent's 2x2 basis keeps rotated or non-uniformly scaled parents
     // right). The shape's direction is computed only for Facing Path.
@@ -32,14 +32,14 @@ function ac2DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
         "if (acOR !== 0) { var acI = " + "acSlot()" + "; acAdd += acI.side * acWeight(acI) * acOR; }\n" +
         "var acRR = acv(" + index.randRot + ");\n" +
         "if (acRR !== 0) acAdd += (acmRandom(acv(" + index.seed + "), cs, 4) * 2 - 1) * acRR;\n" +
-        "value + Math.atan2(acLY, acLX) * 180 / Math.PI + acAdd;" + AC_EXPRESSION_END;
+        "return value + Math.atan2(acLY, acLX) * 180 / Math.PI + acAdd;" + AC_EXPRESSION_END;
     expressions["ADBE Scale"] = acCardPrelude("2D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend", "acmRandomScale"]) +
         acScaleFactors(index) +
         // toWorldVec scales by the inverse of the layer's Scale, so the
         // controller's size comes from two points.
         "var acA = ctrl.toWorld([1, 0]), acB = ctrl.toWorld([0, 0]);\n" +
         "var acK = acSF * Math.sqrt((acA[0] - acB[0]) * (acA[0] - acB[0]) + (acA[1] - acB[1]) * (acA[1] - acB[1]));\n" +
-        "[value[0] * acK, value[1] * acK];" + AC_EXPRESSION_END;
+        "return [value[0] * acK, value[1] * acK];" + AC_EXPRESSION_END;
     expressions["ADBE Opacity"] = acCardPrelude("2D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend", "acmEdgeFade"]) +
         acOpacityBody("2D", shape) + AC_EXPRESSION_END;
     return expressions;

@@ -1,4 +1,4 @@
-// AutoCarousel v10 3D card expressions (ExtendScript ES3). Four per card:
+// AutoCarousel v11 3D card expressions (ExtendScript ES3). Four per card:
 // Position, Orientation (which also carries the rig's card rotation), Scale,
 // and Opacity. The card's own X/Y/Z Rotation stay untouched; the controller
 // layer's own transform carries the whole carousel. Each effect
@@ -14,7 +14,7 @@ function ac3DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
         "if (acRX !== 0 || acRY !== 0 || acRZ !== 0) { var rs = acv(" + index.seed + "); acP = acmAdd(acP, [(acmRandom(rs, cs, 1) * 2 - 1) * acRX, (acmRandom(rs, cs, 2) * 2 - 1) * acRY, (acmRandom(rs, cs, 3) * 2 - 1) * acRZ]); }\n" +
         "if (acOZ !== 0) acP = acmAdd(acP, [0, 0, acWeight(g) * acOZ]);\n" +
         "var acWorld = ctrl.toWorld(acP);\n" +
-        "thisLayer.hasParent ? thisLayer.parent.fromWorld(acWorld) : acWorld;" + AC_EXPRESSION_END;
+        "return thisLayer.hasParent ? thisLayer.parent.fromWorld(acWorld) : acWorld;" + AC_EXPRESSION_END;
     // Path needs the full geometry for Facing Path and Center; the other
     // shapes compute the shape only when Facing needs it.
     var orientMath = ["acmAdd", "acmMul", "acmRotate", "acmRandom", "acmNorm", "acmFrame", "acmCameraFrame", "acmFaceEye", "acmToParent", "acmEuler", "acGeometry"];
@@ -45,14 +45,14 @@ function ac3DCardExpressions(shape, instanceId, slot, count, seed, controllerInd
         "    for (var c = 0; c < 3; c++) acB.push(acmAdd(acmAdd(acmMul(acF[0], acC[c][0]), acmMul(acF[1], acC[c][1])), acmMul(acF[2], acC[c][2])));\n" +
         "}\n" +
         "if (thisLayer.hasParent) acB = acmToParent(acB, [thisLayer.parent.toWorldVec([1, 0, 0]), thisLayer.parent.toWorldVec([0, 1, 0]), thisLayer.parent.toWorldVec([0, 0, 1])]);\n" +
-        "acmEuler(acB);" + AC_EXPRESSION_END;
+        "return acmEuler(acB);" + AC_EXPRESSION_END;
     expressions["ADBE Scale"] = acCardPrelude("3D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend", "acmDot", "acmSub", "acmRandomScale"]) +
         acScaleFactors(index) +
         // toWorldVec scales by the inverse of the layer's Scale, so the
         // controller's size comes from two points.
         "var acX = acmSub(ctrl.toWorld([1, 0, 0]), ctrl.toWorld([0, 0, 0]));\n" +
         "var acK = acSF * Math.sqrt(acmDot(acX, acX));\n" +
-        "[value[0] * acK, value[1] * acK, value[2] * acK];" + AC_EXPRESSION_END;
+        "return [value[0] * acK, value[1] * acK, value[2] * acK];" + AC_EXPRESSION_END;
     expressions["ADBE Opacity"] = acCardPrelude("3D", shape, instanceId, slot, count, seed, controllerIndex, "slot", ["acmBlend", "acmEdgeFade"]) +
         acOpacityBody("3D", shape) + AC_EXPRESSION_END;
     return expressions;

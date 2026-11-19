@@ -36,7 +36,7 @@ window.__acHost = {
     call: function (name, arg) {
         this.calls.push({name: name, arg: arg});
         var r = this.handle(name, arg);
-        return JSON.stringify({version: 10, ok: r.ok !== false, code: name, summary: r.summary || "", data: r.data || null});
+        return JSON.stringify({version: 11, ok: r.ok !== false, code: name, summary: r.summary || "", data: r.data || null});
     },
     handle: function (name, arg) {
         var carousel = arg.id ? this.find(arg.id) : null;
@@ -120,7 +120,7 @@ async function main() {
         check(await visible("#updateNote"), "Update note did not appear for a newer version");
         await click("#updateLink");
         check((await host("return h.opened;")).join() === "https://example.com/autocarousel", "Update link did not open the download");
-        check(!(await evaluate("document.body.textContent")).includes("10.") && !(await evaluate("document.body.textContent")).includes("99.0"), "A version number is visible");
+        check(!(await evaluate("document.body.textContent")).includes("11.") && !(await evaluate("document.body.textContent")).includes("99.0"), "A version number is visible");
         await click("#createBtn");
         check((await text("#statusLine")).includes("at least four"), "Create without cards did not report");
 
@@ -163,6 +163,16 @@ async function main() {
         check(await visible("#manageState") && !(await visible("#createState")), "Manage view not shown after Create");
         check((await text("#statusLine")) === "Created Carousel 1 with 6 cards.", "Create message wrong");
         check(!(await visible("#orderBtn")), "Order shown for a 3D rig");
+        check(!(await visible("#linkedHint")), "Linked hint shown when proxRigCards is 0");
+        await host("h.carousels[0].proxRigCards = 3;");
+        await wait(1100);
+        await click("#manageState");
+        check(await visible("#linkedHint") && (await text("#linkedHint")) === "Linked: ProxRig reaction on 3 cards.", "Linked hint wrong: " + await text("#linkedHint"));
+        await shot("manage-3d-linked-300");
+        await host("h.carousels[0].proxRigCards = 0;");
+        await wait(1100);
+        await click("#manageState");
+        check(!(await visible("#linkedHint")), "Linked hint did not hide when proxRigCards returned to 0");
         const numbers = await evaluate("Array.from(document.querySelectorAll('.card-number')).map(function (n) { return n.textContent; }).join()");
         check(numbers === "0,1,2,3,4,5", "Card numbers: " + numbers);
         await shot("manage-3d-300");

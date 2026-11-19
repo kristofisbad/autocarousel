@@ -4,7 +4,7 @@ Sole active source of the AutoCarousel After Effects CEP extension. Checks follo
 the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
 
 - New rigs use only the current version's comment metadata, controller layer
-  markers, and owned expression prefixes (v10). Older-version rigs are never
+  markers, and owned expression prefixes (v11). Older-version rigs are never
   changed.
 - A controller may generate only the visible controls documented in `PLAN.md`.
   Never generate a camera, path helper, solid, or card-layer effect.

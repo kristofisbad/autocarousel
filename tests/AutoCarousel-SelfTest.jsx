@@ -3,10 +3,10 @@
 //@include "../AutoCarousel-CEP/jsx/hostscript.jsx"
 //@include "AutoCarousel-LookChecks.jsx"
 
-// AutoCarousel v10 self-test. Runs unattended through the skill's
+// AutoCarousel v11 self-test. Runs unattended through the skill's
 // run-ae-selftest.mjs (AE_SELFTEST contract) or by hand from File > Scripts.
 // Works only in comps it creates (named "ACST ...") and removes them.
-(function autoCarouselV10SelfTest() {
+(function autoCarouselV11SelfTest() {
     var scope = typeof ACST_SCOPE === "string" ? ACST_SCOPE : "COMBINED";
     var passed = 0;
     var failed = 0;
@@ -499,6 +499,92 @@
         acRemoveCarouselInstance(first.id);
         assertLive(comp, second.id, b, "second after first removed");
         assert(oldController.comment.indexOf("AC9|") === 0 && unrelated.comment === "User note AC10-lookalike", "Old or unrelated comments changed.");
+    });
+
+    test("v10 rigs are ignored", function () {
+        var comp = addComp("v10 ignored");
+        var v10Ctrl = comp.layers.addShape();
+        v10Ctrl.comment = "AC10|id=ac_v10|mode=2D|shape=linear|role=Controller|sum=1|END";
+        v10Ctrl.property("ADBE Marker").setValueAtTime(0, new MarkerValue("AC10:ac_v10:Controller"));
+        var cards = addCards(comp, 4, "V10Card");
+        var v10Expr = "// AutoCarousel:v10:id=ac_v10\nvalue;";
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].comment = "AC10|id=ac_v10|mode=2D|shape=linear|role=Card|slot=" + i + "|seed=10000|original3D=0|sum=1|END";
+            acLayerTransformProperty(cards[i], "ADBE Position").expression = v10Expr;
+        }
+        assert(acFindManagedCarousels(comp).length === 0, "v10 rig was discovered by v11.");
+        var removeThrew = false;
+        try { acRemoveCarouselInstance("ac_v10"); } catch (e) { removeThrew = true; }
+        assert(removeThrew, "v10 rig was removable by v11.");
+        assert(acLayerTransformProperty(cards[0], "ADBE Position").expression === v10Expr, "v10 expression was modified.");
+    });
+
+    test("RigStack shares Scale with synthetic ProxRig v10 block (both orders, Remove, Bake)", function () {
+        var comp = addComp("rigstack synthetic");
+        var prBlock = "// ProxRig:v10:pr_test:scale begin\nrigStackValue = (function (value) {\nreturn [value[0] * 1.5, value[1] * 1.5];\n})(rigStackValue);\n// ProxRig:v10 end";
+        var prOnly = rigStackWith("", prBlock);
+
+        // Order 1: ProxRig first, then AutoCarousel Create, then Remove.
+        var cards1 = addCards(comp, 4, "PRFirst");
+        for (var i = 0; i < cards1.length; i++) acLayerTransformProperty(cards1[i], "ADBE Scale").expression = prOnly;
+        var res1 = create(comp, cards1, "2D", "linear", {otherScale: 80, frontCard: 0});
+        assertLive(comp, res1.id, cards1, "ProxRig-first");
+        var listed1 = acFindManagedCarousels(comp);
+        assert(listed1.length === 1 && listed1[0].proxRigCards === 4, "Linked proxRigCards count wrong: " + (listed1[0] ? listed1[0].proxRigCards : "none"));
+        var scale1 = acLayerTransformProperty(cards1[1], "ADBE Scale").valueAtTime(0, false);
+        near(scale1[0], 120, 0.5, "ProxRig-first card 1 Scale X (80 * 1.5)");
+        acRemoveCarouselInstance(res1.id);
+        for (var r = 0; r < cards1.length; r++) {
+            assert(acLayerTransformProperty(cards1[r], "ADBE Scale").expression === prOnly, "Remove did not preserve ProxRig block on " + cards1[r].name);
+            assert(acLayerTransformProperty(cards1[r], "ADBE Position").expression === "", "Remove did not clear Position on " + cards1[r].name);
+        }
+
+        // Order 2: AutoCarousel first, then ProxRig spliced on Scale, then Frame Bake.
+        var cards2 = addCards(comp, 4, "ACFirst");
+        var res2 = create(comp, cards2, "2D", "linear", {otherScale: 80, frontCard: 0});
+        for (var j = 0; j < cards2.length; j++) {
+            var sProp = acLayerTransformProperty(cards2[j], "ADBE Scale");
+            sProp.expression = rigStackWith(sProp.expression, prBlock);
+        }
+        assertLive(comp, res2.id, cards2, "AC-first");
+        assert(acFindManagedCarousels(comp)[0].proxRigCards === 4, "AC-first proxRigCards wrong");
+        acBakeCarouselInstance(res2.id, "frame");
+        var bakedScaleProp = acLayerTransformProperty(cards2[1], "ADBE Scale");
+        assert(bakedScaleProp.expression === prOnly, "Bake did not keep ProxRig-only stack on Scale");
+        near(bakedScaleProp.valueAtTime(0, true)[0], 80, 0.5, "Baked base Scale X without ProxRig");
+        near(bakedScaleProp.valueAtTime(0, false)[0], 120, 0.5, "Baked evaluated Scale X with ProxRig reaction");
+    });
+
+    test("Real ProxRig v10 reaction stacks with AutoCarousel", function () {
+        var proxFile = null;
+        if (typeof AC_PROXRIG_PATH === "string" && AC_PROXRIG_PATH) proxFile = new File(AC_PROXRIG_PATH);
+        else {
+            try { proxFile = new File(new File($.fileName).parent.parent.parent.fsName + "/proxrig/ProxRig.jsx"); } catch (e) {}
+        }
+        if (!proxFile || !proxFile.exists) {
+            notes.push("SKIP Real ProxRig v10 reaction: ../proxrig/ProxRig.jsx not found.");
+            return;
+        }
+        $.global.__PROXRIG_TEST_MODE__ = true;
+        $.evalFile(proxFile);
+        var prApi = $.global.__PROXRIG_TEST_API__;
+        assert(prApi && typeof prApi.createRig === "function", "ProxRig test API not exposed.");
+        var comp = addComp("real proxrig");
+        var cards = addCards(comp, 4, "PRCard");
+        var res = create(comp, cards, "2D", "linear", {spacing: 200, otherScale: 80, frontCard: 0});
+        var card1Pos = acLayerTransformProperty(cards[1], "ADBE Position").valueAtTime(0, false);
+        var driver = comp.layers.addShape();
+        driver.name = "PRDriver";
+        acLayerTransformProperty(driver, "ADBE Position").setValue([card1Pos[0], card1Pos[1]]);
+        var soloTarget = comp.layers.addShape();
+        soloTarget.name = "PRSolo";
+        acLayerTransformProperty(soloTarget, "ADBE Position").setValue([card1Pos[0], card1Pos[1]]);
+        prApi.createRig(comp, [driver], [cards[0], cards[1], cards[2], cards[3], soloTarget], ["scale"]);
+        assertLive(comp, res.id, cards, "real ProxRig");
+        assert(acFindManagedCarousels(comp)[0].proxRigCards === 4, "Real ProxRig linked count wrong");
+        var soloScale = acLayerTransformProperty(soloTarget, "ADBE Scale").valueAtTime(0, false)[0];
+        var card1Scale = acLayerTransformProperty(cards[1], "ADBE Scale").valueAtTime(0, false)[0];
+        near(card1Scale, 80 * (soloScale / 100), 0.5, "Card 1 scale did not evaluate as carousel scale x ProxRig reaction");
     });
 
     test("2D Order puts the front card on top", function () {

@@ -2,7 +2,7 @@
 
 Current plan. Git history holds how it got here.
 
-**Status:** v10.3 is on `main`. Still open before the free release: see
+**Status:** v11.0 is on `main`. Still open before the free release: see
 Remaining work.
 
 ## Goal
@@ -76,9 +76,9 @@ them parallel (Off).
 - The `.ffx` files are generated from that table by `tools/build-ffx.js`
   (`tools/ffx.js` writes the RIFX format, learned from presets that ship
   with After Effects). Effect match names are `Pseudo/AC10r4 <2D|3D> <Shape>`
-  (`r4` is the schema revision). v10.0 (`Pseudo/AC10`), v10.1
-  (`Pseudo/AC10r2`), and v10.2 (`Pseudo/AC10r3`) rigs keep playing, are listed as changed by hand (only
-  Remove works), and are not migrated.
+  (`r4` is the schema revision; v11 kept it, since its change is the
+  expression form, not the effect). Rigs made by v10.x keep playing and, like
+  v2-v9 rigs, are user content that v11 never discovers or changes.
   A match name is bound to its parameter layout for an AE session, so any
   schema change needs a new match name.
 - Random offsets are amounts, so they are sliders (a Point control would
@@ -160,9 +160,9 @@ them parallel (Off).
   card's own X/Y/Z Rotation stay free; 2D: Position, Rotation, Scale,
   Opacity), and ownership metadata. Never a camera, solid, null, path helper, project item, or card
   effect.
-- **Ownership:** v10 comment metadata, controller marker, and expression
-  prefix (`// AutoCarousel:v10:id=…`). A renamed controller keeps working.
-  v2–v9 rigs and unknown resources are user content: never discovered,
+- **Ownership:** v11 comment metadata, controller marker, and expression
+  prefix (`// AutoCarousel:v11:id=…`). A renamed controller keeps working.
+  v2–v10 rigs and unknown resources are user content: never discovered,
   changed, or removed.
 - **Create** needs an active comp, 4+ unlocked visual layers (2D: 2D
   layers), no existing transform expressions, and the project's expression
@@ -202,7 +202,7 @@ by match-name lookups.
 
 One CEP panel in the existing dark style.
 
-- **Header:** `Carousel` selector (`New`, then each v10 rig) and one message
+- **Header:** `Carousel` selector (`New`, then each v11 rig) and one message
   line that shows text only when there is something to say.
 - **Create:** `2D` / `3D`, `Shape`, `Preset`, the static preview of the
   chosen preset, the usable card count, `Create`. No number fields.
@@ -236,6 +236,7 @@ is expected to work and is marked untested.
 
 | File | Role |
 |---|---|
+| `AutoCarousel-CEP/jsx/RigStack.jsx` | Shared RigStack v1 expression block parser/builder (verbatim from ProxRig) |
 | `AutoCarousel-CEP/jsx/CarouselShared.jsx` | Ownership, metadata, Create, lifecycle (Bake, Remove, card list edits), the card expression prelude |
 | `AutoCarousel-CEP/jsx/Carousel3D.jsx` | 3D expressions |
 | `AutoCarousel-CEP/jsx/Carousel2D.jsx` | 2D expressions and Order |
@@ -318,7 +319,7 @@ plus a one-line summary.
 checks assert one undo group per action), macOS, AE versions other than the
 installed one, and taste in preset values.
 
-## Sharing with ProxRig (planned, not built)
+## Sharing with ProxRig
 
 AutoCarousel v11 and ProxRig v10 can rig the same card layers, so a carousel
 lays the cards out and a ProxRig driver (a cursor, a null, any layer) makes
@@ -373,7 +374,7 @@ them react as they pass it. This contract is identical in both repositories'
   Position, Scale, and Opacity stack.
 - **Two panels, one linked hint.** The tools stay separate panels. When the
   selected AutoCarousel rig has cards carrying a ProxRig block, the
-  AutoCarousel panel shows one line, `Linked: ProxRig reaction on N cards.`
+  AutoCarousel panel shows one line, `Linked: ProxRig reaction on N cards.` (`1 card` for one).
   The ProxRig panel adds nothing.
 - **Tests (both repos):** a shared fixture of stacked expressions (both
   apply orders, remove either, re-apply, Update of either side, foreign and
@@ -417,8 +418,6 @@ made from presets plus setting changes:
 
 ## Open items
 
-- Sharing with ProxRig (planned, not built; AutoCarousel v11 with ProxRig
-  v10): see "Sharing with ProxRig" below.
 - Support email address and the public URL for the version file (see
   Remaining work).
 - CEP is disabled by default in December 2028 and removed in December 2029.

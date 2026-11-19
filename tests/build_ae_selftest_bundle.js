@@ -16,6 +16,7 @@ const sources = [
     path.join(cepRoot, "js", "carouselMath.js"),
     path.join(cepRoot, "js", "carouselSchema.js"),
     path.join(cepRoot, "js", "presets.js"),
+    path.join(cepRoot, "jsx", "RigStack.jsx"),
     path.join(cepRoot, "jsx", "CarouselShared.jsx"),
     path.join(cepRoot, "jsx", "Carousel3D.jsx"),
     path.join(cepRoot, "jsx", "Carousel2D.jsx"),
@@ -33,10 +34,17 @@ function withoutDirectives(source) {
 // Windows path.
 let ffxRoot = path.join(cepRoot, "ffx");
 try { ffxRoot = execFileSync("wslpath", ["-w", ffxRoot], { encoding: "utf8" }).trim(); } catch (error) {}
+let proxRigPath = path.join(toolRoot, "..", "proxrig", "ProxRig.jsx");
+if (fs.existsSync(proxRigPath)) {
+    try { proxRigPath = execFileSync("wslpath", ["-w", proxRigPath], { encoding: "utf8" }).trim(); } catch (error) {}
+} else {
+    proxRigPath = "";
+}
 
 const prelude = [
     "//@target aftereffects",
     "var AC_FFX_ROOT = " + JSON.stringify(ffxRoot) + ";",
+    proxRigPath ? "var AC_PROXRIG_PATH = " + JSON.stringify(proxRigPath) + ";" : "",
     scope === "2d" ? 'var ACST_SCOPE = "2D";' : "",
     ""
 ].join("\n");

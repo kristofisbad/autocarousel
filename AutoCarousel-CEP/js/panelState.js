@@ -19,7 +19,9 @@
         var carousel = null;
         (input.carousels || []).forEach(function (item) { if (item.id === input.selectedId) carousel = item; });
         if (carousel) {
-            return {view: "manage", carousel: carousel, showOrder: carousel.mode === "2D", healthy: !!carousel.healthy};
+            var linkedCount = Math.max(0, Math.round(carousel.proxRigCards || 0));
+            var linkedText = linkedCount > 0 ? ("Linked: ProxRig reaction on " + linkedCount + " card" + (linkedCount === 1 ? "" : "s") + ".") : "";
+            return {view: "manage", carousel: carousel, showOrder: carousel.mode === "2D", healthy: !!carousel.healthy, linkedText: linkedText};
         }
         var mode = input.mode === "2D" ? "2D" : "3D";
         var shape = SHAPES[mode].indexOf(input.shape) === -1 ? "linear" : input.shape;

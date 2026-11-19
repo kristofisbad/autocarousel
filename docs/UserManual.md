@@ -203,6 +203,12 @@ action is one undo step. Bake and Remove act on the carousel and composition
 you chose when you clicked them; if the composition changed in the meantime,
 they refuse.
 
+When cards in the selected carousel also carry **ProxRig** reactions, the
+panel shows `Linked: ProxRig reaction on N cards.` (`1 card` for one) above the card list.
+**Remove** leaves ProxRig reactions in place; **Bake** bakes only the
+carousel motion and keeps ProxRig's reactions so they react to the baked
+keyframes or values.
+
 If you added your own effects, content, keyframes, or markers to the
 controller, Bake and Remove leave the controller as an ordinary layer and
 remove only AutoCarousel's effect.
@@ -214,8 +220,7 @@ download link appears below it.
 ## Limitations
 
 - Carousels from older AutoCarousel versions are not changed or migrated.
-  Carousels made with 10.0 or 10.1 keep playing and are listed as changed by
-  hand, so only **Remove** works on them; versions before 10 are not listed.
+  Versions before 11 keep playing and are not listed in the panel.
 - A carousel changed by hand (for example a card layer deleted, the
   controller duplicated, or a generated expression edited) is listed with a
   note; only **Remove** works on it, and it cleans up everything AutoCarousel

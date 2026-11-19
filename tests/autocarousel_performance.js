@@ -4,7 +4,7 @@ var fs = require("fs");
 var path = require("path");
 var vm = require("vm");
 var root = path.join(__dirname, "..", "AutoCarousel-CEP");
-var code = ["js/carouselMath.js", "js/carouselSchema.js", "jsx/CarouselShared.jsx", "jsx/Carousel3D.jsx", "jsx/Carousel2D.jsx"].map(function (file) {
+var code = ["js/carouselMath.js", "js/carouselSchema.js", "jsx/RigStack.jsx", "jsx/CarouselShared.jsx", "jsx/Carousel3D.jsx", "jsx/Carousel2D.jsx"].map(function (file) {
     return fs.readFileSync(path.join(root, file), "utf8");
 }).join("\n");
 var sandbox = {app: {}, CompItem: function () {}, MarkerValue: function () {}};

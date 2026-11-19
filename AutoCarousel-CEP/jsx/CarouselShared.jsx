@@ -1,12 +1,12 @@
-// AutoCarousel v10 shared host code (ExtendScript ES3): ownership, metadata,
+// AutoCarousel v11 shared host code (ExtendScript ES3): ownership, metadata,
 // and the rig lifecycle. Expressions live in Carousel3D.jsx and
 // Carousel2D.jsx; the math in js/carouselMath.js; the effect schema in
 // js/carouselSchema.js.
-var AC_VERSION = 10;
-var AC_META_PREFIX = "AC10|";
+var AC_VERSION = 11;
+var AC_META_PREFIX = "AC11|";
 var AC_META_END = "|END";
-var AC_EXPR_PREFIX = "// AutoCarousel:v10:id=";
-var AC_MARKER_PREFIX = "AC10:";
+var AC_EXPR_PREFIX = "// AutoCarousel:v11:id=";
+var AC_MARKER_PREFIX = "AC11:";
 var AC_INSTANCE_COUNTER = 0;
 var AC_MIN_CARDS = 4;
 var AC_BAKE_POSITION_TOLERANCE = 0.5;
@@ -28,7 +28,7 @@ function acNumber(value, fallback, minimum, maximum) {
 }
 
 // ---------------------------------------------------------------------------
-// Metadata stored in layer comments: AC10|key=value|...|sum=N|END
+// Metadata stored in layer comments: AC11|key=value|...|sum=N|END
 
 function acEncodeMetadata(value) {
     var text = String(value === undefined || value === null ? "" : value);
@@ -161,9 +161,39 @@ function acExpressionTag(instanceId) {
 function acIsOwnedExpression(expression, instanceId) {
     if (!expression) return false;
     if (!/^ac_[A-Za-z0-9_-]+$/.test(String(instanceId || ""))) return false;
-    var firstLineEnd = expression.indexOf("\n");
-    var firstLine = firstLineEnd === -1 ? expression : expression.substring(0, firstLineEnd);
-    return firstLine === acExpressionTag(instanceId);
+    var parsed = rigStackParse(expression);
+    if (!parsed) return false;
+    var expected = acExpressionTag(instanceId) + " begin";
+    for (var i = 0; i < parsed.blocks.length; i++) {
+        if (parsed.blocks[i].owner === "AutoCarousel" && parsed.blocks[i].header === expected) return true;
+    }
+    return false;
+}
+
+function acIsProxRigOnlyStack(expression) {
+    if (!expression) return false;
+    var parsed = rigStackParse(expression);
+    if (!parsed || parsed.blocks.length === 0) return false;
+    for (var i = 0; i < parsed.blocks.length; i++) {
+        if (parsed.blocks[i].owner !== "ProxRig") return false;
+    }
+    return true;
+}
+
+function acCardHasProxRig(layer, mode) {
+    var names = mode === "3D" ?
+        ["ADBE Position", "ADBE Orientation", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"] :
+        ["ADBE Position", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"];
+    for (var i = 0; i < names.length; i++) {
+        var property = acLayerTransformProperty(layer, names[i]);
+        if (!property || !property.expression) continue;
+        var parsed = rigStackParse(property.expression);
+        if (!parsed) continue;
+        for (var b = 0; b < parsed.blocks.length; b++) {
+            if (parsed.blocks[b].owner === "ProxRig") return true;
+        }
+    }
+    return false;
 }
 
 function acControllerMarker(instanceId) {
@@ -358,7 +388,7 @@ function acRigIsHealthy(comp, controller, data, cards) {
         acCardsAreLive(cards, data.id, data.mode, data.shape);
 }
 
-// Every v10 rig in the comp, for the panel. One pass over the layers (the
+// Every v11 rig in the comp, for the panel. One pass over the layers (the
 // panel asks on every click); mutations still run the full acRigIsHealthy.
 function acFindManagedCarousels(comp) {
     var result = [];
@@ -386,15 +416,17 @@ function acFindManagedCarousels(comp) {
         entries.sort(function (x, y) { return x.slot - y.slot; });
         var cards = [];
         var list = [];
+        var proxRigCards = 0;
         for (var e = 0; e < entries.length; e++) {
             cards.push(entries[e].layer);
             list.push({layerId: entries[e].layer.id, name: entries[e].layer.name});
+            if (acCardHasProxRig(entries[e].layer, data.mode)) proxRigCards++;
         }
         var effect = acRigEffect(controller, data.mode, data.shape);
         var healthy = controllerCount[data.id] === 1 && acHasControllerMarker(controller, data.id) &&
             effect !== null && effect.numProperties === acSchema(data.mode, data.shape).length + 1 &&
             acCardsAreLive(cards, data.id, data.mode, data.shape);
-        result.push({id: data.id, name: controller.name, mode: data.mode, shape: data.shape, healthy: healthy, cardCount: cards.length, cards: list, index: controller.index});
+        result.push({id: data.id, name: controller.name, mode: data.mode, shape: data.shape, healthy: healthy, cardCount: cards.length, proxRigCards: proxRigCards, cards: list, index: controller.index});
     }
     return result;
 }
@@ -437,7 +469,15 @@ function acIsVisualLayer(layer) {
     var names = ["ADBE Position", "ADBE Orientation", "ADBE Rotate Z", "ADBE Scale", "ADBE Opacity"];
     for (var i = 0; i < names.length; i++) {
         var property = acLayerTransformProperty(layer, names[i]);
-        if (property && property.expression && property.expression.indexOf("// AutoCarousel:") === 0) return false;
+        if (property && property.expression) {
+            if (property.expression.indexOf("// AutoCarousel:") === 0) return false;
+            var parsed = rigStackParse(property.expression);
+            if (parsed) {
+                for (var b = 0; b < parsed.blocks.length; b++) {
+                    if (parsed.blocks[b].owner === "AutoCarousel") return false;
+                }
+            }
+        }
     }
     return true;
 }
@@ -489,15 +529,19 @@ function acValidateCardsForExpressions(cards, mode) {
             var property = acLayerTransformProperty(cards[i], names[p]);
             if (!property) throw new Error("Layer \"" + cards[i].name + "\" lacks a required transform property.");
             if (!property.canSetExpression) throw new Error("Layer \"" + cards[i].name + "\" cannot receive expressions.");
-            if (property.expression) throw new Error("Layer \"" + cards[i].name + "\" already has a transform expression. Nothing was changed.");
+            if (property.expression && !acIsProxRigOnlyStack(property.expression)) throw new Error("Layer \"" + cards[i].name + "\" already has a transform expression. Nothing was changed.");
         }
     }
 }
 
 function acSetOwnedExpression(property, expression, label, instanceId) {
     if (!property || !property.canSetExpression) throw new Error(label + " cannot receive an expression.");
-    if (property.expression && !acIsOwnedExpression(property.expression, instanceId)) throw new Error(label + " already has an expression; AutoCarousel did not overwrite it.");
-    property.expression = expression;
+    if (property.expression && !acIsOwnedExpression(property.expression, instanceId) && !acIsProxRigOnlyStack(property.expression)) throw new Error(label + " already has an expression; AutoCarousel did not overwrite it.");
+    var parsed = rigStackParse(expression);
+    if (!parsed || parsed.blocks.length !== 1 || parsed.blocks[0].owner !== "AutoCarousel") throw new Error(label + " generated an invalid AutoCarousel expression.");
+    var combined = rigStackWith(property.expression, parsed.blocks[0].text);
+    if (!combined) throw new Error(label + " already has an expression; AutoCarousel did not overwrite it.");
+    property.expression = combined;
     try { property.expressionEnabled = true; } catch (enableError) {}
     if (property.expressionError) {
         var expressionError = property.expressionError;
@@ -617,9 +661,15 @@ function acCardSeed(layer) {
 }
 
 function acBuildCardExpressions(mode, shape, instanceId, slot, count, seed, controllerIndex) {
-    return mode === "3D" ?
+    var blocks = mode === "3D" ?
         ac3DCardExpressions(shape, instanceId, slot, count, seed, controllerIndex) :
         ac2DCardExpressions(shape, instanceId, slot, count, seed, controllerIndex);
+    var wrapped = {};
+    for (var matchName in blocks) {
+        if (!blocks.hasOwnProperty(matchName)) continue;
+        wrapped[matchName] = rigStackWith("", blocks[matchName]);
+    }
+    return wrapped;
 }
 
 // Writes the owned expressions of one card (replacing only owned ones).
@@ -639,7 +689,7 @@ function acClearOwnedExpressions(layer, mode, instanceId) {
     for (var i = 0; i < names.length; i++) {
         var property = acLayerTransformProperty(layer, names[i]);
         if (property && acIsOwnedExpression(property.expression, instanceId)) {
-            property.expression = "";
+            property.expression = rigStackWithout(property.expression, "AutoCarousel");
             cleared++;
         }
     }
@@ -904,13 +954,30 @@ function acBakeCarouselInstance(instanceId, kind) {
             if (!acIsOwnedExpression(property.expression, instanceId)) continue;
             if (kind === "frame" && property.numKeys > 0) throw new Error("Frame Bake cannot replace existing keyframes on \"" + info.cards[i].name + "\".");
             if (kind === "workArea" && acPropertyHasKeyInRange(property, times[0], times[times.length - 1])) throw new Error("Work area Bake cannot replace existing keyframes on \"" + info.cards[i].name + "\".");
-            var values = [];
-            for (var t = 0; t < times.length; t++) values.push(acCopyValue(property.valueAtTime(times[t], false)));
-            plans.push({property: property, values: values});
+            var originalExpr = property.expression;
+            plans.push({
+                property: property,
+                originalExpr: originalExpr,
+                acOnlyExpr: rigStackWithout(originalExpr, "ProxRig"),
+                remainingExpr: rigStackWithout(originalExpr, "AutoCarousel"),
+                values: []
+            });
         }
     }
     app.beginUndoGroup(kind === "frame" ? "AutoCarousel Bake Frame" : "AutoCarousel Bake Work Area");
+    // Plans before "written" hold their baked keys and only the remaining
+    // (ProxRig) blocks; a failure restores only the untouched ones, so no
+    // property gets both its baked keys and the carousel block.
+    var written = 0;
     try {
+        for (var s = 0; s < plans.length; s++) {
+            var samplePlan = plans[s];
+            if (samplePlan.acOnlyExpr !== samplePlan.originalExpr) {
+                samplePlan.property.expression = samplePlan.acOnlyExpr;
+                try { samplePlan.property.expressionEnabled = true; } catch (enableError) {}
+            }
+            for (var t = 0; t < times.length; t++) samplePlan.values.push(acCopyValue(samplePlan.property.valueAtTime(times[t], false)));
+        }
         for (var j = 0; j < plans.length; j++) {
             var plan = plans[j];
             plan.property.expression = "";
@@ -936,9 +1003,19 @@ function acBakeCarouselInstance(instanceId, kind) {
                     }
                 }
             }
+            if (plan.remainingExpr) {
+                plan.property.expression = plan.remainingExpr;
+                try { plan.property.expressionEnabled = true; } catch (remainingEnableError) {}
+            }
+            written = j + 1;
         }
         for (var c = 0; c < info.cards.length; c++) acRestoreCardMetadata(info.cards[c], instanceId, false);
         acRemoveOrDetachController(info.controller, instanceId);
+    } catch (error) {
+        for (var r = written; r < plans.length; r++) {
+            try { plans[r].property.expression = plans[r].originalExpr; } catch (restoreError) {}
+        }
+        throw error;
     } finally {
         app.endUndoGroup();
     }
@@ -1076,7 +1153,7 @@ function acCardPrelude(mode, shape, instanceId, slot, count, seed, controllerInd
     var names = requested.concat(["acmSlot", "acmWeight"]);
     if (full || (geometry === "slot" && shape === "sphere")) names.push("acmShape");
     if (full && shape === "path") names = names.concat(["acmPathTable", "acmPathAt"]);
-    var text = acExpressionTag(instanceId) + "\n" + acMathSource(names) + "\n";
+    var text = acExpressionTag(instanceId) + " begin\nrigStackValue = (function (value) {\n" + acMathSource(names) + "\n";
     if (full && shape === "path") {
         // matchName is undefined in expressions, so items are probed by
         // match-name lookups (a miss throws; exceptions are cheap here).
@@ -1149,7 +1226,7 @@ function acOpacityBody(mode, shape) {
     return "var acOO = acv(" + index.otherOpacity + ");\n" +
         "var acOpen = " + open + ";\n" +
         "var acI = acOO !== 100 || acOpen ? acSlot() : null;\n" +
-        "value * ctrl.transform.opacity.value / 100 * (acOO === 100 ? 1 : acmBlend(1, acOO / 100, acWeight(acI))) * (acOpen ? acmEdgeFade(acI.side * acI.distance, n, true, " + oneSided + ") : 1);";
+        "return value * ctrl.transform.opacity.value / 100 * (acOO === 100 ? 1 : acmBlend(1, acOO / 100, acWeight(acI))) * (acOpen ? acmEdgeFade(acI.side * acI.distance, n, true, " + oneSided + ") : 1);";
 }
 
 // acSF: the card's Other Cards and Random size factor (both dimensions).
@@ -1158,4 +1235,4 @@ function acScaleFactors(index) {
         "var acSF = (acOS === 100 ? 1 : acmBlend(1, acOS / 100, acWeight(acSlot()))) * (acRSc === 0 ? 1 : acmRandomScale(acv(" + index.seed + "), cs, acRSc));\n";
 }
 
-var AC_EXPRESSION_END = "\n} catch (acError) { value; }";
+var AC_EXPRESSION_END = "\n} catch (acError) { return value; }\n})(rigStackValue);\n// AutoCarousel:v11 end";

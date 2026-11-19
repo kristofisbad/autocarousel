@@ -52,6 +52,8 @@ add, or release cards, or use **Order**, **Bake**, and **Remove**. The
 - Carousels made with older AutoCarousel versions are left untouched and are
   not listed in the panel.
 - A shape cannot be changed after Create; make a new carousel instead.
+- AutoCarousel works with **ProxRig** on the same cards: AutoCarousel lays the
+  cards out and ProxRig makes them react.
 
 ## License and support
 

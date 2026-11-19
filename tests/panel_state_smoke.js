@@ -11,7 +11,7 @@ function close(a, b, message, tolerance) { check(Math.abs(a - b) <= (tolerance |
 
 var sandbox = {window: {}};
 sandbox.window = sandbox;
-vm.runInNewContext(["js/carouselMath.js", "js/carouselSchema.js", "js/presets.js", "js/preview.js", "js/panelState.js", "jsx/CarouselShared.jsx", "jsx/Carousel3D.jsx", "jsx/Carousel2D.jsx"].map(read).join("\n"), sandbox);
+vm.runInNewContext(["js/carouselMath.js", "js/carouselSchema.js", "js/presets.js", "js/preview.js", "js/panelState.js", "jsx/RigStack.jsx", "jsx/CarouselShared.jsx", "jsx/Carousel3D.jsx", "jsx/Carousel2D.jsx"].map(read).join("\n"), sandbox);
 var State = sandbox.AutoCarouselPanelState;
 var Preview = sandbox.AutoCarouselPreview;
 
@@ -21,8 +21,10 @@ check(create.view === "create" && create.shape === "linear" && create.countText 
 check(State.derive({mode: "3D", shape: "sphere", usable: 1}).countText === "1 usable card", "Singular card count");
 check(State.derive({mode: "3D", usable: 40}).previewCount === 12, "Preview card count is capped");
 var manage = State.derive({carousels: [{id: "ac_1", mode: "2D", healthy: true}], selectedId: "ac_1"});
-check(manage.view === "manage" && manage.showOrder, "2D Manage shows Order");
+check(manage.view === "manage" && manage.showOrder && manage.linkedText === "", "2D Manage shows Order and hides Linked at 0");
 check(!State.derive({carousels: [{id: "ac_1", mode: "3D", healthy: true}], selectedId: "ac_1"}).showOrder, "3D Manage hides Order");
+check(State.derive({carousels: [{id: "ac_1", mode: "3D", healthy: true, proxRigCards: 1}], selectedId: "ac_1"}).linkedText === "Linked: ProxRig reaction on 1 card.", "Linked hint singular");
+check(State.derive({carousels: [{id: "ac_1", mode: "3D", healthy: true, proxRigCards: 4}], selectedId: "ac_1"}).linkedText === "Linked: ProxRig reaction on 4 cards.", "Linked hint plural");
 check(State.shapesFor("3D").map(function (s) { return s.name; }).join() === "Line,Ellipse,Path,Sphere", "3D shapes");
 check(State.shapesFor("2D").map(function (s) { return s.name; }).join() === "Line,Ellipse,Path", "2D shapes");
 check(State.presetsFor(sandbox.AC_PRESETS, "3D", "linear").map(function (p) { return p.name; }).join() === "Default,Slider,Flow,Stack,Scatter", "3D Line presets");

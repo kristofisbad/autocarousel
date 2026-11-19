@@ -1,6 +1,7 @@
-// AutoCarousel v10 CEP host bridge (ExtendScript ES3)
+// AutoCarousel v11 CEP host bridge (ExtendScript ES3)
 //@include "../js/carouselMath.js"
 //@include "../js/carouselSchema.js"
+//@include "RigStack.jsx"
 //@include "CarouselShared.jsx"
 //@include "Carousel3D.jsx"
 //@include "Carousel2D.jsx"

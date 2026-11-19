@@ -14,6 +14,7 @@ function close(a, b, message, tolerance) { check(Math.abs(a - b) < (tolerance ||
 var math = read("AutoCarousel-CEP/js/carouselMath.js");
 var schemaSource = read("AutoCarousel-CEP/js/carouselSchema.js");
 var presetsSource = read("AutoCarousel-CEP/js/presets.js");
+var rigStack = read("AutoCarousel-CEP/jsx/RigStack.jsx");
 var shared = read("AutoCarousel-CEP/jsx/CarouselShared.jsx");
 var threeD = read("AutoCarousel-CEP/jsx/Carousel3D.jsx");
 var twoD = read("AutoCarousel-CEP/jsx/Carousel2D.jsx");
@@ -24,20 +25,62 @@ function Folder() { this.exists = false; }
 function File() { this.exists = false; }
 var sandbox = {app: {project: null, beginUndoGroup: function () {}, endUndoGroup: function () {}}, CompItem: function () {}, MarkerValue: function (comment) { this.comment = comment; }, File: File, Folder: Folder};
 sandbox.$ = {global: sandbox, fileName: ""};
-vm.runInNewContext([math, schemaSource, presetsSource, shared, threeD, twoD, host].join("\n"), sandbox);
+vm.runInNewContext([math, schemaSource, presetsSource, rigStack, shared, threeD, twoD, host].join("\n"), sandbox);
 var s = sandbox;
 
-// Ownership is v10 only.
-check(s.AC_VERSION === 10 && s.AC_META_PREFIX === "AC10|", "Host is not v10");
-check(s.acExpressionTag("ac_test") === "// AutoCarousel:v10:id=ac_test", "Expression tag changed");
+// Ownership is v11 only.
+check(s.AC_VERSION === 11 && s.AC_META_PREFIX === "AC11|", "Host is not v11");
+check(s.acExpressionTag("ac_test") === "// AutoCarousel:v11:id=ac_test", "Expression tag changed");
 var token = s.acBuildManagedComment("ac_safe", "3D", "ellipse", "Card", {slot: "2", seed: "12345", original3D: "0"});
 var comment = "User note. " + token + " Keep me.";
 var info = s.acReadMetadata(comment);
-check(info.valid && info.data.id === "ac_safe" && info.data.shape === "ellipse" && info.data.slot === "2", "v10 metadata did not round-trip");
+check(info.valid && info.data.id === "ac_safe" && info.data.shape === "ellipse" && info.data.slot === "2", "v11 metadata did not round-trip");
 check(s.acRemoveMetadata(comment, "ac_safe") === "User note. Keep me.", "Metadata removal changed user text");
-check(!s.acReadMetadata("AC9|id=ac_old|mode=3D|layout=ring|role=Controller|sum=1|END").present, "v9 metadata was read as v10");
+check(!s.acReadMetadata("AC9|id=ac_old|mode=3D|layout=ring|role=Controller|sum=1|END").present, "v9 metadata was read as v11");
+check(!s.acReadMetadata("AC10|id=ac_old|mode=3D|shape=ellipse|role=Controller|sum=1|END").present, "v10 metadata was read as v11");
 check(!s.acReadMetadata(s.acBuildManagedComment("ac_x", "2D", "sphere", "Controller")).valid, "2D Sphere metadata was accepted");
 check(!s.acIsOwnedExpression("// AutoCarousel:v9:id=old\nvalue;", "old"), "v9 expression was adopted");
+check(!s.acIsOwnedExpression("// AutoCarousel:v10:id=old\nvalue;", "old"), "v10 expression was adopted");
+check(!s.acIsOwnedExpression("// RigStack:v1\nvar rigStackValue = value;\n// AutoCarousel:v10:id=old begin\nrigStackValue = (function (value) {\nreturn value;\n})(rigStackValue);\n// AutoCarousel:v10 end\nrigStackValue;", "old"), "v10 RigStack expression was adopted");
+
+// RigStack v1 & ProxRig v10 sharing.
+var proxRigPath = path.join(root, "..", "proxrig", "ProxRig.jsx");
+if (fs.existsSync(proxRigPath)) {
+    var proxSource = fs.readFileSync(proxRigPath, "utf8");
+    var startTag = "// ---- RigStack v1 (shared with AutoCarousel) ----";
+    var endTag = "// ---- end of RigStack v1 ----";
+    var pStart = proxSource.indexOf(startTag);
+    var pEnd = proxSource.indexOf(endTag);
+    var rStart = rigStack.indexOf(startTag);
+    var rEnd = rigStack.indexOf(endTag);
+    check(pStart !== -1 && pEnd !== -1 && rStart !== -1 && rEnd !== -1 &&
+        proxSource.substring(pStart, pEnd + endTag.length) === rigStack.substring(rStart, rEnd + endTag.length),
+        "RigStack.jsx is not byte-identical to ProxRig.jsx");
+} else {
+    console.log("Note: ../proxrig/ProxRig.jsx not found; skipped byte-identical RigStack check.");
+}
+var proxBlock = "// ProxRig:v10:pr_1:scale begin\nrigStackValue = (function (value) {\nreturn [value[0] * 1.2, value[1] * 1.2];\n})(rigStackValue);\n// ProxRig:v10 end";
+var proxOnlyExpr = s.rigStackWith("", proxBlock);
+check(s.rigStackParse(proxOnlyExpr) !== null && s.acIsProxRigOnlyStack(proxOnlyExpr), "ProxRig-only RigStack was not accepted");
+var acExpr = s.acBuildCardExpressions("2D", "linear", "ac_share", 0, 4, 12345, 1)["ADBE Scale"];
+var propStub = {canSetExpression: true, expression: proxOnlyExpr, expressionEnabled: false, expressionError: ""};
+s.acSetOwnedExpression(propStub, acExpr, "Card 1", "ac_share");
+var combinedParsed = s.rigStackParse(propStub.expression);
+check(combinedParsed && combinedParsed.blocks.length === 2 &&
+    combinedParsed.blocks[0].owner === "AutoCarousel" && combinedParsed.blocks[1].owner === "ProxRig",
+    "Create-side splice did not keep ProxRig after AutoCarousel");
+check(s.acIsOwnedExpression(propStub.expression, "ac_share"), "Combined RigStack was not recognized as owned");
+check(!s.acIsProxRigOnlyStack(propStub.expression), "Combined RigStack was misclassified as ProxRig-only");
+var afterRemove = s.rigStackWithout(propStub.expression, "AutoCarousel");
+var afterRemoveParsed = s.rigStackParse(afterRemove);
+check(afterRemoveParsed && afterRemoveParsed.blocks.length === 1 && afterRemoveParsed.blocks[0].owner === "ProxRig",
+    "Remove AutoCarousel did not keep ProxRig block");
+check(s.rigStackWithout(acExpr, "AutoCarousel") === "", "Remove AutoCarousel alone did not clear expression");
+["value * 2;", "// AutoCarousel:v10:id=old\nvalue;", "// RigStack:v1\nvar rigStackValue = value;\n// Foreign:v1 begin\n// Foreign:v1 end\nrigStackValue;"].forEach(function (badExpr) {
+    var refused = false;
+    try { s.acSetOwnedExpression({canSetExpression: true, expression: badExpr, expressionError: ""}, acExpr, "Bad", "ac_share"); } catch (e) { refused = true; }
+    check(refused && !s.acIsProxRigOnlyStack(badExpr), "Foreign or v10 expression was not refused: " + badExpr);
+});
 
 // Shape math.
 function shape(cfg, i, n, m) { return s.acmShape(cfg, i, n, m); }
@@ -169,7 +212,10 @@ check(threw, "2D Sphere schema exists");
         var expressions = s.acBuildCardExpressions(mode, shapeName, "ac_expr", 1, 6, 12345, 1);
         Object.keys(expressions).forEach(function (matchName) {
             var expression = expressions[matchName];
-            check(expression.indexOf("// AutoCarousel:v10:id=ac_expr\n") === 0, "Expression lacks v10 ownership");
+            var parsedExpr = s.rigStackParse(expression);
+            check(parsedExpr !== null && parsedExpr.blocks.length === 1 && parsedExpr.blocks[0].owner === "AutoCarousel", mode + " " + shapeName + " " + matchName + " is not a valid RigStack");
+            check(s.acIsOwnedExpression(expression, "ac_expr"), "Expression lacks v11 ownership");
+            check(expression.indexOf("keyValue(") === -1, mode + " " + shapeName + " " + matchName + " uses scripting-only keyValue(");
             check(expression.indexOf("marker.key") !== -1, "Expression does not find the controller by marker");
             check(expression.indexOf(s.acCompactSource(s.acmSlot)) !== -1, "Expression does not embed the shared math");
             check(expression.length < 12 * 1024, mode + " " + shapeName + " " + matchName + " expression is too large: " + expression.length);
@@ -290,11 +336,11 @@ s.AC_PRESETS.forEach(function (preset) {
 
 // Host stays ES3; generated resources stay within the contract.
 var prohibited = [/\blet\b/, /\bconst\b/, /=>/, /`/, /\.forEach\(/, /\.map\(/];
-[["carouselMath.js", math], ["carouselSchema.js", schemaSource], ["presets.js", presetsSource], ["CarouselShared.jsx", shared], ["Carousel3D.jsx", threeD], ["Carousel2D.jsx", twoD], ["hostscript.jsx", host]].forEach(function (entry) {
+[["carouselMath.js", math], ["carouselSchema.js", schemaSource], ["presets.js", presetsSource], ["RigStack.jsx", rigStack], ["CarouselShared.jsx", shared], ["Carousel3D.jsx", threeD], ["Carousel2D.jsx", twoD], ["hostscript.jsx", host]].forEach(function (entry) {
     prohibited.forEach(function (pattern) { check(!pattern.test(entry[1]), "Prohibited ExtendScript syntax in " + entry[0] + ": " + pattern); });
 });
-var activeHost = shared + threeD + twoD + host;
-["addCamera(", "addSolid(", "addNull(", "addLight(", "PathCarousel", "AC9|"].forEach(function (needle) { check(activeHost.indexOf(needle) === -1, "Host contains " + needle); });
+var activeHost = rigStack + shared + threeD + twoD + host;
+["addCamera(", "addSolid(", "addNull(", "addLight(", "PathCarousel", "AC9|", "AC10|"].forEach(function (needle) { check(activeHost.indexOf(needle) === -1, "Host contains " + needle); });
 check(host.indexOf('//@include "../js/carouselMath.js"') !== -1 && host.indexOf('//@include "../js/carouselSchema.js"') !== -1, "Host does not include the shared math and schema");
 check(shared.indexOf("app.endUndoGroup()") !== -1 && (shared.match(/beginUndoGroup/g) || []).length === (shared.match(/endUndoGroup/g) || []).length, "Undo groups are unbalanced");
 check(/<Host Name="AEFT" Version="\[22\.0,/.test(manifest), "Manifest host range is not 22.0+");
