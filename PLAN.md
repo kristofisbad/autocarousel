@@ -341,11 +341,12 @@ them react as they pass it. This contract is identical in both repositories'
   rigStackValue;
   ```
 
-  Each block is the tool's own expression wrapped in a function whose
-  `value` parameter is the previous block's result, so neither tool's math
-  changes and their variable names cannot collide. A property owned by one
-  tool alone keeps that tool's plain v11/v10 expression; the stack is only
-  written when both are present.
+  Each block is the tool's own expression as a function body that ends in
+  `return` (with its own `try`/`catch` returning `value`), called with the
+  previous block's result as `value`, so neither tool's math changes and
+  their variable names cannot collide. **Both tools always write this form**,
+  even when they are alone on a property, so either tool can insert or
+  remove its own block by the markers without parsing the other's code.
 - **Order is fixed:** AutoCarousel (layout) first, ProxRig (reaction) second.
   ProxRig's Scale, Rotate, and Opacity reactions build on the carousel's
   values, and its Move pulls from the carousel position. ProxRig measures
@@ -353,9 +354,10 @@ them react as they pass it. This contract is identical in both repositories'
 - **Each tool edits only its own block.** It adds, rewrites, or removes its
   block by exact begin/end markers and never touches the other's. Removing
   the last block leaves no expression; removing one of two leaves the other
-  as that tool's plain expression.
+  alone in the stack.
 - **Refusals change only for the partner:** a property holding a `RigStack:v1`
-  expression or the partner's current plain expression is shareable. Any
+  expression whose blocks are all AutoCarousel v11 or ProxRig v10 is
+  shareable. Any
   other expression, and any older AutoCarousel (v2-v10) or ProxRig (v9 and
   earlier) expression, is still refused as user content and never changed.
   Older versions of either tool see the stack as foreign and refuse it.
