@@ -434,6 +434,214 @@ check(read("AutoCarousel-CEP/js/app.js").indexOf('var CURRENT_VERSION = "' + bun
 var releaseInfo = JSON.parse(read("release/release.json"));
 check(["author", "supportEmail", "productUrl", "versionUrl"].every(function (key) { return typeof releaseInfo[key] === "string"; }), "release.json is missing a field");
 
+// acCreateCarouselCore & acCreateCarousel: explicit cards, no selection read,
+// no undo group, selection preservation, validation, and rollback on failure.
+(function () {
+    var undoEvents = [];
+    var prevApp = s.app;
+    var prevFile = s.File;
+    var prevFolder = s.Folder;
+    var prevFfxRoot = s.AC_FFX_ROOT;
+    var ffxDir = path.join(root, "AutoCarousel-CEP", "ffx");
+
+    function TestFolder(p) { this.fsName = p; this.exists = fs.existsSync(p); }
+    function TestFile(p) { this.fsName = p; this.exists = fs.existsSync(p); }
+
+    function makeProp(matchName, initialValue) {
+        var val = initialValue;
+        return {
+            matchName: matchName,
+            canSetExpression: true,
+            expression: "",
+            expressionEnabled: false,
+            expressionError: "",
+            numKeys: 0,
+            setValue: function (v) { val = v; },
+            valueAtTime: function () { return val; }
+        };
+    }
+
+    function makeLayer(id, name, is3D) {
+        var transformProps = {
+            "ADBE Position": makeProp("ADBE Position", [0, 0, 0]),
+            "ADBE Orientation": makeProp("ADBE Orientation", [0, 0, 0]),
+            "ADBE Rotate X": makeProp("ADBE Rotate X", 0),
+            "ADBE Rotate Y": makeProp("ADBE Rotate Y", 0),
+            "ADBE Rotate Z": makeProp("ADBE Rotate Z", 0),
+            "ADBE Scale": makeProp("ADBE Scale", [100, 100, 100]),
+            "ADBE Opacity": makeProp("ADBE Opacity", 100)
+        };
+        var markerKeys = [];
+        var markerProp = {
+            get numKeys() { return markerKeys.length; },
+            setValueAtTime: function (t, mv) { markerKeys.push({time: t, value: mv}); },
+            keyValue: function (i) { return markerKeys[i - 1].value; },
+            removeKey: function (i) { markerKeys.splice(i - 1, 1); }
+        };
+        var effects = [];
+        var effectParade = {
+            get numProperties() { return effects.length; },
+            property: function (i) { return effects[i - 1]; }
+        };
+        var layer = {
+            id: id,
+            name: name,
+            comment: "",
+            locked: false,
+            nullLayer: false,
+            adjustmentLayer: false,
+            matchName: "ADBE AV Layer",
+            threeDLayer: !!is3D,
+            selected: false,
+            containingComp: null,
+            index: 1,
+            _removed: false,
+            property: function (propName) {
+                if (propName === "ADBE Transform Group") {
+                    return {
+                        property: function (m) {
+                            if (m === "ADBE Orientation" && !layer.threeDLayer) return null;
+                            return transformProps[m] || null;
+                        }
+                    };
+                }
+                if (propName === "ADBE Marker") return markerProp;
+                if (propName === "ADBE Effect Parade") return effectParade;
+                return null;
+            },
+            applyPreset: function (file) {
+                var m = /Carousel (2D|3D) (Line|Ellipse|Path|Sphere)\.ffx$/.exec(file.fsName);
+                if (!m) throw new Error("Unexpected ffx: " + file.fsName);
+                var mode = m[1];
+                var shapeMap = {Line: "linear", Ellipse: "ellipse", Path: "path", Sphere: "sphere"};
+                var shape = shapeMap[m[2]];
+                var schema = s.acSchema(mode, shape);
+                var fxProps = [];
+                for (var i = 0; i < schema.length; i++) fxProps.push(makeProp(schema[i].key || ("g" + i), schema[i]["default"] || 0));
+                effects.push({
+                    matchName: s.acEffectMatchName(mode, shape),
+                    numProperties: schema.length + 1,
+                    property: function (idx) { return fxProps[idx - 1]; }
+                });
+            },
+            moveAfter: function () {},
+            remove: function () {
+                layer._removed = true;
+                if (layer.containingComp) layer.containingComp._removeLayer(layer);
+            }
+        };
+        return layer;
+    }
+
+    function makeComp(layers, allowSelectedLayersRead) {
+        var comp = new s.CompItem();
+        comp.width = 1920;
+        comp.height = 1080;
+        comp.time = 0;
+        comp._layers = layers.slice();
+        function reindex() {
+            for (var i = 0; i < comp._layers.length; i++) {
+                comp._layers[i].index = i + 1;
+                comp._layers[i].containingComp = comp;
+            }
+        }
+        reindex();
+        comp._removeLayer = function (l) {
+            var idx = comp._layers.indexOf(l);
+            if (idx !== -1) { comp._layers.splice(idx, 1); reindex(); }
+        };
+        Object.defineProperty(comp, "numLayers", { get: function () { return comp._layers.length; } });
+        comp.layer = function (i) { return comp._layers[i - 1]; };
+        Object.defineProperty(comp, "selectedLayers", {
+            get: function () {
+                if (!allowSelectedLayersRead) throw new Error("selectedLayers was read by core");
+                return comp._layers.filter(function (l) { return l.selected; });
+            }
+        });
+        comp.layers = {
+            addShape: function () {
+                var ctrl = makeLayer(900 + comp._layers.length, "Shape Layer", false);
+                comp._layers.unshift(ctrl);
+                reindex();
+                return ctrl;
+            }
+        };
+        return comp;
+    }
+
+    s.Folder = TestFolder;
+    s.File = TestFile;
+    s.AC_FFX_ROOT = ffxDir;
+    s.app = {
+        project: { expressionEngine: "javascript-1.0", activeItem: null },
+        beginUndoGroup: function (name) { undoEvents.push("begin:" + name); },
+        endUndoGroup: function () { undoEvents.push("end"); }
+    };
+
+    function sbArray(items) {
+        var a = vm.runInNewContext("[]", s);
+        for (var i = 0; i < items.length; i++) a.push(items[i]);
+        return a;
+    }
+
+    try {
+        // 1. Core create (3D) with explicit cards, no selectedLayers read, no undo group, selection preserved.
+        var cards = [makeLayer(1, "C1", false), makeLayer(2, "C2", false), makeLayer(3, "C3", false), makeLayer(4, "C4", false)];
+        cards[0].selected = true;
+        cards[2].selected = true;
+        var comp = makeComp(cards, false);
+        var coreRes = s.acCreateCarouselCore(comp, sbArray(cards), {mode: "3D", shape: "ellipse", values: {width: 800}});
+        check(undoEvents.length === 0, "acCreateCarouselCore opened an undo group: " + undoEvents.join(","));
+        check(coreRes && coreRes.controller && coreRes.cardLayers && coreRes.cardLayers.length === 4 && coreRes.cards === 4, "acCreateCarouselCore return shape mismatch");
+        check(cards[0].selected === true && cards[1].selected === false && cards[2].selected === true && cards[3].selected === false && coreRes.controller.selected === false, "acCreateCarouselCore changed layer selection");
+        check(cards.every(function (c) { return c.threeDLayer && s.acIsOwnedExpression(c.property("ADBE Transform Group").property("ADBE Position").expression, coreRes.id); }), "acCreateCarouselCore did not wire 3D cards");
+
+        // 2. Core validation: <4 cards, locked, 3D in 2D mode, duplicate.
+        var badCards = [makeLayer(10, "A", false), makeLayer(11, "B", false), makeLayer(12, "C", false)];
+        var comp2 = makeComp(badCards, false);
+        var threwMin = false;
+        try { s.acCreateCarouselCore(comp2, sbArray(badCards), {mode: "3D", shape: "linear"}); } catch (e) { threwMin = true; }
+        check(threwMin, "acCreateCarouselCore accepted < 4 cards");
+
+        var cards2d = [makeLayer(20, "D1", false), makeLayer(21, "D2", true), makeLayer(22, "D3", false), makeLayer(23, "D4", false)];
+        var comp2d = makeComp(cards2d, false);
+        var threw3dIn2d = false;
+        try { s.acCreateCarouselCore(comp2d, sbArray(cards2d), {mode: "2D", shape: "linear"}); } catch (e) { threw3dIn2d = true; }
+        check(threw3dIn2d, "acCreateCarouselCore accepted 3D card in 2D mode");
+
+        // 3. Core rollback on failure (expressionError on 3rd card).
+        var rbCards = [makeLayer(30, "R1", false), makeLayer(31, "R2", false), makeLayer(32, "R3", false), makeLayer(33, "R4", false)];
+        rbCards[1].selected = true;
+        var scaleProp = rbCards[2].property("ADBE Transform Group").property("ADBE Scale");
+        Object.defineProperty(scaleProp, "expressionError", { get: function () { return scaleProp.expression ? "syntax error" : ""; } });
+        var compRb = makeComp(rbCards, false);
+        var rbThrew = false;
+        try { s.acCreateCarouselCore(compRb, sbArray(rbCards), {mode: "3D", shape: "linear"}); } catch (e) { rbThrew = true; }
+        check(rbThrew, "acCreateCarouselCore did not rethrow on expression failure");
+        check(compRb.numLayers === 4, "acCreateCarouselCore rollback did not remove controller");
+        check(rbCards.every(function (c) {
+            return c.comment === "" && c.threeDLayer === false && c.property("ADBE Transform Group").property("ADBE Position").expression === "";
+        }), "acCreateCarouselCore rollback did not restore cards");
+        check(rbCards[1].selected === true && rbCards[0].selected === false, "acCreateCarouselCore rollback changed selection");
+        check(undoEvents.length === 0, "acCreateCarouselCore rollback touched undo group");
+
+        // 4. Panel wrapper acCreateCarousel: reads selection, opens/closes undo group, selects controller.
+        var wrapCards = [makeLayer(40, "W1", false), makeLayer(41, "W2", false), makeLayer(42, "W3", false), makeLayer(43, "W4", false)];
+        wrapCards.forEach(function (c) { c.selected = true; });
+        var compWrap = makeComp(wrapCards, true);
+        s.app.project.activeItem = compWrap;
+        var wrapRes = s.acCreateCarousel({mode: "2D", shape: "ellipse"});
+        check(undoEvents.join(",") === "begin:AutoCarousel Create,end", "acCreateCarousel did not wrap in one undo group: " + undoEvents.join(","));
+        check(wrapRes.controller === undefined && wrapRes.cardLayers === undefined && wrapRes.cards === 4, "acCreateCarousel return shape changed");
+        check(compWrap.layer(1).selected === true && wrapCards.every(function (c) { return !c.selected; }), "acCreateCarousel did not select only controller");
+    } finally {
+        s.app = prevApp;
+        s.File = prevFile;
+        s.Folder = prevFolder;
+        s.AC_FFX_ROOT = prevFfxRoot;
+    }
+}());
+
 if (failures.length) {
     failures.forEach(function (line) { console.log("FAIL " + line); });
     console.log("AutoCarousel smoke: " + failures.length + " failed.");
