@@ -2,17 +2,16 @@
 
 Current plan. Git history holds how it got here.
 
-**Status:** v11.1 is on `main`. Still open before the free release: see
-Remaining work.
+**Status:** v11.2 (11.2.0) is on `main`. Open before the free release: see
+Open items.
 
 ## Goal
 
 Motion designers making SaaS explainers need many carousel looks (sliders,
 card flows, stacks, rings, oval collages, card clouds). Fixed layouts cannot
-reach most of them. v10 gives one rig whose look comes from clear,
-After Effects-named settings, in the spirit of aescripts Grid Builder:
-pick a shape and a preset, click Create, then shape everything in Effect
-Controls.
+reach most of them. One rig gives every look from clear, After Effects-named
+settings, in the spirit of aescripts Grid Builder: pick a shape and a preset,
+click Create, then shape everything in Effect Controls.
 
 ## Non-goals
 
@@ -21,7 +20,7 @@ step/auto-advance motion, no grids (rows and columns), no changing a rig's
 shape after Create, no 2D↔3D conversion, no number fields in the panel, no
 migration of v2–v9 rigs.
 
-## v10 product contract
+## Product contract
 
 ### Shapes and presets
 
@@ -77,7 +76,7 @@ them parallel (Off).
   (`tools/ffx.js` writes the RIFX format, learned from presets that ship
   with After Effects). Effect match names are `Pseudo/AC10r5 <2D|3D> <Shape>`
   (`r5` is the schema revision; rigs made by v10.x and v11.0 (`r4`) keep playing and, like
-  v2-v9 rigs, are user content that v11.1 never discovers or changes.
+  v2-v9 rigs, are user content that v11.2 never discovers or changes.
   A match name is bound to its parameter layout for an AE session, so any
   schema change needs a new match name.
 - Random offsets are amounts, so they are sliders (a Point control would
@@ -170,6 +169,16 @@ them parallel (Off).
   (e.g. "Set File > Project Settings > Expressions to JavaScript."). It
   validates first, is atomic, uses one undo group, and selects the
   controller. Card order is the selection order.
+- **Core create (other tools):** `acCreateCarouselCore(comp, cards, options)`
+  in `jsx/CarouselShared.jsx` is Create without the panel. `options` is
+  `{mode, shape, values, transform, instanceId}`; it validates, rolls back,
+  and writes the same resources, opens no undo group, and returns
+  `{id, name, mode, shape, cards, controller, cardLayers}`. The panel's
+  `acCreateCarousel` wraps it in the `AutoCarousel Create` undo group and
+  selects the controller. `after-effects/ae-motion-agent` pins it
+  (`autocarousel.create`, pinned to commit `43815fd`): keep the name, the
+  `options` keys, and the return fields stable or change both repositories
+  together.
 - **Order** (2D only) restacks cards so the one nearest the front card is
   on top, as a snapshot at the playhead. 2D Create runs the same stacking
   once. **Bake** (`Frame` / `Work area`)
@@ -237,7 +246,7 @@ is expected to work and is marked untested.
 | File | Role |
 |---|---|
 | `AutoCarousel-CEP/jsx/RigStack.jsx` | Shared RigStack v1 expression block parser/builder (verbatim from ProxRig) |
-| `AutoCarousel-CEP/jsx/CarouselShared.jsx` | Ownership, metadata, Create, lifecycle (Bake, Remove, card list edits), the card expression prelude |
+| `AutoCarousel-CEP/jsx/CarouselShared.jsx` | Ownership, metadata, Create (panel `acCreateCarousel` and undo-free `acCreateCarouselCore`), lifecycle (Bake, Remove, card list edits), the card expression prelude |
 | `AutoCarousel-CEP/jsx/Carousel3D.jsx` | 3D expressions |
 | `AutoCarousel-CEP/jsx/Carousel2D.jsx` | 2D expressions and Order |
 | `AutoCarousel-CEP/jsx/hostscript.jsx` | Bridge endpoints; validates every payload value |
@@ -383,26 +392,10 @@ them react as they pass it. This contract is identical in both repositories'
   carousel-only plus reaction-only math; ProxRig's bench reruns on
   carousel-driven targets.
 
-## Remaining work
-
-1. **Release (free).** Open, needing the user:
-   - a support email (shared by all of the user's scripts) in
-     `release/release.json` and `docs/WebGuide.md`;
-   - a public home for the version file (for example a small public GitHub
-     repository holding only `version.json`), then `versionUrl` and
-     `productUrl` in `release/release.json`;
-   - publish on Gumroad (pay what you want, minimum 0), then submit to
-     aescripts.
-
-   Signing uses a self-signed certificate in `~/.config/autocarousel-signing`
-   (outside Git; back it up so updates keep the same signer). macOS users
-   may need the Debug Mode fallback in `INSTALL.txt` (Adobe's 2024 known
-   issue: sign on the platform users run; this build signs on Windows).
-
 ## Acceptance
 
-v10 is done when every check above passes and these reference looks can be
-made from presets plus setting changes:
+Done when every check above passes and these reference looks can be made
+from presets plus setting changes:
 
 - a testimonial slider and a diagonal strip;
 - a card flow (Flow);
@@ -418,7 +411,19 @@ made from presets plus setting changes:
 
 ## Open items
 
-- Support email address and the public URL for the version file (see
-  Remaining work).
-- CEP is disabled by default in December 2028 and removed in December 2029.
-  Plan the panel's move to UXP once After Effects UXP support is stable.
+- **Release (free), needing the user:** a support email (shared by all of the
+  user's scripts) in `release/release.json` and `docs/WebGuide.md`; a public
+  home for the version file (for example a small public GitHub repository
+  holding only `version.json`), then `versionUrl` and `productUrl` in
+  `release/release.json`; then publish on Gumroad (pay what you want, minimum
+  0) and submit to aescripts.
+  Signing uses a self-signed certificate in `~/.config/autocarousel-signing`
+  (outside Git; back it up so updates keep the same signer). macOS users may
+  need the Debug Mode fallback in `INSTALL.txt` (Adobe's 2024 known issue:
+  sign on the platform users run; this build signs on Windows).
+- **CEP retirement:** CEP is disabled by default in December 2028 and removed
+  in December 2029. Move the panel to UXP once After Effects UXP support is
+  stable; the rig code stays independent of the panel.
+- **Older rigs (v2–v10)** stay user content and are never discovered or
+  changed. The owner wants them fixable later, which would be a separate tool;
+  it is not part of the panel.

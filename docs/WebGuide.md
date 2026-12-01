@@ -25,13 +25,13 @@ along your own path, and 3D card clouds. Pick a shape and a preset, click
 
 ## Presets
 
-[Preset preview images: Slider, Flow, Stack, Scatter, Ring, Arc, Collage,
-Fan, Focus]
+[Preset preview images: Slider, Flow, Stack, Scatter, Ring, Arc, Helix,
+Collage, Fan, Focus]
 
 | Shape | 2D | 3D |
 |---|---|---|
 | Line | Default, Slider | Default, Slider, Flow, Stack, Scatter |
-| Ellipse | Default, Collage, Fan | Default, Ring, Arc |
+| Ellipse | Default, Collage, Fan | Default, Ring, Arc, Helix |
 | Path | Default | Default |
 | Sphere | | Default, Focus |
 
@@ -65,16 +65,18 @@ what to do if the panel opens empty.
 
 ## The settings
 
-- **Shape section:** Spacing, Spread, and Direction (Line), Width / Height
-  or Depth / Arc / Front (Ellipse), Path and Spacing (Path), Radius
-  (Sphere).
+- **Shape section:** Spacing, Spread, and Direction on Line; Width and Height
+  in 2D, or Width and Depth in 3D, plus Arc (and Rise in 3D), on Ellipse; Path and
+  Spacing on Path; Radius on Sphere.
 - **Animation:** Front Card and Speed.
-- **Cards:** Facing (Off, Camera, Path, Center).
+- **Cards:** Facing (Off, Camera, Path, Center, Outward in 3D; Off and Path in
+  2D).
 - **Other Cards:** Scale, Opacity, Rotation, and Z Position for the cards
   away from the front card, blended over Falloff card steps. This is how
   flow, focus, and depth looks are made.
-- **Random:** per-card position, scale, and rotation offsets (3D adds X and
-  Y Rotation tumble) with a Seed.
+- **Random:** per-card position, scale, and rotation offsets up to the
+  amounts you set, repeatable with a Seed. In 3D the rotation covers every
+  axis.
 - **The whole carousel** moves, scales, turns, and fades with the controller
   layer's own Transform, like any layer.
 

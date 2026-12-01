@@ -11,6 +11,14 @@ the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
 - The carousel math lives once in `AutoCarousel-CEP/js/carouselMath.js` (ES3,
   self-contained `acm*` functions); the host embeds their source in card
   expressions.
+- `acCreateCarouselCore(comp, cards, options)` in
+  `AutoCarousel-CEP/jsx/CarouselShared.jsx` is the undo-free Create that
+  `after-effects/ae-motion-agent` calls (`autocarousel.create`). Keep its
+  name, its `options` keys, and its return fields stable.
+- The user runs an installed copy, not the repo: after a behavior change,
+  `cp -r AutoCarousel-CEP/. "/mnt/c/Program Files (x86)/Common Files/Adobe/CEP/extensions/AutoCarousel-CEP/"`
+  and confirm with `diff -rq` (the AE self-test bundles from the repo, so it
+  passes while that copy is stale).
 - Read `README.md` and the relevant files under `tests/` before changing behavior.
 - Every behavior change: `node tests/autocarousel_smoke.js`,
   `node tests/panel_state_smoke.js`, `node tests/autocarousel_performance.js`;
