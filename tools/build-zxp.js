@@ -30,7 +30,10 @@ const signCmd = process.env.AC_ZXPSIGNCMD || path.join(localDir, "ZXPSignCmd.exe
 const signingDir = process.env.AC_SIGNING_DIR || path.join(os.homedir(), ".config", "autocarousel-signing");
 const certFile = path.join(signingDir, "AutoCarousel.p12");
 const passwordFile = path.join(signingDir, "password.txt");
-const SIGNCMD_URL = "https://raw.githubusercontent.com/Adobe-CEP/CEP-Resources/master/ZXPSignCMD/4.1.3/x64/ZXPSignCmd.exe";
+// Pinned to one commit of Adobe-CEP/CEP-Resources and checked by SHA-256, so a
+// change upstream (or on the way) can never put a different signing binary here.
+const SIGNCMD_URL = "https://raw.githubusercontent.com/Adobe-CEP/CEP-Resources/8897cfaf9801b0ad5321951199dd831a82964583/ZXPSignCMD/4.1.3/x64/ZXPSignCmd.exe";
+const SIGNCMD_SHA256 = "ffc2223167225ce61d024eb463fc5ad1a1be16133f99ef334a646f7311916c98";
 const TSA = "http://timestamp.digicert.com";
 
 // fail() exits the process, which skips finally blocks, so temp folders are
@@ -72,7 +75,10 @@ async function setup() {
         console.log("Downloading Adobe ZXPSignCmd 4.1.3 (x64)...");
         const response = await fetch(SIGNCMD_URL);
         if (!response.ok) fail("Download failed: HTTP " + response.status);
-        fs.writeFileSync(signCmd, Buffer.from(await response.arrayBuffer()), { mode: 0o755 });
+        const bytes = Buffer.from(await response.arrayBuffer());
+        const digest = crypto.createHash("sha256").update(bytes).digest("hex");
+        if (digest !== SIGNCMD_SHA256) fail("ZXPSignCmd.exe has SHA-256 " + digest + ", expected " + SIGNCMD_SHA256 + "; not saved.");
+        fs.writeFileSync(signCmd, bytes, { mode: 0o755 });
     }
     if (fs.existsSync(certFile)) { console.log("Certificate already exists: " + certFile); return; }
     fs.mkdirSync(signingDir, { recursive: true, mode: 0o700 });

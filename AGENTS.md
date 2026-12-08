@@ -38,7 +38,7 @@ the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
   `tests/AutoCarousel-LookChecks.jsx`.
 - After changing presets or shape math, render every preset with
   `node tools/render-presets.mjs <out-dir> [filter]` and look at the frames.
-- Release: `node tools/build-zxp.js --setup` once (downloads ZXPSignCmd into
+- Release: `node tools/build-zxp.js --setup` once (downloads ZXPSignCmd, pinned to one Adobe-CEP commit and checked by SHA-256, into
   ignored `.local/`, makes the certificate in `~/.config/autocarousel-signing`),
   then `node tools/build-zxp.js` builds `dist/`. Never commit `dist/`, `.local/`,
   certificates, or passwords. Bump the version in `CSXS/manifest.xml` and
