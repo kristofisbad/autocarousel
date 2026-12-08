@@ -1,4 +1,4 @@
-// AutoCarousel v10 presets (ES3). A preset only fills starting values; the
+// AutoCarousel v11 presets (ES3). A preset only fills starting values; the
 // host validates and clamps them, and every value stays editable in Effect
 // Controls. Keys are the effect schema keys in carouselSchema.js; the
 // optional transform sets the controller layer (see acCleanTransform).

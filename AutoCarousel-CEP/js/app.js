@@ -124,8 +124,8 @@
             handle.type = "button";
             handle.className = "handle";
             handle.textContent = "≡";
-            handle.title = "Drag to change the carousel order";
-            handle.setAttribute("aria-label", "Move " + card.name);
+            handle.title = "Drag, or press Up or Down arrow, to change the carousel order";
+            handle.setAttribute("aria-label", "Move " + card.name + " (drag, or press Up or Down arrow)");
             var number = document.createElement("span");
             number.className = "card-number";
             number.textContent = String(index);
@@ -263,6 +263,14 @@
         });
     }
 
+    // The dialog is modal: the panel behind it can neither be tabbed to nor clicked.
+    function setBackgroundInert(on) {
+        var shell = document.querySelector(".app-shell");
+        if (!shell) return;
+        if (on) { shell.setAttribute("inert", ""); shell.setAttribute("aria-hidden", "true"); }
+        else { shell.removeAttribute("inert"); shell.removeAttribute("aria-hidden"); }
+    }
+
     function openDialog(kind, opener) {
         var carousel = selectedCarousel();
         if (!carousel) return;
@@ -273,11 +281,13 @@
         byId("bakeChoices").hidden = kind !== "bake";
         byId("removeChoice").hidden = kind === "bake";
         byId("dialogOverlay").hidden = false;
+        setBackgroundInert(true);
         byId("cancelBtn").focus();
     }
 
     function closeDialog() {
         byId("dialogOverlay").hidden = true;
+        setBackgroundInert(false);
         pendingAction = null;
         if (dialogOpener) dialogOpener.focus();
         dialogOpener = null;
@@ -314,7 +324,7 @@
         render();
         var carousel = selectedCarousel();
         if (carousel) mutate("cepSelectController", {id: selectedId}, false, function () {
-            if (!carousel.healthy) setStatus("This carousel was changed by hand. Remove still works; other actions are off.");
+            if (!carousel.healthy) setStatus("This carousel was changed by hand. Remove still works; other actions will be refused.");
         });
     });
     byId("mode3dBtn").addEventListener("click", function () { mode = "3D"; if (State.shapesFor("3D").every(function (s) { return s.key !== shape; })) shape = "linear"; presetIndex = 0; render(); });

@@ -50,7 +50,7 @@
         return 0;
     }
 
-    // The public version file: {"version": "10.1.0", "url": "https://..."}.
+    // The public version file: {"version": "11.0.0", "url": "https://..."}.
     // Returns the download link when it names a newer version, else "".
     function updateLink(current, file) {
         if (!file || typeof file.version !== "string" || typeof file.url !== "string") return "";

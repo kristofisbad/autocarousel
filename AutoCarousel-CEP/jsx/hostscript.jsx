@@ -191,12 +191,26 @@ function acHostUseExtensionRoot(options) {
 }
 
 function cepGetContext() {
+    var comp;
     try {
-        var comp = acActiveComp();
-        return acHostResponse(true, "CONTEXT", "", {compId: acHostCompId(comp), usable3D: acSelectedCards(comp, "3D").length, usable2D: acSelectedCards(comp, "2D").length, carousels: acFindManagedCarousels(comp)});
+        comp = acActiveComp();
     } catch (error) {
         return acHostResponse(true, "CONTEXT", "Open a composition and select at least four cards.", {compId: "", usable3D: 0, usable2D: 0, carousels: []});
     }
+    var data = {compId: acHostCompId(comp), usable3D: 0, usable2D: 0, carousels: []};
+    var problems = [];
+    try {
+        var selected = comp.selectedLayers || [];
+        for (var i = 0; i < selected.length; i++) {
+            try {
+                if (!acIsVisualLayer(selected[i])) continue;
+                data.usable3D++;
+                if (!selected[i].threeDLayer) data.usable2D++;
+            } catch (layerError) { problems.push(String(layerError.message || layerError)); }
+        }
+    } catch (selectionError) { problems.push(String(selectionError.message || selectionError)); }
+    try { data.carousels = acFindManagedCarousels(comp); } catch (carouselError) { problems.push(String(carouselError.message || carouselError)); }
+    return acHostResponse(true, "CONTEXT", problems.length ? "Could not read every layer: " + problems[0] : "", data);
 }
 
 function cepCreateCarousel(jsonText) {

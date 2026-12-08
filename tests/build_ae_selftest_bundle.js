@@ -21,7 +21,6 @@ const sources = [
     path.join(cepRoot, "jsx", "Carousel3D.jsx"),
     path.join(cepRoot, "jsx", "Carousel2D.jsx"),
     path.join(cepRoot, "jsx", "hostscript.jsx"),
-    path.join(cepRoot, "jsx", "hostscript.jsx"),
     path.join(__dirname, "AutoCarousel-LookChecks.jsx"),
     path.join(__dirname, "AutoCarousel-SelfTest.jsx")
 ];

@@ -1,4 +1,4 @@
-// AutoCarousel v10 performance budgets: expression generation and the
+// AutoCarousel v11 performance budgets: expression generation and the
 // 500-layer metadata scan. Prints one line per measurement.
 var fs = require("fs");
 var path = require("path");

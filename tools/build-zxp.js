@@ -33,6 +33,10 @@ const passwordFile = path.join(signingDir, "password.txt");
 const SIGNCMD_URL = "https://raw.githubusercontent.com/Adobe-CEP/CEP-Resources/master/ZXPSignCMD/4.1.3/x64/ZXPSignCmd.exe";
 const TSA = "http://timestamp.digicert.com";
 
+// fail() exits the process, which skips finally blocks, so temp folders are
+// removed on every exit path.
+const tempDirs = [];
+process.on("exit", function () { tempDirs.forEach(function (dir) { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (error) {} }); });
 function fail(message) { console.error("error: " + message); process.exit(1); }
 function win(p) { return execFileSync("wslpath", ["-w", p], { encoding: "utf8" }).trim(); }
 function winTemp() {
@@ -74,6 +78,7 @@ async function setup() {
     fs.mkdirSync(signingDir, { recursive: true, mode: 0o700 });
     const password = crypto.randomBytes(18).toString("base64url");
     const temp = fs.mkdtempSync(path.join(winTemp(), "ac-cert-"));
+    tempDirs.push(temp);
     const tempCert = path.join(temp, "AutoCarousel.p12");
     // "XX" is the ISO 3166 code reserved for user-assigned use.
     const result = sign(["-selfSignedCert", "XX", "None", "AutoCarousel", "AutoCarousel", password, win(tempCert), "-validityDays", "3650"]);
@@ -98,13 +103,18 @@ function build() {
     // Stage a clean copy (no symbolic links or hidden files, per Adobe's
     // signing notes) in a folder ZXPSignCmd can read.
     const temp = fs.mkdtempSync(path.join(winTemp(), "ac-zxp-"));
+    tempDirs.push(temp);
     const stage = path.join(temp, "AutoCarousel");
     fs.cpSync(source, stage, { recursive: true, dereference: true, filter: function (file) { return !path.basename(file).startsWith("."); } });
     const appFile = path.join(stage, "js", "app.js");
     const app = fs.readFileSync(appFile, "utf8");
     if (!/var CURRENT_VERSION = "\d+\.\d+\.\d+";/.test(app)) fail("app.js has no CURRENT_VERSION.");
     let staged = app.replace(/var CURRENT_VERSION = "\d+\.\d+\.\d+";/, "var CURRENT_VERSION = " + JSON.stringify(v) + ";");
-    if (info.versionUrl) staged = staged.replace('var VERSION_URL = window.AutoCarouselVersionUrl || "";', "var VERSION_URL = " + JSON.stringify(info.versionUrl) + ";");
+    if (info.versionUrl) {
+        const before = staged;
+        staged = staged.replace('var VERSION_URL = window.AutoCarouselVersionUrl || "";', "var VERSION_URL = " + JSON.stringify(info.versionUrl) + ";");
+        if (staged === before) fail("app.js has no VERSION_URL line to set.");
+    }
     fs.writeFileSync(appFile, staged);
 
     fs.mkdirSync(dist, { recursive: true });

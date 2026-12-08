@@ -26,14 +26,19 @@ function findChrome() {
 // Starts Chrome with one page. Returns {send, evaluate, on, close}.
 async function launch() {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), "ac-chrome-"));
-    const port = 9400 + Math.floor(Math.random() * 400);
-    const browser = spawn(findChrome(), ["--headless=new", "--remote-debugging-port=" + port, "--user-data-dir=" + profile, "--no-first-run", "--allow-file-access-from-files", "about:blank"], { stdio: ["ignore", "ignore", "pipe"], detached: true });
+    const browser = spawn(findChrome(), ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profile, "--no-first-run", "--allow-file-access-from-files", "about:blank"], { stdio: ["ignore", "ignore", "pipe"], detached: true });
     let errors = "";
     browser.stderr.on("data", (chunk) => { errors += chunk; });
     browser.unref();
+    // Port 0 lets Chrome pick a free port and report it in the profile, so
+    // parallel runs never reach another run's Chrome.
     let version = null;
+    let port = 0;
     for (let i = 0; i < 120 && !version; i++) {
-        try { version = await (await fetch("http://127.0.0.1:" + port + "/json/version")).json(); } catch (error) { await new Promise((r) => setTimeout(r, 250)); }
+        try {
+            port = Number(fs.readFileSync(path.join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]);
+            version = await (await fetch("http://127.0.0.1:" + port + "/json/version")).json();
+        } catch (error) { await new Promise((r) => setTimeout(r, 250)); }
     }
     if (!version) throw new Error("Chrome did not start. " + errors.slice(0, 400));
     browser.stderr.destroy();

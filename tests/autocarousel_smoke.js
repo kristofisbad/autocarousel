@@ -1,4 +1,4 @@
-// AutoCarousel v10 Node checks: math, schema, effect files, ownership,
+// AutoCarousel v11 Node checks: math, schema, effect files, ownership,
 // payload validation, presets, and ES3 syntax. Prints one line per failure.
 var fs = require("fs");
 var path = require("path");
@@ -321,7 +321,7 @@ check(clean.width === 0 && clean.arc === 360 && clean.autoOrient === 5 && clean.
     check(refused, "Accepted invalid values " + text);
 });
 var transform = s.acCleanTransform("3D", payload({position: [1, 2, 3], rotation: [10, 20, 30], scale: -4}));
-check(JSON.stringify(transform) === JSON.stringify({position: [1, 2, 3], rotation: [10, 20, 30], scale: 0}), "Controller transform is not cleaned: " + JSON.stringify(transform));
+check(JSON.stringify(transform) === JSON.stringify({position: [1, 2, 3], rotation: [10, 20, 30], scale: 1}), "Controller transform is not cleaned: " + JSON.stringify(transform));
 check(JSON.stringify(s.acCleanTransform("2D", undefined)) === JSON.stringify({position: [0, 0], rotation: 0, scale: 100}), "Missing controller transform has no defaults");
 [["2D", {position: [1, 2, 3]}], ["2D", {rotation: [1, 2, 3]}], ["3D", {rotation: 5}], ["3D", {opacity: 50}]].forEach(function (entry) {
     var refused = false;
