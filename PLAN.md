@@ -176,7 +176,7 @@ them parallel (Off).
   `{id, name, mode, shape, cards, controller, cardLayers}`. The panel's
   `acCreateCarousel` wraps it in the `AutoCarousel Create` undo group and
   selects the controller. `after-effects/ae-motion-agent` pins it
-  (`autocarousel.create`, pinned to commit `43815fd`): keep the name, the
+  (`autocarousel.create`, pinned to commit `8702add`): keep the name, the
   `options` keys, and the return fields stable or change both repositories
   together.
 - **Order** (2D only) restacks cards so the one nearest the front card is
