@@ -13,7 +13,7 @@ the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
   expressions.
 - `acCreateCarouselCore(comp, cards, options)` in
   `AutoCarousel-CEP/jsx/CarouselShared.jsx` is the undo-free Create that
-  `after-effects/ae-motion-agent` calls (`autocarousel.create`). Keep its
+  `after-effects/motion-mcp` calls (`autocarousel.create`). Keep its
   name, its `options` keys, and its return fields stable.
 - The user runs an installed copy, not the repo: the post-commit/post-merge
   hook mirrors `AutoCarousel-CEP` into the CEP extensions folder on commit to

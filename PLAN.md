@@ -175,7 +175,7 @@ them parallel (Off).
   and writes the same resources, opens no undo group, and returns
   `{id, name, mode, shape, cards, controller, cardLayers}`. The panel's
   `acCreateCarousel` wraps it in the `AutoCarousel Create` undo group and
-  selects the controller. `after-effects/ae-motion-agent` pins it
+  selects the controller. `after-effects/motion-mcp` pins it
   (`autocarousel.create`, pinned to commit `8702add`): keep the name, the
   `options` keys, and the return fields stable or change both repositories
   together.
