@@ -2,7 +2,9 @@
 // Builds the release download from AutoCarousel-CEP:
 //   dist/AutoCarousel-<version>.zxp   signed extension (verified after signing)
 //   dist/AutoCarousel-<version>.zip   the .zxp plus INSTALL.txt and LICENSE.txt
-//   dist/version.json                 the public version file for the update note
+//   dist/version.json                 the version file for the update note, also
+//                                     written to release/version.json, the public
+//                                     copy versionUrl reads from GitHub
 // The version comes from CSXS/manifest.xml; links and the support email from
 // release/release.json.
 //
@@ -161,12 +163,16 @@ function build() {
     fs.rmSync(zip, { force: true });
     zipFolder(packageDir, zip);
     fs.copyFileSync(zxp, path.join(dist, path.basename(zxp)));
-    fs.writeFileSync(path.join(dist, "version.json"), JSON.stringify({ version: v, url: info.productUrl || "" }, null, 2) + "\n");
+    const versionFile = JSON.stringify({ version: v, url: info.productUrl || "" }, null, 2) + "\n";
+    fs.writeFileSync(path.join(dist, "version.json"), versionFile);
+    // The tracked copy is the public one (versionUrl reads it from GitHub):
+    // committing it after the download is live announces the update.
+    fs.writeFileSync(path.join(root, "release", "version.json"), versionFile);
     fs.rmSync(temp, { recursive: true, force: true });
 
     console.log("Signed and verified: dist/" + path.basename(zxp));
     console.log("Download: dist/" + path.basename(zip));
-    console.log("Version file: dist/version.json");
+    console.log("Version file: dist/version.json and release/version.json (commit it once the download is live)");
     warnings.forEach(function (line) { console.log("WARNING " + line); });
 }
 

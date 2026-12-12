@@ -412,11 +412,13 @@ from presets plus setting changes:
 ## Open items
 
 - **Release (free), needing the user:** a support email (shared by all of the
-  user's scripts) in `release/release.json` and `docs/WebGuide.md`; a public
-  home for the version file (for example a small public GitHub repository
-  holding only `version.json`), then `versionUrl` and `productUrl` in
-  `release/release.json`; then publish on Gumroad (pay what you want, minimum
-  0) and submit to aescripts.
+  user's scripts) in `release/release.json` and `docs/WebGuide.md`; the
+  Gumroad page as `productUrl`; then publish on Gumroad (pay what you want,
+  minimum 0) and submit to aescripts. The version file is
+  `release/version.json` in this public repository (`versionUrl` reads it
+  from raw.githubusercontent.com on `main`); `tools/build-zxp.js` rewrites it
+  on every build, and committing it after the download is live announces the
+  update. With an empty `url` the panel shows no update note.
   Signing uses a self-signed certificate in `~/.config/autocarousel-signing`
   (outside Git; back it up so updates keep the same signer). macOS users may
   need the Debug Mode fallback in `INSTALL.txt` (Adobe's 2024 known issue:
