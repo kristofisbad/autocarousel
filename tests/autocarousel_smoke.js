@@ -418,7 +418,19 @@ var prohibited = [/\blet\b/, /\bconst\b/, /=>/, /`/, /\.forEach\(/, /\.map\(/];
 var activeHost = rigStack + shared + threeD + twoD + host;
 ["addCamera(", "addSolid(", "addNull(", "addLight(", "PathCarousel", "AC9|", "AC10|"].forEach(function (needle) { check(activeHost.indexOf(needle) === -1, "Host contains " + needle); });
 check(host.indexOf('//@include "../js/carouselMath.js"') !== -1 && host.indexOf('//@include "../js/carouselSchema.js"') !== -1, "Host does not include the shared math and schema");
-check(shared.indexOf("app.endUndoGroup()") !== -1 && (shared.match(/beginUndoGroup/g) || []).length === (shared.match(/endUndoGroup/g) || []).length, "Undo groups are unbalanced");
+check((shared.match(/acUndoBegin\(/g) || []).length === (shared.match(/acUndoEnd\(/g) || []).length &&
+    (shared.match(/app\.beginUndoGroup\(/g) || []).length === 1 && (shared.match(/app\.endUndoGroup\(/g) || []).length === 1, "Undo groups are unbalanced");
+// The shared undo depth: a group nested inside another (a Motion MCP batch)
+// never reaches AE, and the depth returns to 0.
+(function () {
+    var events = [];
+    var savedApp = sandbox.app;
+    sandbox.app = {beginUndoGroup: function (n) { events.push("begin:" + n); }, endUndoGroup: function () { events.push("end"); }};
+    sandbox.acUndoBegin("outer"); sandbox.acUndoBegin("inner"); sandbox.acUndoEnd(); sandbox.acUndoEnd();
+    check(events.join(",") === "begin:outer,end", "A nested undo group reached AE: " + events.join(","));
+    check(sandbox.__aeUndoDepth === 0, "The shared undo depth did not return to 0");
+    sandbox.app = savedApp;
+}());
 check(/<Host Name="AEFT" Version="\[22\.0,/.test(manifest), "Manifest host range is not 22.0+");
 (manifest.match(/<Icon Type="\w+">\.\/([^<]+)<\/Icon>/g) || []).forEach(function (entry) {
     var file = /\.\/([^<]+)</.exec(entry)[1];

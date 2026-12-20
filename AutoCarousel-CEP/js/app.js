@@ -32,17 +32,23 @@
         line.hidden = !message;
     }
 
+    // A panel-side failure has the host response's shape
+    // ({version, ok, code, summary, data}), so callers never see a partial one.
+    function panelFailure(code, summary) {
+        return {version: null, ok: false, code: code, summary: summary, data: null};
+    }
+
     function hostCall(name, data, callback) {
         if (!cs) {
-            callback({ok: false, summary: "The After Effects connection is unavailable. Reopen the panel."});
+            callback(panelFailure("PANEL_NO_HOST", "The After Effects connection is unavailable. Reopen the panel."));
             return;
         }
         cs.evalScript(name + "(" + JSON.stringify(JSON.stringify(data || {})) + ")", function (raw) {
             var result;
-            if (!raw || raw === "EvalScript error.") result = {ok: false, summary: "After Effects did not answer. Reopen the panel."};
+            if (!raw || raw === "EvalScript error.") result = panelFailure("HOST_NO_ANSWER", "After Effects did not answer. Reopen the panel.");
             else {
                 try { result = JSON.parse(raw); }
-                catch (error) { result = {ok: false, summary: "After Effects returned an unreadable response."}; }
+                catch (error) { result = panelFailure("HOST_BAD_RESPONSE", "After Effects returned an unreadable response."); }
             }
             callback(result);
         });

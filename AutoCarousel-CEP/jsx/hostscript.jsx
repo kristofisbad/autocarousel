@@ -167,7 +167,9 @@ function acHostError(error) {
         (lower.indexOf("select") !== -1 ? "INVALID_SELECTION" :
         (lower.indexOf("expressions to javascript") !== -1 ? "LEGACY_ENGINE" :
         (lower.indexOf("ambiguous") !== -1 || lower.indexOf("safely") !== -1 ? "UNSAFE_OWNERSHIP" : "AE_OPERATION_FAILED")));
-    return acHostResponse(false, code, summary, null);
+    // The line and file point a developer at the throw; the panel shows only the summary.
+    return acHostResponse(false, code, summary, error && typeof error.line === "number" ?
+        {line: error.line, fileName: error.fileName ? String(error.fileName) : ""} : null);
 }
 
 function acHostCompId(comp) {
