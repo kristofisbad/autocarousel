@@ -18,7 +18,7 @@ click Create, then shape everything in Effect Controls.
 No blur or other effects on cards, no camera creation, no skew, no
 step/auto-advance motion, no grids (rows and columns), no changing a rig's
 shape after Create, no 2D↔3D conversion, no number fields in the panel, no
-migration of v2–v9 rigs.
+migration of v2–v10 rigs.
 
 ## Product contract
 
@@ -39,11 +39,12 @@ Preset values are defined once in the panel (`js/presets.js`), sent to the
 host with Create, and validated and clamped by the host. A preset may also
 set the controller layer's transform (`transform`: offset from the comp
 center, rotation, scale; validated by `acCleanTransform`), which is how the
-tilted 3D Ellipse presets and the Arc and Fan offsets are made. They are tuned from
+tilted 3D Ellipse presets, the Arc and Fan offsets, and Card Deck's turn are
+made. They are tuned from
 rendered frames of seven 420×260 cards in a 1920×1080 comp. Cards turned
 along a curve (Facing Path, Center) intersect when neighbors sit
 closer than a card's width, so presets with many overlapping cards keep
-them parallel (Off).
+them parallel (Off, or Facing Camera in Card Deck).
 
 `Cover Flow` swaps cards without them cutting through each other because
 Falloff 0.5 finishes the turn before two cards meet halfway: that needs
@@ -233,7 +234,8 @@ One CEP panel in the existing dark style.
   - `Add Selected Layers` appends the selected layers.
 - **Update note:** the panel fetches one small public version file
   (`{"version": "x.y.z", "url": "https://…"}`, `VERSION_URL` in `app.js`,
-  empty until the public host exists). When a newer version exists it shows
+  empty in the source, set by `tools/build-zxp.js` from
+  `release/release.json`). When a newer version exists it shows
   a quiet note with a link. Nothing about the user is sent; offline,
   nothing is shown.
 - A refresh runs on any panel click (capture phase, at most once a second)
@@ -388,8 +390,7 @@ them react as they pass it. This contract is identical in both repositories'
   ProxRig's block, which then reacts to the keys. ProxRig Bake refuses while
   an AutoCarousel block is present: `Bake the carousel first.`
 - **ProxRig Delay** measures its lag with the carousel block on. On cards
-  that keep moving the lag is a snapshot; the panel notes this, and it is a
-  known limit.
+  that keep moving the lag is a snapshot; this is a known limit.
 - **Overlaps on one card:** 3D AutoCarousel turns cards through Orientation
   and ProxRig Rotate writes Z Rotation, so those never stack. 2D Rotation,
   Position, Scale, and Opacity stack.
@@ -399,10 +400,10 @@ them react as they pass it. This contract is identical in both repositories'
   The ProxRig panel adds nothing.
 - **Tests (both repos):** a shared fixture of stacked expressions (both
   apply orders, remove either, re-apply, Update of either side, foreign and
-  older-version expressions refused) in each Node smoke test; the AE
-  self-tests build both rigs on one comp and check evaluated values against
-  carousel-only plus reaction-only math; ProxRig's bench reruns on
-  carousel-driven targets.
+  older-version expressions refused) in each Node smoke test;
+  AutoCarousel's AE self-test builds both real rigs on one comp and checks
+  evaluated values against carousel-only plus reaction-only math; ProxRig's
+  uses a synthetic AutoCarousel block.
 
 ## Acceptance
 
