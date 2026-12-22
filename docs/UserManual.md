@@ -48,8 +48,8 @@ a different shape, create a new carousel.
 Use the controller layer's own **Transform** (P, S, R, T), as with any
 layer. Position moves the carousel, Scale sizes it with its cards, Rotation
 turns it (3D: X, Y, and Z Rotation, for example a tilted ring), and Opacity
-fades every card. Some presets set the controller's Position or X Rotation
-for you. You can keyframe all of these.
+fades every card. Some presets set the controller's Position, X Rotation,
+or Y Rotation for you. You can keyframe all of these.
 
 To turn every card on its own, select the cards and change their own
 Rotation; the carousel adds its placement on top of each card's own Scale,
@@ -218,7 +218,8 @@ download link appears below it.
 ## Limitations
 
 - Carousels from older AutoCarousel versions are not changed or migrated.
-  Versions before 11 keep playing and are not listed in the panel.
+  Versions before 11 keep playing and are not listed in the panel; rigs from
+  11.0 are listed with a note and only **Remove** works on them.
 - A carousel changed by hand (for example a card layer deleted, the
   controller duplicated, or a generated expression edited) is listed with a
   note; only **Remove** works on it, and it cleans up everything AutoCarousel

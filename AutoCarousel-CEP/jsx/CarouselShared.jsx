@@ -880,9 +880,10 @@ function acReleaseCard(instanceId, layerId) {
     for (var i = 0; i < info.cards.length; i++) if (info.cards[i] !== card) rest.push(info.cards[i]);
     acUndoBegin("AutoCarousel Release Card");
     try {
+        // Rewrite first: its rollback needs the released card's metadata.
+        acRewriteCards(info, rest);
         acClearOwnedExpressions(card, info.mode, instanceId);
         acRestoreCardMetadata(card, instanceId, info.mode === "3D");
-        acRewriteCards(info, rest);
     } finally {
         acUndoEnd();
     }

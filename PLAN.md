@@ -75,8 +75,10 @@ them parallel (Off).
 - The `.ffx` files are generated from that table by `tools/build-ffx.js`
   (`tools/ffx.js` writes the RIFX format, learned from presets that ship
   with After Effects). Effect match names are `Pseudo/AC10r5 <2D|3D> <Shape>`
-  (`r5` is the schema revision; rigs made by v10.x and v11.0 (`r4`) keep playing and, like
-  v2-v9 rigs, are user content that v11.2 never discovers or changes.
+  (`r5` is the schema revision; rigs made by v10.x keep playing and, like v2-v9 rigs,
+  are user content that v11.2 never discovers or changes. v11.0 rigs (`r4`)
+  keep playing too, but share the v11 metadata, so they are listed as changed
+  by hand and only Remove works on them).
   A match name is bound to its parameter layout for an AE session, so any
   schema change needs a new match name.
 - Random offsets are amounts, so they are sliders (a Point control would
@@ -176,7 +178,7 @@ them parallel (Off).
   `{id, name, mode, shape, cards, controller, cardLayers}`. The panel's
   `acCreateCarousel` wraps it in the `AutoCarousel Create` undo group and
   selects the controller. `after-effects/motion-mcp` pins it
-  (`autocarousel.create`, pinned to commit `8702add`): keep the name, the
+  (`autocarousel.create`, pinned to commit `1306e9d`): keep the name, the
   `options` keys, and the return fields stable or change both repositories
   together.
 - **Order** (2D only) restacks cards so the one nearest the front card is
@@ -295,7 +297,7 @@ plus a one-line summary.
    to look at. Needs a Linux Chrome with `libnss3`.
 3. **AE self-test** (`tests/AutoCarousel-SelfTest.jsx`, bundled by
    `tests/build_ae_selftest_bundle.js`, run unattended through
-   `.claude/skills/ae-extendscript-wsl/scripts/run-ae-selftest.mjs`), 23
+   `.claude/skills/ae-extendscript-wsl/scripts/run-ae-selftest.mjs`), 28
    cases in temporary comps: every shape in both dimensions at defaults
    with look checks; every preset with its controller transform; Spread
    Behind (placement, fades, Order), a 2D fan with negative Height, and Random
