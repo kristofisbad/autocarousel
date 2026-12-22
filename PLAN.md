@@ -30,7 +30,7 @@ every value stays editable in Effect Controls.
 
 | Shape | 2D presets | 3D presets |
 |---|---|---|
-| Line | Default, Slider | Default, Slider, Flow, Stack, Scatter |
+| Line | Default, Slider | Default, Slider, Flow, Stack, Scatter, Cover Flow, Card Deck |
 | Ellipse | Default, Collage, Fan | Default, Ring, Arc, Helix |
 | Path | Default | Default |
 | Sphere | — | Default, Focus |
@@ -44,6 +44,13 @@ rendered frames of seven 420×260 cards in a 1920×1080 comp. Cards turned
 along a curve (Facing Path, Center) intersect when neighbors sit
 closer than a card's width, so presets with many overlapping cards keep
 them parallel (Off).
+
+`Cover Flow` swaps cards without them cutting through each other because
+Falloff 0.5 finishes the turn before two cards meet halfway: that needs
+`Spacing >= card width * cos(Y Rotation)`. `Card Deck` is a `Behind` line
+turned 45 degrees with `Spacing = Z Position / Falloff`: line and Z offsets
+add up to straight back for the stack, and to straight left for the front
+card while it leaves. Falloff 20 keeps that true for up to 20 cards.
 
 ### Controller and effect
 
@@ -288,6 +295,9 @@ plus a one-line summary.
      non-Path preset and for extra looks that use Spread, Direction, negative
      Height/Depth, the Random Scale and Rotation, and a moved, turned, and scaled
      controller.
+   - The same file ray-checks Cover Flow and Card Deck with 5 and 9
+     landscape and portrait cards through one step: no cards cut through
+     each other, the front card on top, nothing out of frame.
    - `tests/autocarousel_performance.js`: expression generation, the
      500-layer metadata scan, and the path math.
 2. **Panel in headless Chrome:** `tests/panel_browser.js` loads `index.html`

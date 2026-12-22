@@ -34,7 +34,7 @@ Create is one undo step. It adds one controller layer named **Carousel 1**,
 
 | Shape | 2D presets | 3D presets |
 |---|---|---|
-| Line | Default, Slider | Default, Slider, Flow, Stack, Scatter |
+| Line | Default, Slider | Default, Slider, Flow, Stack, Scatter, Cover Flow, Card Deck |
 | Ellipse | Default, Collage, Fan | Default, Ring, Arc, Helix |
 | Path | Default | Default |
 | Sphere | | Default, Focus |
@@ -42,6 +42,15 @@ Create is one undo step. It adds one controller layer named **Carousel 1**,
 A preset only sets starting values. Every value stays editable in Effect
 Controls, so any preset can become any other look of the same shape. To use
 a different shape, create a new carousel.
+
+- **Cover Flow:** the front card faces you; the others stand turned to the
+  side, closer together and further back. For wider cards, raise Spacing to
+  about half the card width so cards do not cut through each other mid-move.
+- **Card Deck:** a stack with small tilts that runs straight back. As Front
+  Card advances, the front card slides away to the left and the next one
+  comes forward. The controller's Y Rotation (−45) and Spacing, Z Position,
+  and Falloff work together here: scale Spacing and Z Position by the same
+  factor, and leave Falloff at 20.
 
 ## Move, scale, turn, and fade the whole carousel
 

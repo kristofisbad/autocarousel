@@ -25,12 +25,12 @@ along your own path, and 3D card clouds. Pick a shape and a preset, click
 
 ## Presets
 
-[Preset preview images: Slider, Flow, Stack, Scatter, Ring, Arc, Helix,
-Collage, Fan, Focus]
+[Preset preview images: Slider, Flow, Stack, Scatter, Cover Flow,
+Card Deck, Ring, Arc, Helix, Collage, Fan, Focus]
 
 | Shape | 2D | 3D |
 |---|---|---|
-| Line | Default, Slider | Default, Slider, Flow, Stack, Scatter |
+| Line | Default, Slider | Default, Slider, Flow, Stack, Scatter, Cover Flow, Card Deck |
 | Ellipse | Default, Collage, Fan | Default, Ring, Arc, Helix |
 | Path | Default | Default |
 | Sphere | | Default, Focus |

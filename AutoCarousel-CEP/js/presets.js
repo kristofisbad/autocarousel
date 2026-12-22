@@ -15,6 +15,10 @@ var AC_PRESETS = [
     {mode: "3D", shape: "linear", name: "Flow", values: {spacing: 150, otherRot: 62, otherZ: 320}},
     {mode: "3D", shape: "linear", name: "Stack", values: {spacing: -45, sides: 2, direction: 2, otherZ: 450, range: 3, randRot: 3}},
     {mode: "3D", shape: "linear", name: "Scatter", values: {spacing: 220, randPos: 320, randScale: 20, randRot: 10}},
+    {mode: "3D", shape: "linear", name: "Cover Flow", values: {spacing: 200, otherRot: 62, otherZ: 320, range: 0.5}},
+    // Turned 45 degrees with Spacing = Z Position / Falloff, the stack runs
+    // straight back while the front card leaves straight to the left.
+    {mode: "3D", shape: "linear", name: "Card Deck", values: {spacing: 300, sides: 2, autoOrient: 2, otherZ: 6000, range: 20, randRot: 2}, transform: {position: [0, 60, 0], rotation: [10, -45, 0]}},
     {mode: "3D", shape: "ellipse", name: "Default", values: {width: 1500, depth: 1000}, transform: {rotation: [14, 0, 0]}},
     {mode: "3D", shape: "ellipse", name: "Ring", values: {width: 1100, depth: 1100, autoOrient: 3}, transform: {rotation: [12, 0, 0]}},
     {mode: "3D", shape: "ellipse", name: "Arc", values: {width: 1800, depth: 1800, arc: 120}, transform: {position: [0, 0, 900], rotation: [8, 0, 0]}},

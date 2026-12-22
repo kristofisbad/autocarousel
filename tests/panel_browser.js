@@ -133,7 +133,7 @@ async function main() {
         const shapes3D = await evaluate("Array.from(document.querySelectorAll('#shapeSelect option')).map(function (o) { return o.textContent; }).join()");
         check(shapes3D === "Line,Ellipse,Path,Sphere", "3D shapes: " + shapes3D);
         const linearPresets = await evaluate("Array.from(document.querySelectorAll('#presetSelect option')).map(function (o) { return o.textContent; }).join()");
-        check(linearPresets === "Default,Slider,Flow,Stack,Scatter", "3D Line presets: " + linearPresets);
+        check(linearPresets === "Default,Slider,Flow,Stack,Scatter,Cover Flow,Card Deck", "3D Line presets: " + linearPresets);
         await click("#mode2dBtn");
         const shapes2D = await evaluate("Array.from(document.querySelectorAll('#shapeSelect option')).map(function (o) { return o.textContent; }).join()");
         check(shapes2D === "Line,Ellipse,Path", "2D shapes: " + shapes2D);
@@ -142,7 +142,7 @@ async function main() {
         check((await evaluate("Array.from(document.querySelectorAll('#presetSelect option')).map(function (o) { return o.textContent; }).join()")) === "Default,Collage,Fan", "2D Ellipse presets wrong");
         const inked = await evaluate("(function () { var c = document.getElementById('previewCanvas'); var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; var n = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n / (d.length / 4); }())");
         check(inked > 0.02, "Preview drew nothing");
-        for (const [mode, shape, preset, name] of [["3D", "linear", "2", "create-3d-flow"], ["3D", "ellipse", "1", "create-3d-ring"], ["3D", "sphere", "1", "create-3d-focus"], ["2D", "ellipse", "1", "create-2d-collage"], ["2D", "path", "0", "create-2d-path"]]) {
+        for (const [mode, shape, preset, name] of [["3D", "linear", "2", "create-3d-flow"], ["3D", "linear", "5", "create-3d-cover-flow"], ["3D", "linear", "6", "create-3d-card-deck"], ["3D", "ellipse", "1", "create-3d-ring"], ["3D", "sphere", "1", "create-3d-focus"], ["2D", "ellipse", "1", "create-2d-collage"], ["2D", "path", "0", "create-2d-path"]]) {
             await click(mode === "3D" ? "#mode3dBtn" : "#mode2dBtn");
             await select("#shapeSelect", shape);
             await select("#presetSelect", preset);

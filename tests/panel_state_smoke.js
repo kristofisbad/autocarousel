@@ -27,7 +27,7 @@ check(State.derive({carousels: [{id: "ac_1", mode: "3D", healthy: true, proxRigC
 check(State.derive({carousels: [{id: "ac_1", mode: "3D", healthy: true, proxRigCards: 4}], selectedId: "ac_1"}).linkedText === "Linked: ProxRig reaction on 4 cards.", "Linked hint plural");
 check(State.shapesFor("3D").map(function (s) { return s.name; }).join() === "Line,Ellipse,Path,Sphere", "3D shapes");
 check(State.shapesFor("2D").map(function (s) { return s.name; }).join() === "Line,Ellipse,Path", "2D shapes");
-check(State.presetsFor(sandbox.AC_PRESETS, "3D", "linear").map(function (p) { return p.name; }).join() === "Default,Slider,Flow,Stack,Scatter", "3D Line presets");
+check(State.presetsFor(sandbox.AC_PRESETS, "3D", "linear").map(function (p) { return p.name; }).join() === "Default,Slider,Flow,Stack,Scatter,Cover Flow,Card Deck", "3D Line presets");
 check(State.presetsFor(sandbox.AC_PRESETS, "3D", "ellipse").map(function (p) { return p.name; }).join() === "Default,Ring,Arc,Helix", "3D Ellipse presets");
 check(State.presetsFor(sandbox.AC_PRESETS, "2D", "ellipse").map(function (p) { return p.name; }).join() === "Default,Collage,Fan", "2D Ellipse presets");
 
@@ -121,6 +121,59 @@ looks.forEach(function (preset) {
         }
     }
 });
+
+// Cover Flow and Card Deck: casts rays from the eye through one card step.
+// Two cards that swap order between rays cut through each other.
+var ZOOM = 2666.67;
+function cardAxes(card) {
+    return [[1, 0, 0], [0, 1, 0]].map(function (axis) {
+        var q = sandbox.acmRotate(axis, card.rotation[0], card.rotation[1], card.rotation[2]);
+        return [0, 1, 2].map(function (k) { return card.frame[0][k] * q[0] + card.frame[1][k] * q[1] + card.frame[2][k] * q[2]; });
+    });
+}
+function rayHit(card, half, ray) {
+    var eye = [0, 0, -ZOOM];
+    var t = sandbox.acmDot(sandbox.acmSub(card.center, eye), card.normal) / sandbox.acmDot(ray, card.normal);
+    var p = sandbox.acmSub(sandbox.acmAdd(eye, sandbox.acmMul(ray, t)), card.center);
+    return Math.abs(sandbox.acmDot(p, card.axes[0])) <= half[0] && Math.abs(sandbox.acmDot(p, card.axes[1])) <= half[1] ? t : null;
+}
+["Cover Flow", "Card Deck"].forEach(function (name) {
+    var preset = sandbox.AC_PRESETS.filter(function (p) { return p.name === name; })[0];
+    [[5, [210, 130]], [9, [210, 130]], [9, [130, 210]]].forEach(function (setup) {
+        for (var step = 0; step <= 10; step++) {
+            var values = {frontCard: step / 10};
+            Object.keys(preset.values).forEach(function (key) { values[key] = preset.values[key]; });
+            var label = name + " " + setup[0] + " cards " + setup[1].join("x") + " at " + step / 10;
+            var cards = Preview.cards("3D", "linear", values, setup[0], preset.transform).filter(function (card) { return card.opacity > 0.02; });
+            cards.forEach(function (card) { card.axes = cardAxes(card); card.normal = sandbox.acmCross(card.axes[0], card.axes[1]); });
+            var order = {};
+            var cut = {};
+            var outside = false;
+            // One ray every 32 px, two rows and columns past a 1920x1080 frame.
+            for (var x = -1024; x <= 1024; x += 32) for (var y = -608; y <= 608; y += 32) {
+                var hits = [];
+                cards.forEach(function (card) { var t = rayHit(card, setup[1], [x / ZOOM, y / ZOOM, 1]); if (t !== null) hits.push([t, card.index]); });
+                if (hits.length && (Math.abs(x) > 960 || Math.abs(y) > 540)) outside = true;
+                hits.sort(function (a, b) { return a[0] - b[0]; });
+                if ((step === 0 || step === 10) && hits.length && x === 0 && y === 0) check(hits[0][1] === step / 10, label + ": front card is not on top");
+                for (var a = 0; a < hits.length; a++) for (var b = a + 1; b < hits.length; b++) {
+                    order[hits[a][1] + ">" + hits[b][1]] = true;
+                    if (order[hits[b][1] + ">" + hits[a][1]]) cut[hits[b][1] + "/" + hits[a][1]] = true;
+                }
+            }
+            check(!Object.keys(cut).length, label + ": cards cut through each other: " + Object.keys(cut).join(" "));
+            check(!outside, label + ": a card leaves the frame");
+        }
+    });
+});
+// The deck's front card slides left, in front of the next one.
+(function () {
+    var deck = sandbox.AC_PRESETS.filter(function (p) { return p.name === "Card Deck"; })[0];
+    var values = {frontCard: 0.25};
+    Object.keys(deck.values).forEach(function (key) { values[key] = deck.values[key]; });
+    var cards = Preview.cards("3D", "linear", values, 9, deck.transform);
+    check(cards[0].center[0] < -80 && Math.abs(cards[1].center[0]) < 1 && cards[0].center[2] < cards[1].center[2] - 100, "Card Deck front card does not slide away in front");
+}());
 
 if (failures.length) {
     failures.slice(0, 40).forEach(function (line) { console.log("FAIL " + line); });
