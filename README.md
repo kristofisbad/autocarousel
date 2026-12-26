@@ -1,5 +1,7 @@
 # AutoCarousel
 
+The extension and its tools are in the `autocarousel/` folder.
+
 AutoCarousel turns four or more layers into a live carousel in After Effects.
 Pick a shape and a preset, click **Create**, then shape the whole look in
 Effect Controls: sliders, card flows, stacks, rings, helixes, oval collages,
@@ -36,7 +38,7 @@ what to do if the panel opens empty.
 
 To change a carousel later, choose it in the **Carousel** menu: reorder,
 add, or release cards, or use **Order**, **Bake**, and **Remove**. The
-[user manual](docs/UserManual.md) explains every setting.
+[user manual](autocarousel/docs/UserManual.md) explains every setting.
 
 ## Good to know
 

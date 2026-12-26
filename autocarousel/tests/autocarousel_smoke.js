@@ -440,10 +440,10 @@ check((manifest.match(/<Icon Type=/g) || []).length === 4, "Manifest does not li
 var bundleVersion = (/ExtensionBundleVersion="([\d.]+)"/.exec(manifest) || [])[1];
 check(read("AutoCarousel-CEP/js/app.js").indexOf('var CURRENT_VERSION = "' + bundleVersion + '";') !== -1, "app.js CURRENT_VERSION differs from the manifest version " + bundleVersion);
 ["LICENSE.txt", "INSTALL.txt"].forEach(function (name) {
-    var template = read("release/" + name);
+    var template = read("../release/" + name);
     (template.match(/\{\{\w+\}\}/g) || []).forEach(function (token) { check(/^\{\{(VERSION|YEAR|AUTHOR|SUPPORT_EMAIL|PRODUCT_URL)\}\}$/.test(token), name + " has an unknown placeholder " + token); });
 });
-var releaseInfo = JSON.parse(read("release/release.json"));
+var releaseInfo = JSON.parse(read("../release/release.json"));
 check(["author", "supportEmail", "productUrl", "versionUrl"].every(function (key) { return typeof releaseInfo[key] === "string"; }), "release.json is missing a field");
 
 // acCreateCarouselCore & acCreateCarousel: explicit cards, no selection read,

@@ -1,5 +1,11 @@
 # AutoCarousel project instructions
 
+The app is in `autocarousel/`; this top folder holds only the notes and settings
+around it and `release/`, whose address the panel checks for updates. Run every
+command in `autocarousel/`. Paths in these notes start there too, except
+`.agents/`, `.claude/`, `.github/`, `.githooks/`, `ae-install.json`, `release/`
+and the notes themselves.
+
 Sole active source of the AutoCarousel After Effects CEP extension. Checks follow
 the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
 
@@ -18,7 +24,7 @@ the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
 - The user runs an installed copy, not the repo: the post-commit/post-merge
   hook mirrors `AutoCarousel-CEP` into the CEP extensions folder on commit to
   `main` and on pull (see `ae-install.json`; by hand:
-  `node .claude/skills/ae-extendscript-wsl/scripts/sync-installed.mjs .`).
+  `node ../.claude/skills/ae-extendscript-wsl/scripts/sync-installed.mjs ..`).
 - Read `README.md` and the relevant files under `tests/` before changing behavior.
 - Every behavior change: `node tests/autocarousel_smoke.js`,
   `node tests/panel_state_smoke.js`, `node tests/autocarousel_performance.js`;
@@ -32,7 +38,7 @@ the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
   effect match name.
 - Real-AE harness: `node tests/build_ae_selftest_bundle.js combined /tmp/AutoCarousel-SelfTest.jsx`
   (or the focused `2d` scope), then
-  `node .claude/skills/ae-extendscript-wsl/scripts/run-ae-selftest.mjs --timeout 900 <bundle.jsx>`
+  `node ../.claude/skills/ae-extendscript-wsl/scripts/run-ae-selftest.mjs --timeout 900 <bundle.jsx>`
   (`--only` per the shared skill). Diagnostics go to
   `%TEMP%/AutoCarousel-SelfTest-notes.txt`; look checks live in
   `tests/AutoCarousel-LookChecks.jsx`.
