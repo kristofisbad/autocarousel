@@ -1,4 +1,4 @@
-# Saves a PNG of the After Effects main window for tools/render-presets.mjs.
+# Saves a PNG of the After Effects main window for scripts/render-presets.mjs.
 # A minimized window is restored without activating it (PrintWindow of a
 # minimized window captures only its frame); its size and focus are kept.
 # -CropColor "r,g,b" crops to the area of that exact color (the comp

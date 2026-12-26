@@ -1,5 +1,5 @@
 //@target aftereffects
-// AutoCarousel preset render step, driven by tools/render-presets.mjs.
+// AutoCarousel preset render step, driven by scripts/render-presets.mjs.
 // ACRP = {action: "setup", index: n} (or preset: {mode, shape, name, values})
 // builds one 1920x1080 comp ("ACRP ...")
 // with seven colored cards, creates preset n, and shows it maximized in the

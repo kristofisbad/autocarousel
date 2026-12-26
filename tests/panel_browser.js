@@ -4,12 +4,12 @@
 // sizes. Prints one line per failure and the screenshot folder.
 //
 // Usage: node tests/panel_browser.js [screenshot-dir]
-// Chrome: see tools/chrome.js.
+// Chrome: see scripts/chrome.js.
 "use strict";
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { launch } = require("../tools/chrome.js");
+const { launch } = require("../scripts/chrome.js");
 
 const root = path.join(__dirname, "..");
 const shotDir = path.resolve(process.argv[2] || path.join(os.tmpdir(), "autocarousel-panel"));

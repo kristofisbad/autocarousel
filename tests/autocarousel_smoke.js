@@ -307,8 +307,8 @@ check(linear2dExpr["ADBE Rotate Z"].indexOf("acmRandom(acv(" + s.acSchemaIndex("
 
 // Effect files are generated from the schema and current.
 try {
-    childProcess.execFileSync(process.execPath, [path.join(root, "tools", "build-ffx.js"), "--check"], {encoding: "utf8"});
-} catch (error) { failures.push("Effect files are stale; run node tools/build-ffx.js: " + String(error.stdout).trim()); }
+    childProcess.execFileSync(process.execPath, [path.join(root, "scripts", "build-ffx.js"), "--check"], {encoding: "utf8"});
+} catch (error) { failures.push("Effect files are stale; run node scripts/build-ffx.js: " + String(error.stdout).trim()); }
 
 // Payload validation.
 // Payloads reach the host through its own parser, as in the panel bridge.

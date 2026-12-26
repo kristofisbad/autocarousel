@@ -7,7 +7,7 @@
 //   dist/branding/screenshot-*.png    1280x720 store screenshots, when given
 //                                     preset renders and panel screenshots
 //
-// Usage: node tools/build-branding.js [--frames <render-presets dir>] [--panel <panel_browser dir>]
+// Usage: node scripts/build-branding.js [--frames <render-presets dir>] [--panel <panel_browser dir>]
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -62,7 +62,7 @@ async function main() {
             for (const shot of SCREENSHOTS) {
                 const render = framesDir ? path.join(framesDir, shot.render + ".png") : "";
                 const panel = panelDir && shot.panel ? path.join(panelDir, shot.panel + ".png") : "";
-                if (render && !fs.existsSync(render)) throw new Error("Missing render " + render + "; run tools/render-presets.mjs");
+                if (render && !fs.existsSync(render)) throw new Error("Missing render " + render + "; run scripts/render-presets.mjs");
                 if (panel && !fs.existsSync(panel)) throw new Error("Missing panel screenshot " + panel + "; run tests/panel_browser.js");
                 await shoot(path.join(out, "screenshot-" + shot.name + ".png"), 1280, 720, fileUrl("screenshot.html", { title: shot.title, caption: shot.caption, render: render ? "file://" + render : "", panel: panel ? "file://" + panel : "", panelCrop: PANEL_CROP }));
             }

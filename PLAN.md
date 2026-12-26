@@ -80,8 +80,8 @@ card while it leaves. Falloff 20 keeps that true for up to 20 cards.
   so expressions must address parameters **by index** from one schema table
   (`acSchema` in `js/carouselSchema.js`), never by display name. Section starts and
   ends are parameters too.
-- The `.ffx` files are generated from that table by `tools/build-ffx.js`
-  (`tools/ffx.js` writes the RIFX format, learned from presets that ship
+- The `.ffx` files are generated from that table by `scripts/build-ffx.js`
+  (`scripts/ffx.js` writes the RIFX format, learned from presets that ship
   with After Effects). Effect match names are `Pseudo/AC10r5 <2D|3D> <Shape>`
   (`r5` is the schema revision; rigs made by v10.x keep playing and, like v2-v9 rigs,
   are user content that v11.2 never discovers or changes. v11.0 rigs (`r4`)
@@ -234,7 +234,7 @@ One CEP panel in the existing dark style.
   - `Add Selected Layers` appends the selected layers.
 - **Update note:** the panel fetches one small public version file
   (`{"version": "x.y.z", "url": "https://…"}`, `VERSION_URL` in `app.js`,
-  empty in the source, set by `tools/build-zxp.js` from
+  empty in the source, set by `scripts/build-zxp.js` from
   `release/release.json`). When a newer version exists it shows
   a quiet note with a link. Nothing about the user is sent; offline,
   nothing is shown.
@@ -262,18 +262,18 @@ is expected to work and is marked untested.
 | `AutoCarousel-CEP/jsx/Carousel2D.jsx` | 2D expressions and Order |
 | `AutoCarousel-CEP/jsx/hostscript.jsx` | Bridge endpoints; validates every payload value |
 | `AutoCarousel-CEP/ffx/` | One generated pseudo-effect `.ffx` per dimension and shape |
-| `tools/ffx.js`, `tools/build-ffx.js` | `.ffx` writer and generator (`--check` reports stale files) |
+| `scripts/ffx.js`, `scripts/build-ffx.js` | `.ffx` writer and generator (`--check` reports stale files) |
 | `AutoCarousel-CEP/js/carouselSchema.js` | The effect schema (ES3, single source): host, `.ffx` generator, and panel preview |
 | `AutoCarousel-CEP/js/presets.js` | Preset values (single source) |
 | `AutoCarousel-CEP/js/preview.js` | Static preview; places cards with the same math and order of operations as the expressions |
 | `AutoCarousel-CEP/js/carouselMath.js` | The one source of the carousel math (ES3): the panel preview loads it, the host includes it, and the host copies each function's source into the card expressions |
 | `AutoCarousel-CEP/js/app.js`, `panelState.js`, `index.html`, `css/style.css` | Panel (renders rebuild only when their data changed, so a refresh never replaces a control under the pointer) |
-| `tools/build-zxp.js` | Builds, signs (Adobe ZXPSignCmd, self-signed certificate), verifies, and packages the download into `dist/` |
+| `scripts/build-zxp.js` | Builds, signs (Adobe ZXPSignCmd, self-signed certificate), verifies, and packages the download into `dist/` |
 | `release/` | `release.json` (author, support email, download page, version-file URL; empty until known), `LICENSE.txt` and `INSTALL.txt` templates |
 | `docs/WebGuide.md` | Content for the public download page and guide |
-| `branding/`, `tools/build-branding.js` | Icon (SVG), cover and screenshot templates in the panel's colors and font; the builder renders the panel icons into `AutoCarousel-CEP/icons/` and the store images into `dist/branding/` |
-| `tools/chrome.js` | Headless Chrome over the DevTools Protocol, shared by the panel test and the branding builder |
-| `tools/render-presets.mjs`, `tools/ae-window-shot.ps1` | Preset frames for inspection (see Verification) |
+| `branding/`, `scripts/build-branding.js` | Icon (SVG), cover and screenshot templates in the panel's colors and font; the builder renders the panel icons into `AutoCarousel-CEP/icons/` and the store images into `dist/branding/` |
+| `scripts/chrome.js` | Headless Chrome over the DevTools Protocol, shared by the panel test and the branding builder |
+| `scripts/render-presets.mjs`, `scripts/ae-window-shot.ps1` | Preset frames for inspection (see Verification) |
 | `tests/` | See Verification |
 
 Host code stays ES3. Keep the rig code independent of the panel so the panel
@@ -289,7 +289,7 @@ plus a one-line summary.
    - `tests/autocarousel_smoke.js`: shape and path math, the AE rotation
      order, schema order and indices, generated expressions (ownership tag,
      marker lookup, embedded math, no parameter names, they parse), effect
-     files current (`tools/build-ffx.js --check`), payload validation,
+     files current (`scripts/build-ffx.js --check`), payload validation,
      presets, ES3 syntax, balanced undo groups, manifest range.
    - `tests/panel_state_smoke.js`: panel states, shapes and presets, card
      moves, the update note, and the preview matching the generated
@@ -325,15 +325,15 @@ plus a one-line summary.
    self-test) sample card corners on screen and in world space: mirrored,
    turned away, not upright, sudden flip (ignored while a card is
    edge-on), wrong front card, out of frame.
-5. **Rendered frames:** `node tools/render-presets.mjs <out-dir> [filter] [--looks looks.json]`
+5. **Rendered frames:** `node scripts/render-presets.mjs <out-dir> [filter] [--looks looks.json]`
    builds each preset in AE (`tests/AutoCarousel-RenderPreset.jsx`, seven
    colored cards, viewer maximized) and screenshots the AE window cropped to
-   the comp by its background color (`tools/ae-window-shot.ps1`, so frames
+   the comp by its background color (`scripts/ae-window-shot.ps1`, so frames
    match whatever the window size or DPI; `--looks` renders custom setting
    lists, as for the user manual's recipes; `renderQueue.render()` and `saveFrameToPng`
    were unreliable from the runner in AE 26.5). Inspect every frame after
    changing presets or shape math.
-6. **Package:** `node tools/build-zxp.js` signs with a timestamp, runs
+6. **Package:** `node scripts/build-zxp.js` signs with a timestamp, runs
    `ZXPSignCmd -verify`, checks the package lists the whole extension, and
    stamps the manifest version into the staged `app.js`. The smoke test
    checks that `app.js`, the manifest, and the release templates agree.
@@ -429,7 +429,7 @@ from presets plus setting changes:
   Gumroad page as `productUrl`; then publish on Gumroad (pay what you want,
   minimum 0) and submit to aescripts. The version file is
   `release/version.json` in this public repository (`versionUrl` reads it
-  from raw.githubusercontent.com on `main`); `tools/build-zxp.js` rewrites it
+  from raw.githubusercontent.com on `main`); `scripts/build-zxp.js` rewrites it
   on every build, and committing it after the download is live announces the
   update. With an empty `url` the panel shows no update note.
   Signing uses a self-signed certificate in `~/.config/autocarousel-signing`

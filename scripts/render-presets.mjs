@@ -4,7 +4,7 @@
 // tests/AutoCarousel-RenderPreset.jsx, then screenshots the AE window.
 // Uses the skill's AE runner, so it shares the AE session lease.
 //
-// Usage: node tools/render-presets.mjs <out-dir> [filter] [--zoom 0.5] [--looks looks.json]
+// Usage: node scripts/render-presets.mjs <out-dir> [filter] [--zoom 0.5] [--looks looks.json]
 // --looks renders a JSON list of {mode, shape, name, values, transform} instead of the
 // presets, to try setting combinations.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -15,7 +15,7 @@ import vm from "node:vm";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const skill = join(root, ".claude", "skills", "ae-extendscript-wsl", "scripts");
-// tools/ae-window-shot.ps1 captures the AE main window, cropped to the comp.
+// scripts/ae-window-shot.ps1 captures the AE main window, cropped to the comp.
 const args = process.argv.slice(2);
 const zoomAt = args.indexOf("--zoom");
 const zoom = zoomAt === -1 ? 0.5 : Number(args.splice(zoomAt, 2)[1]);
@@ -23,7 +23,7 @@ const looksAt = args.indexOf("--looks");
 const looksFile = looksAt === -1 ? "" : resolve(args.splice(looksAt, 2)[1]);
 const outDir = resolve(args[0] || "");
 const filter = (args[1] || "").toLowerCase();
-if (!args[0]) { console.error("Usage: node tools/render-presets.mjs <out-dir> [filter] [--zoom 0.5] [--looks looks.json]"); process.exit(2); }
+if (!args[0]) { console.error("Usage: node scripts/render-presets.mjs <out-dir> [filter] [--zoom 0.5] [--looks looks.json]"); process.exit(2); }
 mkdirSync(outDir, { recursive: true });
 
 const cep = join(root, "AutoCarousel-CEP");
@@ -47,7 +47,7 @@ function step(acrp) {
 
 function screenshot(name) {
     const out = execFileSync("wslpath", ["-w", join(outDir, name + ".png")], { encoding: "utf8" }).trim();
-    const script = execFileSync("wslpath", ["-w", join(root, "tools", "ae-window-shot.ps1")], { encoding: "utf8" }).trim();
+    const script = execFileSync("wslpath", ["-w", join(root, "scripts", "ae-window-shot.ps1")], { encoding: "utf8" }).trim();
     // The comp background, comp.bgColor [0.12, 0.13, 0.15] in the render step.
     const shot = spawnSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-Out", out, "-CropColor", "31,33,38"], { encoding: "utf8", cwd: "/mnt/c" });
     if (shot.status !== 0) throw new Error("Screenshot failed: " + shot.stdout + shot.stderr);

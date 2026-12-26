@@ -26,7 +26,7 @@ the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
   Chrome via `AC_CHROME`, Playwright's cached shell, or system Chromium; needs
   `libnss3`); look at its screenshots.
 - The effect `.ffx` files are generated: after any schema change in `acSchema`
-  (`AutoCarousel-CEP/js/carouselSchema.js`) run `node tools/build-ffx.js` and
+  (`AutoCarousel-CEP/js/carouselSchema.js`) run `node scripts/build-ffx.js` and
   restart After Effects before testing (AE binds a match name to its layout for
   the session). Once a version is released, a schema change also needs a new
   effect match name.
@@ -37,13 +37,13 @@ the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
   `%TEMP%/AutoCarousel-SelfTest-notes.txt`; look checks live in
   `tests/AutoCarousel-LookChecks.jsx`.
 - After changing presets or shape math, render every preset with
-  `node tools/render-presets.mjs <out-dir> [filter]` and look at the frames.
-- Release: `node tools/build-zxp.js --setup` once (downloads ZXPSignCmd, pinned to one Adobe-CEP commit and checked by SHA-256, into
+  `node scripts/render-presets.mjs <out-dir> [filter]` and look at the frames.
+- Release: `node scripts/build-zxp.js --setup` once (downloads ZXPSignCmd, pinned to one Adobe-CEP commit and checked by SHA-256, into
   ignored `.local/`, makes the certificate in `~/.config/autocarousel-signing`),
-  then `node tools/build-zxp.js` builds `dist/`. Never commit `dist/`, `.local/`,
+  then `node scripts/build-zxp.js` builds `dist/`. Never commit `dist/`, `.local/`,
   certificates, or passwords. Bump the version in `CSXS/manifest.xml` and
   `js/app.js` (`CURRENT_VERSION`) together.
-- Branding: `node tools/build-branding.js [--frames <render-presets dir>] [--panel <panel_browser dir>]`
+- Branding: `node scripts/build-branding.js [--frames <render-presets dir>] [--panel <panel_browser dir>]`
   regenerates the panel icons (committed) and the store images in
   `dist/branding/`. Look at every image.
 - Docs: `README.md` (After Effects users: what it does, install, quick start,

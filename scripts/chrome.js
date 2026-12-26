@@ -1,6 +1,6 @@
 // Minimal headless Chrome over the DevTools Protocol (Node's built-in
 // WebSocket, no dependencies). Used by tests/panel_browser.js and
-// tools/build-branding.js.
+// scripts/build-branding.js.
 // Chrome: $AC_CHROME, else Playwright's cached headless shell, else a system
 // Chromium (Linux; it needs libnss3).
 "use strict";

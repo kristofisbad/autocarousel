@@ -8,9 +8,9 @@
 // The version comes from CSXS/manifest.xml; links and the support email from
 // release/release.json.
 //
-//   node tools/build-zxp.js --setup   one time: download Adobe's ZXPSignCmd into
+//   node scripts/build-zxp.js --setup   one time: download Adobe's ZXPSignCmd into
 //                                     .local/ and make a self-signed certificate
-//   node tools/build-zxp.js           build, sign, verify, package
+//   node scripts/build-zxp.js           build, sign, verify, package
 //
 // The certificate and its password live outside Git, in
 // ~/.config/autocarousel-signing (override with AC_SIGNING_DIR). Back that
@@ -99,8 +99,8 @@ async function setup() {
 }
 
 function build() {
-    if (!fs.existsSync(signCmd)) fail("ZXPSignCmd is missing; run node tools/build-zxp.js --setup");
-    if (!fs.existsSync(certFile) || !fs.existsSync(passwordFile)) fail("No signing certificate; run node tools/build-zxp.js --setup");
+    if (!fs.existsSync(signCmd)) fail("ZXPSignCmd is missing; run node scripts/build-zxp.js --setup");
+    if (!fs.existsSync(certFile) || !fs.existsSync(passwordFile)) fail("No signing certificate; run node scripts/build-zxp.js --setup");
     const v = version();
     const info = release();
     const warnings = [];
