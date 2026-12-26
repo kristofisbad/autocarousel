@@ -61,7 +61,7 @@ function version() {
 }
 
 function release() {
-    return JSON.parse(fs.readFileSync(path.join(root, "..", "release", "release.json"), "utf8"));
+    return JSON.parse(fs.readFileSync(path.join(root, "release", "release.json"), "utf8"));
 }
 
 function fill(template, values) {
@@ -157,7 +157,7 @@ function build() {
     fs.mkdirSync(packageDir);
     fs.copyFileSync(zxp, path.join(packageDir, path.basename(zxp)));
     ["INSTALL.txt", "LICENSE.txt"].forEach(function (name) {
-        fs.writeFileSync(path.join(packageDir, name), fill(fs.readFileSync(path.join(root, "..", "release", name), "utf8"), values).replace(/\n/g, "\r\n"));
+        fs.writeFileSync(path.join(packageDir, name), fill(fs.readFileSync(path.join(root, "release", name), "utf8"), values).replace(/\n/g, "\r\n"));
     });
     const zip = path.join(dist, "AutoCarousel-" + v + ".zip");
     fs.rmSync(zip, { force: true });
@@ -167,7 +167,7 @@ function build() {
     fs.writeFileSync(path.join(dist, "version.json"), versionFile);
     // The tracked copy is the public one (versionUrl reads it from GitHub):
     // committing it after the download is live announces the update.
-    fs.writeFileSync(path.join(root, "..", "release", "version.json"), versionFile);
+    fs.writeFileSync(path.join(root, "release", "version.json"), versionFile);
     fs.rmSync(temp, { recursive: true, force: true });
 
     console.log("Signed and verified: dist/" + path.basename(zxp));
