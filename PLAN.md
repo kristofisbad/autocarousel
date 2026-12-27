@@ -2,8 +2,8 @@
 
 Current plan. Git history holds how it got here.
 
-**Status:** v11.2 (11.2.0) is on `main`. Open before the free release: see
-Open items.
+**Status:** v11.2 (11.2.1) is released on GitHub. Still open: Gumroad and
+aescripts, see Open items.
 
 ## Goal
 
@@ -425,10 +425,11 @@ from presets plus setting changes:
 
 ## Open items
 
-- **Release (free), needing the user:** a support email (shared by all of the
-  user's scripts) in `release/release.json` and `docs/WebGuide.md`; the
-  Gumroad page as `productUrl`; then publish on Gumroad (pay what you want,
-  minimum 0) and submit to aescripts. The version file is
+- **Gumroad and aescripts, needing the user:** a support email (shared by all
+  of the user's scripts) in `release/release.json` and `docs/WebGuide.md`
+  (until then `supportEmail` is the GitHub issues page and `productUrl` the
+  GitHub releases page); then publish on Gumroad (pay what you want, minimum
+  0) and submit to aescripts. The version file is
   `release/version.json` in this public repository (`versionUrl` reads it
   from raw.githubusercontent.com on `main`); `scripts/build-zxp.js` rewrites it
   on every build, and committing it after the download is live announces the

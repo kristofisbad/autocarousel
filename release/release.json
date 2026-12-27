@@ -1,6 +1,6 @@
 {
     "author": "Kristof",
-    "supportEmail": "",
-    "productUrl": "",
+    "supportEmail": "https://github.com/kristofisbad/autocarousel/issues",
+    "productUrl": "https://github.com/kristofisbad/autocarousel/releases/latest",
     "versionUrl": "https://raw.githubusercontent.com/kristofisbad/autocarousel/main/release/version.json"
 }

@@ -15,7 +15,9 @@ arcs, paths, and card clouds, in 2D or 3D.
 
 ## Install
 
-1. Download and unzip **AutoCarousel**.
+1. Download `AutoCarousel-<version>.zip` from the
+   [latest release](https://github.com/kristofisbad/autocarousel/releases/latest)
+   and unzip it.
 2. Quit After Effects and install `AutoCarousel-<version>.zxp` with the free
    [ZXP Installer](https://aescripts.com/learn/zxp-installer/).
 3. Start After Effects and open **Window > Extensions > AutoCarousel**.
@@ -58,5 +60,5 @@ add, or release cards, or use **Order**, **Bake**, and **Remove**. The
 ## License and support
 
 AutoCarousel is free, including client work; it may not be resold or
-re-uploaded. See `LICENSE.txt` in the download. Support and bug reports: the
-address in `INSTALL.txt`.
+re-uploaded. See `LICENSE.txt` in the download. Support and bug reports:
+[GitHub issues](https://github.com/kristofisbad/autocarousel/issues).
