@@ -384,6 +384,78 @@
         assert(gone, "Remove left a plain controller.");
     });
 
+    test("Work area Bake follows a Line card through its wrap", function () {
+        var modes = ["2D", "3D"];
+        for (var m = 0; m < modes.length; m++) {
+            var comp = addComp("line bake " + modes[m]);
+            var cards = addCards(comp, 5, "Line");
+            var result = create(comp, cards, modes[m], "linear", {speed: 2});
+            comp.workAreaStart = 0;
+            comp.workAreaDuration = 3;
+            var live = [];
+            var c, f;
+            for (c = 0; c < cards.length; c++) {
+                live.push([]);
+                for (f = 0; f < 90; f++) live[c].push(acLayerTransformProperty(cards[c], "ADBE Position").valueAtTime(f / 30, false));
+            }
+            acBakeCarouselInstance(result.id, "workArea");
+            for (c = 0; c < cards.length; c++) {
+                var baked = acLayerTransformProperty(cards[c], "ADBE Position");
+                assert(baked.numKeys > 2, "The Line card never wrapped.");
+                for (var k = 1; k <= baked.numKeys; k++) assert(!baked.keySpatialAutoBezier(k), "A baked path is still curved.");
+                for (f = 0; f < 90; f++) near(acValueDistance(baked.valueAtTime(f / 30, false), live[c][f]), 0, 1, modes[m] + " Line Bake card " + c + " frame " + f);
+            }
+        }
+    });
+
+    test("Cards with separated Position are refused", function () {
+        var comp = addComp("separated");
+        var cards = addCards(comp, 5, "Separated");
+        acLayerTransformProperty(cards[4], "ADBE Position").dimensionsSeparated = true;
+        var message = "";
+        try { create(comp, cards, "2D", "linear"); } catch (e) { message = e.description; }
+        assert(message.indexOf("separated Position") !== -1, "Create said: " + message);
+        assert(comp.numLayers === 5 && acLayerTransformProperty(cards[0], "ADBE Position").expression === "", "The refusal changed something.");
+        var result = create(comp, cards.slice(0, 4), "2D", "linear");
+        selectOnly(comp, [cards[4]]);
+        message = "";
+        try { acAddSelectedCards(result.id); } catch (e2) { message = e2.description; }
+        assert(message.indexOf("separated Position") !== -1, "Add said: " + message);
+    });
+
+    test("Actions work on locked rig layers and keep them locked", function () {
+        var comp = addComp("locked");
+        var cards = addCards(comp, 5, "Locked");
+        function lockAll(id) {
+            for (var i = 0; i < cards.length; i++) cards[i].locked = true;
+            acFindControllerById(comp, id).locked = true;
+        }
+        function assertLocked(label) {
+            for (var i = 0; i < cards.length; i++) assert(cards[i].locked, label + " left a card unlocked.");
+        }
+        var result = create(comp, cards, "2D", "linear", {speed: 1});
+        lockAll(result.id);
+        acOrderCarousel(result.id);
+        assertLocked("Order");
+        var ids = [];
+        for (var r = cards.length - 1; r >= 0; r--) ids.push(cards[r].id);
+        acReorderCards(result.id, ids);
+        assertLocked("Reorder");
+        acReleaseCard(result.id, cards[0].id);
+        assertLocked("Release");
+        acRemoveCarouselInstance(result.id);
+        assertLocked("Remove");
+        assert(comp.numLayers === 5, "Remove left the locked controller.");
+        for (var u = 0; u < cards.length; u++) cards[u].locked = false;
+        assertRestored(cards, "locked remove");
+        result = create(comp, cards, "3D", "linear", {speed: 1});
+        lockAll(result.id);
+        comp.workAreaDuration = 1;
+        acBakeCarouselInstance(result.id, "workArea");
+        assertLocked("Bake");
+        assert(comp.numLayers === 5, "Bake left the locked controller.");
+    });
+
     test("Remove detaches a controller the user added to", function () {
         var comp = addComp("detach");
         var cards = addCards(comp, 4, "Detach");

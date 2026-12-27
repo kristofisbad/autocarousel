@@ -174,7 +174,8 @@ card while it leaves. Falloff 20 keeps that true for up to 20 cards.
   keeps working. v2–v10 rigs and unknown resources are user content: never
   discovered, changed, or removed.
 - **Create** needs an active comp, 4+ unlocked visual layers (2D: 2D
-  layers), no existing transform expressions, and the project's expression
+  layers) whose Position is not separated into dimensions, no existing
+  transform expressions, and the project's expression
   engine set to JavaScript. Otherwise it refuses with one clear message
   (e.g. "Set File > Project Settings > Expressions to JavaScript."). It
   validates first, is atomic, uses one undo group, and selects the
