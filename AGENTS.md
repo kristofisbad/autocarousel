@@ -19,6 +19,9 @@ the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
   hook mirrors `AutoCarousel-CEP` into the CEP extensions folder on commit to
   `main` and on pull (see `ae-install.json`; by hand:
   `node .claude/skills/ae-extendscript-wsl/scripts/sync-installed.mjs .`).
+  On the dev server the hooks skip (no AE there): the owner runs `ae-update.cmd`
+  on the PC, and `ae-tests.cmd autocarousel <bundle.jsx in this repo>` for the
+  real-AE harness below.
 - Read `README.md` and the relevant files under `tests/` before changing behavior.
 - Every behavior change: `node tests/autocarousel_smoke.js`,
   `node tests/panel_state_smoke.js`, `node tests/autocarousel_performance.js`;
