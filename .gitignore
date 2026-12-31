@@ -22,6 +22,9 @@ Thumbs.db
 # Claude Code local settings
 .claude/settings.local.json
 
+# Copy of the sibling ProxRig.jsx for the AE self-test
+tests/fixtures/ProxRig.jsx
+
 # Release builds and local signing tools
 dist/
 .local/

@@ -15,13 +15,9 @@ the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
   `AutoCarousel-CEP/jsx/CarouselShared.jsx` is the undo-free Create that
   `after-effects/motion-mcp` calls (`autocarousel.create`). Keep its
   name, its `options` keys, and its return fields stable.
-- The user runs an installed copy, not the repo: the post-commit/post-merge
-  hook mirrors `AutoCarousel-CEP` into the CEP extensions folder on commit to
-  `main` and on pull (see `ae-install.json`; by hand:
-  `node .claude/skills/ae-extendscript-wsl/scripts/sync-installed.mjs .`).
-  On the dev server the hooks skip (no AE there): the owner runs `ae-update.cmd`
-  on the PC, and `ae-tests.cmd autocarousel <bundle.jsx in this repo>` for the
-  real-AE harness below.
+- The user runs an installed copy, not the repo: after committing and pushing to
+  `main`, `ae-pc update autocarousel` mirrors `AutoCarousel-CEP` into the CEP
+  extensions folder (see `ae-install.json`).
 - Read `README.md` and the relevant files under `tests/` before changing behavior.
 - Every behavior change: `node tests/autocarousel_smoke.js`,
   `node tests/panel_state_smoke.js`, `node tests/autocarousel_performance.js`;
@@ -33,22 +29,30 @@ the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
   restart After Effects before testing (AE binds a match name to its layout for
   the session). Once a version is released, a schema change also needs a new
   effect match name.
-- Real-AE harness: `node tests/build_ae_selftest_bundle.js combined /tmp/AutoCarousel-SelfTest.jsx`
-  (or the focused `2d` scope), then
-  `node .claude/skills/ae-extendscript-wsl/scripts/run-ae-selftest.mjs --timeout 900 <bundle.jsx>`
-  (`--only` per the shared skill). Diagnostics go to
-  `%TEMP%/AutoCarousel-SelfTest-notes.txt`; look checks live in
+- Real-AE harness:
+  `ae-pc test autocarousel --timeout 900 tests/AutoCarousel-SelfTest.jsx`
+  (focused 2D scope: `tests/AutoCarousel-2D-SelfTest.jsx`; `--only` per the
+  shared skill). The run copies only this repo, so for the real ProxRig case
+  first copy it in (ignored by Git):
+  `mkdir -p tests/fixtures && cp ../proxrig/ProxRig.jsx tests/fixtures/`.
+  Without it the summary says the case was skipped. Diagnostics go to
+  `%TEMP%/AutoCarousel-SelfTest-notes.txt` on the PC; look checks live in
   `tests/AutoCarousel-LookChecks.jsx`.
 - After changing presets or shape math, render every preset with
   `node scripts/render-presets.mjs <out-dir> [filter]` and look at the frames.
+  It runs only with Windows Node on the After Effects PC; `ae-pc` cannot start
+  it.
 - Release: `node scripts/build-zxp.js --setup` once (downloads ZXPSignCmd, pinned to one Adobe-CEP commit and checked by SHA-256, into
   ignored `.local/`, makes the certificate in `~/.config/autocarousel-signing`),
-  then `node scripts/build-zxp.js` builds `dist/`. Never commit `dist/`, `.local/`,
+  then `node scripts/build-zxp.js` builds `dist/`. Both run only with Windows
+  Node on the PC. Never commit `dist/`, `.local/`,
   certificates, or passwords. Bump the version in `CSXS/manifest.xml` and
   `js/app.js` (`CURRENT_VERSION`) together.
 - Branding: `node scripts/build-branding.js [--frames <render-presets dir>] [--panel <panel_browser dir>]`
   regenerates the panel icons (committed) and the store images in
-  `dist/branding/`. Look at every image.
+  `dist/branding/`. Look at every image. The store images need Segoe UI, so
+  render them on Windows (set `AC_CHROME` to a Chrome there); elsewhere they
+  fall back to another font.
 - Docs: `README.md` (After Effects users: what it does, install, quick start,
   limits; no test commands or internals), `docs/UserManual.md` (every panel
   action and setting), and `PLAN.md` (current contract only) stay aligned with

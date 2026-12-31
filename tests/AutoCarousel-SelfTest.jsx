@@ -1,11 +1,13 @@
 //@target aftereffects
-//@include "../AutoCarousel-CEP/js/presets.js"
-//@include "../AutoCarousel-CEP/jsx/hostscript.jsx"
-//@include "AutoCarousel-LookChecks.jsx"
-
 // AutoCarousel v11 self-test. Runs unattended through the skill's
 // run-ae-selftest.mjs (AE_SELFTEST contract) or by hand from File > Scripts.
 // Works only in comps it creates (named "ACST ...") and removes them.
+// Loads the code under test from its own location; hostscript.jsx then resolves
+// its includes the same way as in the panel.
+var ACST_ROOT = new File($.fileName).parent.parent.fsName;
+$.evalFile(new File(ACST_ROOT + "/AutoCarousel-CEP/js/presets.js"));
+$.evalFile(new File(ACST_ROOT + "/AutoCarousel-CEP/jsx/hostscript.jsx"));
+$.evalFile(new File(ACST_ROOT + "/tests/AutoCarousel-LookChecks.jsx"));
 (function autoCarouselV11SelfTest() {
     var scope = typeof ACST_SCOPE === "string" ? ACST_SCOPE : "COMBINED";
     var passed = 0;
@@ -14,7 +16,9 @@
     var notes = [];
     var unattended = !!($.global.AE_SELFTEST && $.global.AE_SELFTEST.unattended);
     var testComps = [];
-    if (typeof AC_FFX_ROOT !== "string" || !AC_FFX_ROOT) AC_FFX_ROOT = new File($.fileName).parent.parent.fsName + "/AutoCarousel-CEP/ffx";
+    var proxRigSkipped = false;
+    // Always this copy: an AE left open may still hold an older run's folder.
+    AC_FFX_ROOT = ACST_ROOT + "/AutoCarousel-CEP/ffx";
 
     function test(name, callback) {
         var selftest = $.global.AE_SELFTEST;
@@ -650,13 +654,12 @@
     });
 
     test("Real ProxRig v10 reaction stacks with AutoCarousel", function () {
-        var proxFile = null;
-        if (typeof AC_PROXRIG_PATH === "string" && AC_PROXRIG_PATH) proxFile = new File(AC_PROXRIG_PATH);
-        else {
-            try { proxFile = new File(new File($.fileName).parent.parent.parent.fsName + "/proxrig/ProxRig.jsx"); } catch (e) {}
-        }
-        if (!proxFile || !proxFile.exists) {
-            notes.push("SKIP Real ProxRig v10 reaction: ../proxrig/ProxRig.jsx not found.");
+        // The sibling checkout, else a copy in the ignored tests/fixtures.
+        var proxFile = new File(ACST_ROOT + "/../proxrig/ProxRig.jsx");
+        if (!proxFile.exists) proxFile = new File(ACST_ROOT + "/tests/fixtures/ProxRig.jsx");
+        if (!proxFile.exists) {
+            proxRigSkipped = true;
+            notes.push("SKIP Real ProxRig v10 reaction: ProxRig.jsx not found.");
             return;
         }
         $.global.__PROXRIG_TEST_MODE__ = true;
@@ -793,6 +796,7 @@
 
     try { if (userActiveItem) userActiveItem.openInViewer(); } catch (restoreError) {}
     var summary = "AutoCarousel self-test: " + passed + " passed, " + failed + " failed.";
+    if (proxRigSkipped) summary += " Real ProxRig case skipped (ProxRig.jsx not found).";
     var notesFile = new File(Folder.temp.fsName + "/AutoCarousel-SelfTest-notes.txt");
     if (notesFile.open("w")) {
         notesFile.encoding = "UTF-8";

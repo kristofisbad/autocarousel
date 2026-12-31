@@ -308,9 +308,9 @@ plus a one-line summary.
    keyboard), the dialogs, and the update note, asserts the payloads and
    that no button is disabled, and saves screenshots at 260, 300, and 420 px
    to look at. Needs a Linux Chrome with `libnss3`.
-3. **AE self-test** (`tests/AutoCarousel-SelfTest.jsx`, bundled by
-   `tests/build_ae_selftest_bundle.js`, run unattended through
-   `.claude/skills/ae-extendscript-wsl/scripts/run-ae-selftest.mjs`), 28
+3. **AE self-test** (`tests/AutoCarousel-SelfTest.jsx`, run unattended with
+   `ae-pc test autocarousel`; it loads the code under test from its own
+   location), 28
    cases in temporary comps: every shape in both dimensions at defaults
    with look checks; every preset with its controller transform; Spread
    Behind (placement, fades, Order), a 2D fan with negative Height, and Random
@@ -332,9 +332,9 @@ plus a one-line summary.
    the comp by its background color (`scripts/ae-window-shot.ps1`, so frames
    match whatever the window size or DPI; `--looks` renders custom setting
    lists, as for the user manual's recipes; `renderQueue.render()` and `saveFrameToPng`
-   were unreliable from the runner in AE 26.5). Inspect every frame after
-   changing presets or shape math.
-6. **Package:** `node scripts/build-zxp.js` signs with a timestamp, runs
+   were unreliable from the runner in AE 26.5). It needs Windows Node on the
+   After Effects PC. Inspect every frame after changing presets or shape math.
+6. **Package** (Windows only): `node scripts/build-zxp.js` signs with a timestamp, runs
    `ZXPSignCmd -verify`, checks the package lists the whole extension, and
    stamps the manifest version into the staged `app.js`. The smoke test
    checks that `app.js`, the manifest, and the release templates agree.

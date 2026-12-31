@@ -15,8 +15,8 @@
 // The certificate and its password live outside Git, in
 // ~/.config/autocarousel-signing (override with AC_SIGNING_DIR). Back that
 // folder up: updates should be signed with the same certificate.
-// Signing runs Adobe's Windows ZXPSignCmd from WSL (Adobe advises signing on
-// the platform users run).
+// Windows only: signing runs Adobe's Windows ZXPSignCmd (Adobe advises signing
+// on the platform users run), so run this with Windows Node.
 "use strict";
 const fs = require("fs");
 const os = require("os");
@@ -43,13 +43,8 @@ const TSA = "http://timestamp.digicert.com";
 const tempDirs = [];
 process.on("exit", function () { tempDirs.forEach(function (dir) { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (error) {} }); });
 function fail(message) { console.error("error: " + message); process.exit(1); }
-function win(p) { return execFileSync("wslpath", ["-w", p], { encoding: "utf8" }).trim(); }
-function winTemp() {
-    const temp = execFileSync("cmd.exe", ["/c", "echo %TEMP%"], { encoding: "utf8", cwd: "/mnt/c" }).trim();
-    return execFileSync("wslpath", [temp], { encoding: "utf8" }).trim();
-}
 function sign(args) {
-    const result = spawnSync(signCmd, args, { encoding: "utf8", cwd: "/mnt/c" });
+    const result = spawnSync(signCmd, args, { encoding: "utf8" });
     return { ok: result.status === 0, out: (result.stdout || "") + (result.stderr || "") };
 }
 
@@ -85,11 +80,11 @@ async function setup() {
     if (fs.existsSync(certFile)) { console.log("Certificate already exists: " + certFile); return; }
     fs.mkdirSync(signingDir, { recursive: true, mode: 0o700 });
     const password = crypto.randomBytes(18).toString("base64url");
-    const temp = fs.mkdtempSync(path.join(winTemp(), "ac-cert-"));
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), "ac-cert-"));
     tempDirs.push(temp);
     const tempCert = path.join(temp, "AutoCarousel.p12");
     // "XX" is the ISO 3166 code reserved for user-assigned use.
-    const result = sign(["-selfSignedCert", "XX", "None", "AutoCarousel", "AutoCarousel", password, win(tempCert), "-validityDays", "3650"]);
+    const result = sign(["-selfSignedCert", "XX", "None", "AutoCarousel", "AutoCarousel", password, tempCert, "-validityDays", "3650"]);
     if (!result.ok || !fs.existsSync(tempCert)) fail("Certificate creation failed:\n" + result.out);
     fs.copyFileSync(tempCert, certFile);
     fs.chmodSync(certFile, 0o600);
@@ -110,7 +105,7 @@ function build() {
 
     // Stage a clean copy (no symbolic links or hidden files, per Adobe's
     // signing notes) in a folder ZXPSignCmd can read.
-    const temp = fs.mkdtempSync(path.join(winTemp(), "ac-zxp-"));
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), "ac-zxp-"));
     tempDirs.push(temp);
     const stage = path.join(temp, "AutoCarousel");
     fs.cpSync(source, stage, { recursive: true, dereference: true, filter: function (file) { return !path.basename(file).startsWith("."); } });
@@ -130,18 +125,20 @@ function build() {
     const password = fs.readFileSync(passwordFile, "utf8").trim();
     const cert = path.join(temp, "cert.p12");
     fs.copyFileSync(certFile, cert);
-    let signed = sign(["-sign", win(stage), win(zxp), win(cert), password, "-tsa", TSA]);
+    let signed = sign(["-sign", stage, zxp, cert, password, "-tsa", TSA]);
     if (!signed.ok) {
         warnings.push("Timestamping failed, so the signature expires with the certificate: " + signed.out.trim());
-        signed = sign(["-sign", win(stage), win(zxp), win(cert), password]);
+        signed = sign(["-sign", stage, zxp, cert, password]);
     }
     fs.rmSync(cert, { force: true });
     if (!signed.ok || !fs.existsSync(zxp)) fail("Signing failed:\n" + signed.out);
-    const verified = sign(["-verify", win(zxp), "-certinfo"]);
+    const verified = sign(["-verify", zxp, "-certinfo"]);
     if (!verified.ok || !/Signature verified successfully/i.test(verified.out)) fail("The signed package does not verify:\n" + verified.out);
 
     // Check the package holds the whole extension.
-    const listing = execFileSync("unzip", ["-Z1", zxp], { encoding: "utf8" }).split("\n");
+    // Windows' own tar lists zip files (Git's tar does not).
+    const tar = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
+    const listing = execFileSync(tar, ["-tf", zxp], { encoding: "utf8" }).split(/\r?\n/);
     ["CSXS/manifest.xml", "index.html", "jsx/hostscript.jsx", "js/carouselMath.js", "ffx/Carousel 3D Sphere.ffx", "icons/icon-dark.png", "mimetype"].forEach(function (needle) {
         if (listing.indexOf(needle) === -1) fail("The package is missing " + needle);
     });
@@ -157,7 +154,7 @@ function build() {
     fs.mkdirSync(packageDir);
     fs.copyFileSync(zxp, path.join(packageDir, path.basename(zxp)));
     ["INSTALL.txt", "LICENSE.txt"].forEach(function (name) {
-        fs.writeFileSync(path.join(packageDir, name), fill(fs.readFileSync(path.join(root, "release", name), "utf8"), values).replace(/\n/g, "\r\n"));
+        fs.writeFileSync(path.join(packageDir, name), fill(fs.readFileSync(path.join(root, "release", name), "utf8"), values).replace(/\r?\n/g, "\r\n"));
     });
     const zip = path.join(dist, "AutoCarousel-" + v + ".zip");
     fs.rmSync(zip, { force: true });
@@ -177,12 +174,13 @@ function build() {
 }
 
 // Zips a folder's files at the archive root with PowerShell's
-// Compress-Archive (no zip tool in WSL). Root-level entries avoid the
+// Compress-Archive. Root-level entries avoid the
 // backslash folder names Windows PowerShell writes, which break on macOS.
 function zipFolder(folder, out) {
-    const result = spawnSync("powershell.exe", ["-NoProfile", "-Command", "Compress-Archive -Path '" + win(folder) + "\\*' -DestinationPath '" + win(out) + "' -Force"], { encoding: "utf8", cwd: "/mnt/c" });
+    const result = spawnSync("powershell.exe", ["-NoProfile", "-Command", "Compress-Archive -Path '" + folder + "\\*' -DestinationPath '" + out + "' -Force"], { encoding: "utf8" });
     if (result.status !== 0 || !fs.existsSync(out)) fail("Zipping failed: " + result.stderr);
 }
 
+if (process.platform !== "win32") fail("build-zxp needs ZXPSignCmd.exe, so it runs on the Windows PC (Windows Node), not here.");
 if (process.argv.includes("--setup")) setup().catch(function (error) { fail(error.message); });
 else build();

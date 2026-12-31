@@ -1,8 +1,8 @@
 /* AutoCarousel brand: the panel's colors and font. Segoe UI is read from the
    local Windows fonts at build time (only the rendered images ship). */
-@font-face { font-family: "Brand"; src: url("file:///mnt/c/Windows/Fonts/segoeui.ttf"); font-weight: 400; }
-@font-face { font-family: "Brand"; src: url("file:///mnt/c/Windows/Fonts/segoeuisl.ttf"); font-weight: 300; }
-@font-face { font-family: "Brand"; src: url("file:///mnt/c/Windows/Fonts/segoeuib.ttf"); font-weight: 700; }
+@font-face { font-family: "Brand"; src: url("file:///C:/Windows/Fonts/segoeui.ttf"); font-weight: 400; }
+@font-face { font-family: "Brand"; src: url("file:///C:/Windows/Fonts/segoeuisl.ttf"); font-weight: 300; }
+@font-face { font-family: "Brand"; src: url("file:///C:/Windows/Fonts/segoeuib.ttf"); font-weight: 700; }
 :root {
     --bg: #202124; --panel: #292b2f; --raised: #33363b; --line: #454950;
     --text: #f1f2f3; --muted: #aeb3bb; --accent: #e46c4c; --light: #d6d9de; --mid: #8e949c;
