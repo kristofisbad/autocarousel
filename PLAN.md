@@ -2,7 +2,7 @@
 
 Current plan. Git history holds how it got here.
 
-**Status:** v11.2 (11.2.1) is released on GitHub, free, and only there: no
+**Status:** v11.2 (11.2.2) is released on GitHub, free, and only there: no
 Gumroad or aescripts listing.
 
 ## Goal
