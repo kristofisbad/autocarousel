@@ -122,7 +122,7 @@ looks.forEach(function (preset) {
     }
 });
 
-// Cover Flow and Card Deck: casts rays from the eye through one card step.
+// Flow, Stack, Cover Flow, and Card Deck: casts rays from the eye through one card step.
 // Two cards that swap order between rays cut through each other.
 var ZOOM = 2666.67;
 function cardAxes(card) {
@@ -137,7 +137,7 @@ function rayHit(card, half, ray) {
     var p = sandbox.acmSub(sandbox.acmAdd(eye, sandbox.acmMul(ray, t)), card.center);
     return Math.abs(sandbox.acmDot(p, card.axes[0])) <= half[0] && Math.abs(sandbox.acmDot(p, card.axes[1])) <= half[1] ? t : null;
 }
-["Cover Flow", "Card Deck"].forEach(function (name) {
+["Flow", "Stack", "Cover Flow", "Card Deck"].forEach(function (name) {
     var preset = sandbox.AC_PRESETS.filter(function (p) { return p.name === name; })[0];
     [[5, [210, 130]], [9, [210, 130]], [9, [130, 210]]].forEach(function (setup) {
         for (var step = 0; step <= 10; step++) {

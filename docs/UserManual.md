@@ -43,6 +43,13 @@ A preset only sets starting values. Every value stays editable in Effect
 Controls, so any preset can become any other look of the same shape. To use
 a different shape, create a new carousel.
 
+- **Flow:** the front card faces you; the others stand close together, turned
+  almost edge-on. For cards wider than 420 px, raise Spacing and Z Position by
+  the same factor as the width, so cards do not cut through each other
+  mid-move.
+- **Stack:** cards behind each other with small tilts, each a little higher.
+  The controller's X Rotation (−66) leans the row back; Spacing sets how far
+  apart the cards are. Cards face the camera.
 - **Cover Flow:** the front card faces you; the others stand turned to the
   side, closer together and further back. For wider cards, raise Spacing to
   about half the card width so cards do not cut through each other mid-move.

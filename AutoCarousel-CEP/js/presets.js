@@ -12,8 +12,11 @@ var AC_PRESETS = [
     {mode: "2D", shape: "path", name: "Default", values: {}},
     {mode: "3D", shape: "linear", name: "Default", values: {}},
     {mode: "3D", shape: "linear", name: "Slider", values: {spacing: 500, otherScale: 85, otherOpacity: 60, otherZ: 150}},
-    {mode: "3D", shape: "linear", name: "Flow", values: {spacing: 150, otherRot: 62, otherZ: 320}},
-    {mode: "3D", shape: "linear", name: "Stack", values: {spacing: -45, sides: 2, direction: 2, otherZ: 450, range: 3, randRot: 3}},
+    // Falloff 0.5 ends the turn before two cards meet halfway, as in Cover Flow.
+    {mode: "3D", shape: "linear", name: "Flow", values: {spacing: 160, otherRot: 70, otherZ: 380, range: 0.5}},
+    // The controller leans the line back: each card sits 45 px higher and
+    // 100 px further back than the one before it, the leaving one in front.
+    {mode: "3D", shape: "linear", name: "Stack", values: {spacing: -110, sides: 2, direction: 2, autoOrient: 2, randRot: 3}, transform: {rotation: [-66, 0, 0]}},
     {mode: "3D", shape: "linear", name: "Scatter", values: {spacing: 220, randPos: 320, randScale: 20, randRot: 10}},
     {mode: "3D", shape: "linear", name: "Cover Flow", values: {spacing: 200, otherRot: 62, otherZ: 320, range: 0.5}},
     // Turned 45 degrees with Spacing = Z Position / Falloff, the stack runs

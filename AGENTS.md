@@ -41,7 +41,8 @@ the `Plain JSX tool loop` in the shared `ae-extendscript-wsl` skill, plus:
 - After changing presets or shape math, render every preset with
   `node scripts/render-presets.mjs <out-dir> [filter]` and look at the frames.
   It runs only with Windows Node on the After Effects PC; `ae-pc` cannot start
-  it.
+  it. To look at a movement, `ae-pc` can run
+  `tests/AutoCarousel-MoveFrames.jsx` (`--shots <dir> --only 3d-linear-flow`).
 - Release: `node scripts/build-zxp.js --setup` once (downloads ZXPSignCmd, pinned to one Adobe-CEP commit and checked by SHA-256, into
   ignored `.local/`, makes the certificate in `~/.config/autocarousel-signing`),
   then `node scripts/build-zxp.js` builds `dist/`. Both run only with Windows

@@ -2,8 +2,8 @@
 
 Current plan. Git history holds how it got here.
 
-**Status:** v11.2 (11.2.1) is released on GitHub. Still open: Gumroad and
-aescripts, see Open items.
+**Status:** v11.2 (11.2.1) is released on GitHub, free, and only there: no
+Gumroad or aescripts listing.
 
 ## Goal
 
@@ -39,16 +39,21 @@ Preset values are defined once in the panel (`js/presets.js`), sent to the
 host with Create, and validated and clamped by the host. A preset may also
 set the controller layer's transform (`transform`: offset from the comp
 center, rotation, scale; validated by `acCleanTransform`), which is how the
-tilted 3D Ellipse presets, the Arc and Fan offsets, and Card Deck's turn are
-made. They are tuned from
+tilted 3D Ellipse presets, the Arc and Fan offsets, and the turns
+of Stack and Card Deck are made. They are tuned from
 rendered frames of seven 420×260 cards in a 1920×1080 comp. Cards turned
 along a curve (Facing Path, Center) intersect when neighbors sit
 closer than a card's width, so presets with many overlapping cards keep
-them parallel (Off, or Facing Camera in Card Deck).
+them parallel (Off, or Facing Camera in Stack and Card Deck).
 
-`Cover Flow` swaps cards without them cutting through each other because
-Falloff 0.5 finishes the turn before two cards meet halfway: that needs
-`Spacing >= card width * cos(Y Rotation)`. `Card Deck` is a `Behind` line
+`Flow` and `Cover Flow` swap cards without them cutting through each other
+because Falloff 0.5 finishes the turn before two cards meet halfway: that
+needs `Spacing >= card width * cos(Y Rotation)`, and in the tighter `Flow`
+also enough `Z Position` for the turning card to clear its neighbor.
+
+`Stack` is a `Behind` line leaned back 66 degrees: however many cards there
+are, each is 100 px further back than the one before it, more than their
+random tilts reach, and the front card leaves forward. `Card Deck` is a `Behind` line
 turned 45 degrees with `Spacing = Z Position / Falloff`: line and Z offsets
 add up to straight back for the stack, and to straight left for the front
 card while it leaves. Falloff 20 keeps that true for up to 20 cards.
@@ -298,7 +303,7 @@ plus a one-line summary.
      non-Path preset and for extra looks that use Spread, Direction, negative
      Height/Depth, the Random Scale and Rotation, and a moved, turned, and scaled
      controller.
-   - The same file ray-checks Cover Flow and Card Deck with 5 and 9
+   - The same file ray-checks Flow, Stack, Cover Flow, and Card Deck with 5 and 9
      landscape and portrait cards through one step: no cards cut through
      each other, the front card on top, nothing out of frame.
    - `tests/autocarousel_performance.js`: expression generation, the
@@ -425,11 +430,8 @@ from presets plus setting changes:
 
 ## Open items
 
-- **Gumroad and aescripts, needing the user:** a support email (shared by all
-  of the user's scripts) in `release/release.json` and `docs/WebGuide.md`
-  (until then `supportEmail` is the GitHub issues page and `productUrl` the
-  GitHub releases page); then publish on Gumroad (pay what you want, minimum
-  0) and submit to aescripts. The version file is
+- **Releases** are on this repository's GitHub releases page (`productUrl`);
+  support is its issues page (`supportEmail` in `release/release.json`). The version file is
   `release/version.json` in this public repository (`versionUrl` reads it
   from raw.githubusercontent.com on `main`); `scripts/build-zxp.js` rewrites it
   on every build, and committing it after the download is live announces the

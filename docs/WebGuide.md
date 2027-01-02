@@ -1,7 +1,7 @@
 # AutoCarousel — free carousel rigs for After Effects
 
 Content for the public download page and guide. Replace the bracketed notes
-(preview images and videos, support address) before publishing.
+(preview images and videos) before publishing.
 
 ---
 
@@ -108,5 +108,6 @@ shape. All other settings stay editable.
 signature of installed panels. Start After Effects once with "Run as
 administrator", or see `INSTALL.txt` for Debug Mode.
 
-**Something looks wrong.** Write to [support address] with your After
+**Something looks wrong.** Open an issue on the
+[issues page](https://github.com/kristofisbad/autocarousel/issues) with your After
 Effects version, what you did, and a screenshot.
